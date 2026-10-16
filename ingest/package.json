@@ -1,0 +1,29 @@
+{
+  "name": "dearborn-events-ingest",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "ingest": "tsx --env-file-if-exists=.env src/run.ts",
+    "typecheck": "tsc --noEmit",
+    "ingest:instagram": "tsx --env-file-if-exists=.env src/instagram.ts",
+    "review": "tsx --env-file-if-exists=.env src/review.ts",
+    "translate": "tsx --env-file-if-exists=.env src/translate.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.135.0",
+    "@supabase/supabase-js": "^2.118.0",
+    "node-ical": "^0.27.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

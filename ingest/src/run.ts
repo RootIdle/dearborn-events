@@ -1,0 +1,162 @@
+/**
+ * Pulls every active iCal source into Supabase.
+ *
+ *   npm run ingest            # write to the database in .env
+ *   npm run ingest -- --dry   # parse and print a summary only
+ */
+import { createClient } from '@supabase/supabase-js';
+
+import { alertRuleFor, normalizeText } from './lib/normalize.js';
+import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
+
+const DRY = process.argv.includes('--dry');
+const DAY = 86_400_000;
+const LOOKBACK_DAYS = 1;
+const HORIZON_DAYS = 180;
+const DEFAULT_SOURCES = [{
+  id: 0, slug: 'dearborn-city-calendar', kind: 'ical',
+  url: 'https://calendar.google.com/calendar/ical/websitecalendar%40dearborn.gov/public/basic.ics',
+}];
+
+function chunk<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+/** Same event listed twice in one feed: keep one, preferring the non-cancelled copy. */
+function dedupeWithinFeed(events: NormalizedEvent[]): NormalizedEvent[] {
+  const byHash = new Map<string, NormalizedEvent>();
+  for (const e of events) {
+    const prev = byHash.get(e.dedupe_hash);
+    if (!prev || (prev.status === 'cancelled' && e.status === 'scheduled')) byHash.set(e.dedupe_hash, e);
+  }
+  return [...byHash.values()];
+}
+
+function summarize(events: NormalizedEvent[]) {
+  const counts = new Map<string, number>();
+  for (const e of events) counts.set(e.category_slug, (counts.get(e.category_slug) ?? 0) + 1);
+  console.log(`  ${events.length} events in window`);
+  for (const [k, v] of [...counts].sort((a, b) => b[1] - a[1])) console.log(`    ${k.padEnd(14)} ${v}`);
+  console.log(`  cancelled: ${events.filter((e) => e.status === 'cancelled').length}, alerts: ${events.filter((e) => alertRuleFor(e.title)).length}`);
+}
+
+async function main() {
+  const now = new Date();
+  const window = { from: new Date(now.getTime() - LOOKBACK_DAYS * DAY), to: new Date(now.getTime() + HORIZON_DAYS * DAY) };
+
+  if (DRY) {
+    for (const src of DEFAULT_SOURCES) {
+      console.log(`[${src.slug}]`);
+      const events = dedupeWithinFeed(await fetchIcalEvents(src.url, window));
+      summarize(events);
+      for (const e of events.slice(0, 15)) {
+        console.log(`    ${e.starts_at.toISOString()} ${e.all_day ? '(all day) ' : ''}[${e.category_slug}] ${e.status === 'cancelled' ? 'CANCELLED ' : ''}${e.title}`);
+      }
+    }
+    return;
+  }
+
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (see .env.example)');
+  const db = createClient(url, key, { auth: { persistSession: false } });
+
+  const { data: categories, error: catErr } = await db.from('categories').select('id, slug');
+  if (catErr) throw catErr;
+  const categoryId = new Map(categories.map((c) => [c.slug, c.id]));
+
+  const { data: sources, error: srcErr } = await db.from('sources').select('id, slug, kind, url').eq('active', true).eq('kind', 'ical');
+  if (srcErr) throw srcErr;
+
+  for (const src of sources) {
+    console.log(`[${src.slug}]`);
+    const runStartedAt = new Date().toISOString();
+    try {
+      const events = dedupeWithinFeed(await fetchIcalEvents(src.url, window));
+      summarize(events);
+
+      // Venues: one per distinct location string (geocoding comes later).
+      const locations = [...new Set(events.map((e) => e.location_text).filter((l): l is string => !!l))];
+      const venueId = new Map<string, number>();
+      for (const batch of chunk(locations, 200)) {
+        const { data, error } = await db.from('venues')
+          .upsert(batch.map((l) => ({ name: l.split(',')[0].trim(), address: l, match_key: normalizeText(l) })), { onConflict: 'match_key' })
+          .select('id, match_key');
+        if (error) throw error;
+        for (const v of data) venueId.set(v.match_key, v.id);
+      }
+
+      // Skip anything another source already published (cross-source dedupe).
+      const { data: taken, error: takenErr } = await db.from('events').select('dedupe_hash')
+        .neq('source_id', src.id).gte('starts_at', window.from.toISOString());
+      if (takenErr) throw takenErr;
+      const takenHashes = new Set(taken.map((t) => t.dedupe_hash));
+      const fresh = events.filter((e) => !takenHashes.has(e.dedupe_hash));
+
+      const rows = fresh.map((e) => ({
+        source_id: src.id,
+        external_uid: e.external_uid,
+        title: e.title,
+        description: e.description,
+        starts_at: e.starts_at.toISOString(),
+        ends_at: e.ends_at?.toISOString() ?? null,
+        all_day: e.all_day,
+        location_text: e.location_text,
+        venue_id: e.location_text ? venueId.get(normalizeText(e.location_text)) ?? null : null,
+        category_id: categoryId.get(e.category_slug) ?? categoryId.get('community'),
+        url: e.url,
+        status: e.status,
+        dedupe_hash: e.dedupe_hash,
+        seen_at: runStartedAt,
+        updated_at: runStartedAt,
+      }));
+
+      const saved: { id: string; external_uid: string }[] = [];
+      for (const batch of chunk(rows, 500)) {
+        const { data, error } = await db.from('events').upsert(batch, { onConflict: 'source_id,external_uid' }).select('id, external_uid');
+        if (error) throw error;
+        saved.push(...data);
+      }
+
+      // Future events this source no longer lists were removed upstream.
+      const { count: pruned, error: pruneErr } = await db.from('events').delete({ count: 'exact' })
+        .eq('source_id', src.id).gte('starts_at', now.toISOString()).lt('seen_at', runStartedAt);
+      if (pruneErr) throw pruneErr;
+
+      // Closures, siren tests, voting -> alerts shown ahead of the date.
+      const idByUid = new Map(saved.map((s) => [s.external_uid, s.id]));
+      const alerts = fresh.flatMap((e) => {
+        const rule = alertRuleFor(e.title);
+        const eventId = idByUid.get(e.external_uid);
+        if (!rule || !eventId || e.status === 'cancelled') return [];
+        return [{
+          event_id: eventId,
+          source_id: src.id,
+          title: e.title,
+          body: [e.location_text, e.description].filter(Boolean).join('\n') || null,
+          priority: rule.priority,
+          starts_at: new Date(e.starts_at.getTime() - rule.leadDays * DAY).toISOString(),
+          expires_at: (e.ends_at ?? new Date(e.starts_at.getTime() + DAY)).toISOString(),
+        }];
+      });
+      for (const batch of chunk(alerts, 500)) {
+        const { error } = await db.from('alerts').upsert(batch, { onConflict: 'event_id' });
+        if (error) throw error;
+      }
+
+      console.log(`  saved ${saved.length}, skipped ${events.length - fresh.length} cross-source dupes, pruned ${pruned ?? 0}, alerts ${alerts.length}`);
+      await db.from('sources').update({ last_run_at: runStartedAt, last_status: 'ok', last_count: saved.length }).eq('id', src.id);
+    } catch (err) {
+      console.error(`  FAILED:`, err);
+      await db.from('sources').update({ last_run_at: runStartedAt, last_status: `error: ${String(err).slice(0, 500)}` }).eq('id', src.id);
+      process.exitCode = 1;
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

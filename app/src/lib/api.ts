@@ -1,0 +1,177 @@
+import { getLang } from '@/i18n';
+import { getDeviceId } from '@/lib/device-id';
+import { supabase } from '@/lib/supabase';
+
+export type Category = { id: number; slug: string; name: string; icon: string | null };
+
+export type EventItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  title_ar: string | null;
+  description_ar: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  all_day: boolean;
+  location_text: string | null;
+  url: string | null;
+  image_url: string | null;
+  status: 'scheduled' | 'cancelled';
+  organizer_name: string | null;
+  price_text: string | null;
+  is_free: boolean | null;
+  source_post_url: string | null;
+  interested: number;
+  going: number;
+  category: Category | null;
+  venue: { name: string; address: string | null; lat: number | null; lng: number | null } | null;
+  source: { slug: string; name: string } | null;
+};
+
+export type Alert = {
+  id: string;
+  title: string;
+  body: string | null;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  starts_at: string;
+  expires_at: string;
+  url: string | null;
+  event_id: string | null;
+  event: { title_ar: string | null } | null;
+};
+
+export type Featured = {
+  placement_id: string;
+  slot: 'day' | 'week';
+  name: string;
+  headline: string | null;
+  headline_ar: string | null;
+  description: string | null;
+  logo_url: string | null;
+  image_url: string | null;
+  cta_label: string | null;
+  cta_url: string | null;
+  phone: string | null;
+  address: string | null;
+  category: string | null;
+};
+
+const EVENT_SELECT =
+  'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
+  'organizer_name, price_text, is_free, source_post_url, interested, going, ' +
+  'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name)';
+
+/** Event text in the current language, falling back to English until a translation exists. */
+export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar' | 'description_ar'>) {
+  const ar = getLang() === 'ar';
+  return {
+    title: (ar && e.title_ar) || e.title,
+    description: (ar && e.title_ar ? e.description_ar : null) ?? e.description,
+  };
+}
+
+export function alertTitle(a: Alert): string {
+  return (getLang() === 'ar' && a.event?.title_ar) || a.title;
+}
+
+export function featuredHeadline(f: Featured): string | null {
+  return (getLang() === 'ar' && f.headline_ar) || f.headline;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  const { data, error } = await supabase.from('categories').select('id, slug, name, icon').order('sort_order');
+  if (error) throw error;
+  return data;
+}
+
+export type EventQuery = {
+  from: Date;
+  to: Date;
+  categoryIds?: number[];
+  excludeCategoryIds?: number[];
+  sourceSlug?: string;
+  search?: string;
+  orderBy?: 'soonest' | 'popular';
+  limit?: number;
+};
+
+export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
+  // Include events that started earlier but are still running (all-day / multi-hour).
+  const select = opts.sourceSlug ? EVENT_SELECT.replace('source:sources(', 'source:sources!inner(') : EVENT_SELECT;
+  let q = supabase
+    .from('events')
+    .select(select)
+    .lt('starts_at', opts.to.toISOString())
+    .or(`starts_at.gte.${opts.from.toISOString()},ends_at.gt.${opts.from.toISOString()}`)
+    .eq('status', 'scheduled');
+  if (opts.categoryIds?.length) q = q.in('category_id', opts.categoryIds);
+  if (opts.excludeCategoryIds?.length) q = q.not('category_id', 'in', `(${opts.excludeCategoryIds.join(',')})`);
+  if (opts.sourceSlug) q = q.eq('source.slug', opts.sourceSlug);
+  if (opts.search?.trim()) {
+    const term = opts.search.trim().replace(/[%_,()]/g, ' ');
+    q = q.or(`title.ilike.%${term}%,title_ar.ilike.%${term}%,location_text.ilike.%${term}%,organizer_name.ilike.%${term}%`);
+  }
+  if (opts.orderBy === 'popular') q = q.order('popularity', { ascending: false });
+  q = q.order('starts_at').limit(opts.limit ?? 300);
+
+  const { data, error } = await q.returns<EventItem[]>();
+  if (error) throw error;
+  return data;
+}
+
+export async function getEvent(id: string): Promise<EventItem | null> {
+  const { data, error } = await supabase.from('events').select(EVENT_SELECT).eq('id', id).maybeSingle<EventItem>();
+  if (error) throw error;
+  return data;
+}
+
+/** The signed-in user's saved events with their RSVP, soonest first. */
+export async function getSavedEvents(): Promise<(EventItem & { rsvp: 'interested' | 'going' })[]> {
+  const { data, error } = await supabase
+    .from('saved_events')
+    .select(`status, event:events(${EVENT_SELECT})`)
+    .returns<{ status: 'interested' | 'going'; event: EventItem | null }[]>();
+  if (error) throw error;
+  return data
+    .filter((r): r is { status: 'interested' | 'going'; event: EventItem } => !!r.event)
+    .map((r) => ({ ...r.event, rsvp: r.status }))
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+}
+
+export type Attendee = { name: string; avatar_url: string | null; is_me: boolean };
+
+/** People marked Going who chose to be visible ("Sarah K."). The total comes from `event.going`. */
+export async function getAttendees(eventId: string, limit = 50): Promise<Attendee[]> {
+  const { data, error } = await supabase.rpc('event_attendees', { p_event_id: eventId, p_limit: limit });
+  if (error) throw error;
+  return (data ?? []) as Attendee[];
+}
+
+const PRIORITY_RANK: Record<Alert['priority'], number> = { urgent: 0, high: 1, normal: 2, low: 3 };
+
+export async function getActiveAlerts(): Promise<Alert[]> {
+  const { data, error } = await supabase
+    .from('active_alerts')
+    .select('id, title, body, priority, starts_at, expires_at, url, event_id, event:events(title_ar)')
+    .order('expires_at')
+    .returns<Alert[]>();
+  if (error) throw error;
+  return data.sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+}
+
+/** Today's featured business: the daily slot wins over the weekly one. */
+export async function getFeatured(): Promise<Featured | null> {
+  const { data, error } = await supabase.from('current_featured').select('*').returns<Featured[]>();
+  if (error) throw error;
+  return data.find((f) => f.slot === 'day') ?? data[0] ?? null;
+}
+
+export type PlacementEventKind = 'impression' | 'tap' | 'call' | 'directions' | 'website';
+
+/** Fire-and-forget; analytics must never break the UI. */
+export function logPlacementEvent(placementId: string, kind: PlacementEventKind) {
+  getDeviceId()
+    .then((device_id) => supabase.from('placement_events').insert({ placement_id: placementId, kind, device_id }))
+    .then((res) => res.error && console.warn('placement log failed', res.error.message))
+    .catch(() => {});
+}

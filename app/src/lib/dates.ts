@@ -1,0 +1,106 @@
+import { getLang, intlLocale, t } from '@/i18n';
+
+export const TZ = 'America/Detroit';
+
+const DAY = 86_400_000;
+
+// Formatters are built per language on first use (constructing Intl objects is slow).
+const cache = new Map<string, Intl.DateTimeFormat>();
+function fmt(name: string, opts: Intl.DateTimeFormatOptions, locale = intlLocale()) {
+  const key = `${locale}:${name}`;
+  let f = cache.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, { timeZone: TZ, ...opts });
+    cache.set(key, f);
+  }
+  return f;
+}
+
+// Locale-independent helpers always use en-US so parsing stays predictable.
+const keyFmt = () => fmt('key', { year: 'numeric', month: '2-digit', day: '2-digit' }, 'en-US');
+const hourFmt = () => fmt('hour', { hour: 'numeric', hourCycle: 'h23' }, 'en-US');
+
+const timeFmt = () => fmt('time', { hour: 'numeric', minute: '2-digit' });
+const weekdayFmt = () => fmt('weekday', { weekday: 'long' });
+const longDateFmt = () => fmt('long', { weekday: 'long', month: 'long', day: 'numeric' });
+const shortDateFmt = () => fmt('short', { weekday: 'short', month: 'short', day: 'numeric' });
+const monthFmt = () => fmt('month', { month: 'short' });
+const dayNumFmt = () => fmt('daynum', { day: 'numeric' });
+
+/** Stable key for grouping by Detroit calendar day. */
+export function dayKey(d: Date | string): string {
+  return keyFmt().format(new Date(d));
+}
+
+/** Midnight (Detroit) at the start of the day containing `d`, shifted by `offsetDays`. */
+export function startOfDay(d: Date = new Date(), offsetDays = 0): Date {
+  const [m, day, y] = keyFmt().format(d).split('/').map(Number);
+  // 05:00 UTC is 00:00 or 01:00 in Detroit depending on DST; subtract whatever hour it shows.
+  const guess = Date.UTC(y, m - 1, day + offsetDays, 5);
+  return new Date(guess - Number(hourFmt().format(new Date(guess))) * 3_600_000);
+}
+
+export function addDays(d: Date, n: number): Date {
+  return new Date(d.getTime() + n * DAY);
+}
+
+export function formatTime(d: string | Date): string {
+  return timeFmt().format(new Date(d));
+}
+
+export function formatDayHeading(d: string | Date): string {
+  const key = dayKey(d);
+  if (key === dayKey(new Date())) return t('dates.today');
+  if (key === dayKey(addDays(new Date(), 1))) return t('dates.tomorrow');
+  const diff = new Date(d).getTime() - Date.now();
+  return diff > 0 && diff < 6 * DAY ? weekdayFmt().format(new Date(d)) : shortDateFmt().format(new Date(d));
+}
+
+export function formatLongDate(d: string | Date): string {
+  return longDateFmt().format(new Date(d));
+}
+
+/** { month: 'OCT', day: '20' } for date badges. */
+export function dateBadge(d: string | Date) {
+  const month = monthFmt().format(new Date(d));
+  return { month: getLang() === 'en' ? month.toUpperCase() : month, day: dayNumFmt().format(new Date(d)) };
+}
+
+export function formatEventWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean }): string {
+  if (e.all_day) {
+    const last = e.ends_at ? new Date(new Date(e.ends_at).getTime() - 1) : null;
+    return last && dayKey(last) !== dayKey(e.starts_at)
+      ? `${shortDateFmt().format(new Date(e.starts_at))} – ${shortDateFmt().format(last)}`
+      : t('dates.allDay');
+  }
+  return e.ends_at ? `${formatTime(e.starts_at)} – ${formatTime(e.ends_at)}` : formatTime(e.starts_at);
+}
+
+/** "Sat, Oct 20 · 8:00 PM" — the accent line on event cards. */
+export function formatCardWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean }): string {
+  const running = isHappeningNow(e);
+  const day = running ? t('dates.happeningNow') : formatDayHeading(e.starts_at);
+  if (e.all_day) return running ? day : `${day} · ${t('dates.allDay')}`;
+  if (running) return `${day} · ${t('dates.until', { time: e.ends_at ? formatTime(e.ends_at) : t('dates.late') })}`;
+  return `${day} · ${formatTime(e.starts_at)}`;
+}
+
+export function isHappeningNow(e: { starts_at: string; ends_at: string | null }): boolean {
+  const now = Date.now();
+  return new Date(e.starts_at).getTime() <= now && (!e.ends_at || new Date(e.ends_at).getTime() > now);
+}
+
+export function greeting(now: Date = new Date()): string {
+  const h = Number(hourFmt().format(now));
+  return t(h < 12 ? 'dates.goodMorning' : h < 17 ? 'dates.goodAfternoon' : 'dates.goodEvening');
+}
+
+/** "This weekend" = upcoming Sat 00:00 through Mon 00:00 (or now through Monday if already the weekend). */
+export function weekendRange(now: Date = new Date()): { from: Date; to: Date } {
+  const weekday = fmt('wkshort', { weekday: 'short' }, 'en-US').format(now);
+  const idx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday);
+  const today = startOfDay(now);
+  if (idx === 0) return { from: now, to: startOfDay(now, 1) };
+  if (idx === 6) return { from: now, to: startOfDay(now, 2) };
+  return { from: startOfDay(today, 6 - idx), to: startOfDay(today, 8 - idx) };
+}

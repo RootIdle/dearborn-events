@@ -1,0 +1,169 @@
+import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+
+import { supabase } from '@/lib/supabase';
+
+WebBrowser.maybeCompleteAuthSession();
+
+/** Providers stay hidden until their credentials exist (see README → Sign-in setup). */
+export const AuthProviders = {
+  apple: Platform.OS === 'ios' && process.env.EXPO_PUBLIC_AUTH_APPLE === '1',
+  google: process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1',
+};
+
+export type Profile = { id: string; display_name: string | null; avatar_url: string | null; show_attendance: boolean };
+
+type AuthContextValue = {
+  session: Session | null;
+  profile: Profile | null;
+  /** False until the stored session has been read on launch. */
+  ready: boolean;
+  refreshProfile: () => Promise<Profile | null>;
+};
+
+const AuthContext = createContext<AuthContextValue>({
+  session: null,
+  profile: null,
+  ready: false,
+  refreshProfile: async () => null,
+});
+
+async function fetchProfile(userId: string): Promise<Profile | null> {
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, display_name, avatar_url, show_attendance')
+    .eq('id', userId)
+    .maybeSingle<Profile>();
+  return data;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [ready, setReady] = useState(false);
+  const userId = session?.user.id ?? null;
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setReady(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      setReady(true);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (userId ? fetchProfile(userId) : Promise.resolve(null)).then((p) => !cancelled && setProfile(p));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const refreshProfile = useCallback(async () => {
+    const p = userId ? await fetchProfile(userId) : null;
+    setProfile(p);
+    return p;
+  }, [userId]);
+
+  const value = useMemo(() => ({ session, profile, ready, refreshProfile }), [session, profile, ready, refreshProfile]);
+  return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+export function useAuth() {
+  const { session, profile, ready, refreshProfile } = use(AuthContext);
+  const name = profile?.display_name ?? null;
+  return {
+    session,
+    profile,
+    ready,
+    refreshProfile,
+    user: session?.user ?? null,
+    displayName: name,
+    firstName: name?.split(' ')[0] ?? null,
+  };
+}
+
+/** The signed-in user's profile, read fresh (safe to call right after sign-in). */
+export async function getMyProfile(): Promise<Profile | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session ? fetchProfile(data.session.user.id) : null;
+}
+
+/** Saves the public name (shown as "Sarah K." on events) and attendance visibility. */
+export async function updateMyProfile(userId: string, patch: { display_name?: string; show_attendance?: boolean }) {
+  const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
+  if (error) throw error;
+  if (patch.display_name) await supabase.auth.updateUser({ data: { full_name: patch.display_name } });
+}
+
+// ---------------------------------------------------------------------------
+// Sign-in methods
+// ---------------------------------------------------------------------------
+
+export async function sendEmailCode(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase() });
+  if (error) throw error;
+}
+
+export async function verifyEmailCode(email: string, code: string) {
+  const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
+  if (error) throw error;
+}
+
+/** Native Sign in with Apple → Supabase ID-token sign-in. Returns false if the user cancelled. */
+export async function signInWithApple(): Promise<boolean> {
+  const Apple = await import('expo-apple-authentication');
+  try {
+    const credential = await Apple.signInAsync({
+      requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
+    });
+    if (!credential.identityToken) throw new Error('Apple did not return an identity token.');
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken });
+    if (error) throw error;
+    // Apple only shares the name on the very first sign-in; keep it.
+    const fullName = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ');
+    const { data: u } = await supabase.auth.getUser();
+    if (fullName && u.user) await updateMyProfile(u.user.id, { display_name: fullName });
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return false;
+    throw e;
+  }
+}
+
+/** Google via Supabase OAuth in an in-app browser sheet (works in Expo Go). Returns false if cancelled. */
+export async function signInWithGoogle(): Promise<boolean> {
+  const redirectTo = Linking.createURL('auth-callback');
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, skipBrowserRedirect: true },
+  });
+  if (error) throw error;
+
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type !== 'success') return false;
+
+  const { queryParams } = Linking.parse(result.url);
+  const code = typeof queryParams?.code === 'string' ? queryParams.code : null;
+  if (!code) throw new Error(String(queryParams?.error_description ?? 'Google sign-in failed.'));
+  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+  if (exchangeError) throw exchangeError;
+  return true;
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function deleteAccount() {
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw error;
+  await supabase.auth.signOut({ scope: 'local' });
+}
