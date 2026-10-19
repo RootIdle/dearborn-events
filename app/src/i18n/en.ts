@@ -86,6 +86,13 @@ export const en = {
     disclaimer: 'Independent app — not affiliated with the City of Dearborn.',
   },
   language: { en: 'English', ar: 'العربية' },
+  welcome: {
+    tagline: 'What’s happening in Dearborn',
+    title: 'Find your next thing to do in Dearborn',
+    subtitle: 'Concerts, festivals, markets and city events — all in one place.',
+    continueEmail: 'Continue with email',
+    guest: 'Explore as guest',
+  },
   signIn: {
     title: 'Never miss what’s happening in Dearborn',
     subtitle: 'Sign in to save events and keep your list on every device.',

@@ -97,9 +97,21 @@ npm run ingest:instagram -- --test "Live jazz this Friday 8pm at Café X, 13000 
 npm run ingest:instagram   # check all watched accounts; new event posts become drafts
 npm run review             # approve / reject drafts in the terminal
 npm run translate          # Arabic titles/descriptions for new or changed events
+npm run images:city        # link each event's dearborn.gov page; copy its banner if it has a real one
 ```
 
 How it works: for each new post, Claude (claude-opus-5-5) reads the caption **and the flyer image** and returns structured fields (title, date/time, location, price, category, confidence). Non-events, past events, out-of-area events and duplicates of calendar events are filtered out. Flyers are copied to Supabase Storage because Instagram image links expire. Approving a draft (via `npm run review` or setting `status = 'approved'` in Studio) publishes it instantly through a database trigger.
+
+## Event images
+
+Order of preference, never overwritten by a lower source:
+1. **City website** — `npm run images:city` matches each calendar event to its `dearborn.gov/events/YYYY/MM/DD/slug` page (date + title), sets it as the event's "More info" link, and copies the banner into Storage. *As of 2026-10-19 every upcoming city page uses the default seal, so this mostly adds links; it re-checks weekly in case the city adds banners.*
+2. **Instagram (@dearborn and other watched accounts)** — when a post matches a calendar event (same dates, ≥75% title overlap), its flyer is attached to every matching date instead of creating a duplicate. Needs the Meta setup above.
+3. **Fallback** — category artwork (gradient + icon) in the app.
+
+## Launch flow
+
+Native splash (cream + mark) → animated splash (mark + wordmark) → **welcome screen** for signed-out users: drifting collage of upcoming events, Apple/Google (when enabled), *Continue with email*, *Explore as guest*, and an English/العربية switch. Shown each launch while signed out; guests can always browse (Apple guideline 5.1.1 — don't force sign-in for non-account features). Placeholder brand mark: `app/assets/brand/mark.svg`, rendered to `app/assets/images/{icon,splash-icon,favicon}.png` — replace when the name/brand is final.
 
 ## Featured businesses
 

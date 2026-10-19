@@ -8,7 +8,7 @@
     "scheme": "dearbornevents",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.dearbornevents.app",
       "supportsTablet": false,
       "usesAppleSignIn": true
@@ -32,9 +32,14 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FAF5EC",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0B0B0E",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [

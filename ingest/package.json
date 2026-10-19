@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "ingest:instagram": "tsx --env-file-if-exists=.env src/instagram.ts",
     "review": "tsx --env-file-if-exists=.env src/review.ts",
-    "translate": "tsx --env-file-if-exists=.env src/translate.ts"
+    "translate": "tsx --env-file-if-exists=.env src/translate.ts",
+    "images:city": "tsx --env-file-if-exists=.env src/city-images.ts"
   },
   "keywords": [],
   "author": "",

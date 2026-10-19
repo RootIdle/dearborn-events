@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E4572E"/>
+      <stop offset="1" stop-color="#F3A712"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="232" fill="url(#g)"/>
+  <!-- large four-point sparkle -->
+  <path fill="#FFFFFF" d="M470 214 C492 380 548 436 714 458 C548 480 492 536 470 702 C448 536 392 480 226 458 C392 436 448 380 470 214 Z"/>
+  <!-- small sparkle -->
+  <path fill="#FFFFFF" fill-opacity="0.9" d="M716 610 C726 682 750 706 822 716 C750 726 726 750 716 822 C706 750 682 726 610 716 C682 706 706 682 716 610 Z"/>
+</svg>

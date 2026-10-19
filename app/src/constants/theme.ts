@@ -9,13 +9,13 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     text: '#16161D',
-    background: '#FAF9F7',
-    surface: '#FFFFFF',
-    backgroundElement: '#F1EFEB',
-    backgroundSelected: '#E6E3DD',
-    textSecondary: '#6B6B76',
-    textTertiary: '#9B9BA5',
-    border: '#E8E5E0',
+    background: '#FAF5EC',
+    surface: '#FFFDF8',
+    backgroundElement: '#F2EBDF',
+    backgroundSelected: '#E8DFD0',
+    textSecondary: '#6E6A64',
+    textTertiary: '#A19B92',
+    border: '#EAE1D2',
     tint: '#E4572E',
     tintSoft: '#FCE9E3',
     onTint: '#FFFFFF',
@@ -104,6 +104,9 @@ export const Spacing = {
   five: 32,
   six: 64,
 } as const;
+
+/** Launch/splash background — matches the light theme's cream. */
+export const SplashBackground = '#FAF5EC';
 
 export const Radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 

@@ -1,10 +1,17 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import { useColorScheme, View } from 'react-native';
+
+import { LaunchExperience } from '@/components/launch-experience';
 
 import { Colors } from '@/constants/theme';
 import { I18nProvider, t } from '@/i18n';
 import { AuthProvider } from '@/lib/auth';
 import { SavedProvider } from '@/lib/saved';
+
+// Keep the native splash up until our animated splash takes over (it hides it on first layout).
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 250, fade: true });
 
 export default function RootLayout() {
   return (
@@ -26,6 +33,7 @@ function AppNavigator() {
     <AuthProvider>
       <SavedProvider>
         <ThemeProvider value={navTheme}>
+          <View style={{ flex: 1 }}>
           <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
@@ -37,6 +45,8 @@ function AppNavigator() {
             <Stack.Screen name="edit-profile" options={{ title: t('screens.editProfile'), presentation: 'modal' }} />
             <Stack.Screen name="e/[id]" options={{ headerShown: false }} />
           </Stack>
+          <LaunchExperience />
+          </View>
         </ThemeProvider>
       </SavedProvider>
     </AuthProvider>

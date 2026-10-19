@@ -8,6 +8,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { extractEvent } from './lib/extract-event.js';
+import { findCalendarMatches } from './lib/match.js';
 import { dedupeHash } from './lib/normalize.js';
 
 const GRAPH = `https://graph.facebook.com/${process.env.IG_GRAPH_VERSION ?? 'v25.0'}`;
@@ -121,6 +122,29 @@ async function main() {
         if (!x || !x.is_event || !upcoming || !x.in_dearborn_area || !x.title) {
           const note = !x ? 'extraction failed' : !x.is_event ? x.reason : !upcoming ? 'date already passed' : !x.in_dearborn_area ? 'outside Dearborn area' : 'no title';
           await db.from('event_candidates').insert({ ...base, extracted: x, status: 'not_event', review_note: note });
+          continue;
+        }
+
+        // The post announces something already on the city calendar: give those events its flyer.
+        const matches = await findCalendarMatches(db, { title: x.title, starts_at: x.starts_at!, ends_at: x.ends_at });
+        if (matches.length) {
+          const needImage = matches.filter((e) => !e.image_url);
+          const stored = img && needImage.length ? await storeImage(db, m.id, img) : null;
+          if (stored) {
+            await db
+              .from('events')
+              .update({ image_url: stored, image_source: 'instagram', image_post_url: m.permalink })
+              .in('id', needImage.map((e) => e.id));
+          }
+          await db.from('event_candidates').insert({
+            ...base,
+            image_url: stored,
+            extracted: x,
+            status: 'not_event',
+            review_note: stored ? `matched calendar event; image added to ${needImage.length}` : 'matched calendar event',
+            event_id: matches[0].id,
+          });
+          if (stored) console.log(`    image → ${matches[0].title} (${needImage.length} dates)`);
           continue;
         }
 
