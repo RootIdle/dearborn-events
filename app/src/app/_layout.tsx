@@ -1,13 +1,18 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Appearance, Platform, View } from 'react-native';
 
 import { LaunchExperience } from '@/components/launch-experience';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { Colors } from '@/constants/theme';
 import { I18nProvider, t } from '@/i18n';
 import { AuthProvider } from '@/lib/auth';
 import { SavedProvider } from '@/lib/saved';
+
+// Light theme only: also tell iOS/Android to draw system UI (tab bar, alerts, keyboard) in light style.
+if (Platform.OS !== 'web') Appearance.setColorScheme('light');
 
 // Keep the native splash up until our animated splash takes over (it hides it on first layout).
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -34,6 +39,7 @@ function AppNavigator() {
       <SavedProvider>
         <ThemeProvider value={navTheme}>
           <View style={{ flex: 1 }}>
+          <StatusBar style="dark" />
           <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
