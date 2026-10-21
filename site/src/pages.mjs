@@ -81,8 +81,8 @@ ${body}
 function phoneMockup(lang) {
   const ar = lang === 'ar';
   const t = ar
-    ? { loc: 'ديربورن، ميشيغان', title: 'اكتشف<br>ديربورن', h: 'يحدث اليوم', f: 'مميز اليوم · إعلان', c1: ['السبت · 7:00 م', 'حفل أوركسترا ديربورن', '24 مشارك'], c2: ['الأحد · طوال اليوم', 'مهرجان الأشجار', '12 مهتم'], month: 'أكتوبر' }
-    : { loc: 'DEARBORN, MI', title: 'Discover<br>Dearborn', h: 'Happening today', f: 'FEATURED TODAY · SPONSORED', c1: ['Sat · 7:00 PM', 'Dearborn Symphony Concert', '24 going'], c2: ['Sun · All day', 'Festival of Trees', '12 interested'], month: 'OCT' };
+    ? { loc: 'ديربورن، ميشيغان', title: '<span dir="ltr">Explore Dearborn</span>', h: 'يحدث اليوم', f: 'مميز اليوم · إعلان', c1: ['السبت · 7:00 م', 'حفل أوركسترا ديربورن', '24 مشارك'], c2: ['الأحد · طوال اليوم', 'مهرجان الأشجار', '12 مهتم'], month: 'أكتوبر' }
+    : { loc: 'DEARBORN, MI', title: 'Explore<br>Dearborn', h: 'Happening today', f: 'FEATURED TODAY · SPONSORED', c1: ['Sat · 7:00 PM', 'Dearborn Symphony Concert', '24 going'], c2: ['Sun · All day', 'Festival of Trees', '12 interested'], month: 'OCT' };
   const card = ([when, name, meta], g, ic, day) => `
       <div class="s-card"><div class="s-art ${g}">${icon(ic)}<span class="s-badge"><b>${t.month}</b><i>${day}</i></span></div>
       <div class="s-body"><div class="s-when">${when}</div><div class="s-name">${name}</div><div class="s-meta">${meta}</div></div></div>`;
