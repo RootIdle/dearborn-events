@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
+import { App } from '@/constants/app';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -107,13 +108,22 @@ export async function updateMyProfile(userId: string, patch: { display_name?: st
 // Sign-in methods
 // ---------------------------------------------------------------------------
 
+/**
+ * App Review can't receive our emails, so this one account skips the email and its
+ * "code" is a 6-digit password (set in Supabase, given to Apple in the review notes).
+ */
+const isReviewAccount = (email: string) => email.trim().toLowerCase() === App.reviewEmail;
+
 export async function sendEmailCode(email: string) {
+  if (isReviewAccount(email)) return;
   const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase() });
   if (error) throw error;
 }
 
 export async function verifyEmailCode(email: string, code: string) {
-  const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
+  const { error } = isReviewAccount(email)
+    ? await supabase.auth.signInWithPassword({ email: App.reviewEmail, password: code.trim() })
+    : await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
   if (error) throw error;
 }
 

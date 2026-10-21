@@ -3,6 +3,8 @@ export const App = {
   name: 'Explore Dearborn',
   city: 'Dearborn, MI',
   contactEmail: 'hello@exploredearborn.com',
+  /** Apple's demo account; signs in with a password instead of an emailed code (see lib/auth). */
+  reviewEmail: 'appreview@exploredearborn.com',
   sponsorUrl: 'https://exploredearborn.com/advertise',
   privacyUrl: 'https://exploredearborn.com/privacy',
   termsUrl: 'https://exploredearborn.com/terms',

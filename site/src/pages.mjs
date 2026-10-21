@@ -72,6 +72,7 @@ ${body}
     <nav>
       <a href="/privacy/">${esc(s.footer.privacy)}</a>
       <a href="/terms/">${esc(s.footer.terms)}</a>
+      <a href="/support/">${esc(s.footer.support)}</a>
       <a href="${href('/advertise/')}">${esc(s.footer.advertise)}</a>
       <a href="mailto:${cfg.contactEmail}">${esc(s.footer.contact)}</a>
     </nav>
@@ -300,6 +301,38 @@ export function termsPage(cfg) {
 <p>${co} · <a href="${esc(cfg.operatorUrl)}">${esc(cfg.operatorUrl.replace(/^https?:\/\//, ''))}</a><br>${mail}</p>
 </article>`;
   return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
+}
+
+export function supportPage(cfg) {
+  const n = esc(cfg.name);
+  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
+  const body = `
+<article class="legal">
+<h1>Support</h1>
+<p>Questions, a wrong event, or something not working? Email us at ${mail} and we’ll get back to you, usually within a day or two.</p>
+
+<h2>Do I need an account?</h2>
+<p>No. You can browse every event and city alert without one. An account lets you save events, mark yourself as Interested or Going, and keep your list on all your devices.</p>
+
+<h2>I didn’t get my sign-in code</h2>
+<p>Codes come from ${esc(cfg.contactEmail)} and usually arrive within a minute. Check your spam or promotions folder, make sure the email address is spelled right, then tap “Resend code” in the app.</p>
+
+<h2>An event is wrong or missing</h2>
+<p>Most events come from the City of Dearborn’s public calendar and public posts by local organizations. Details change, so please confirm with the organizer. If something is wrong in ${n}, email us the event name and we’ll fix it.</p>
+
+<h2>How do I hide my name on events?</h2>
+<p>Go to <strong>Profile → Edit profile</strong> and turn off “Show me on events I’m going to”.</p>
+
+<h2>Switching to Arabic</h2>
+<p>Go to <strong>Profile → Language</strong> and choose العربية. The whole app switches to Arabic with a right-to-left layout.</p>
+
+<h2>Deleting your account</h2>
+<p>Go to <strong>Profile → Delete account</strong>. This permanently removes your account, profile, saved events and RSVPs. You can also email us and we’ll do it for you. See our <a href="/privacy/">Privacy Policy</a> for details.</p>
+
+<h2>Featuring your business</h2>
+<p>See <a href="/advertise/">For businesses</a>.</p>
+</article>`;
+  return layout({ lang: 'en', page: 'support', title: `Support | ${cfg.name}`, description: `Help with ${cfg.name}: sign-in, events, your account and contacting us.`, body, cfg });
 }
 
 export function notFoundPage(cfg) {

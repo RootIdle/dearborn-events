@@ -1,0 +1,137 @@
+/**
+ * App Store listing, synced to App Store Connect with EAS Metadata:
+ *
+ *   APPLE_REVIEW_PASSWORD=<6 digits> APPLE_REVIEW_PHONE=<+1...> npx eas-cli metadata:push
+ *
+ * The review password and phone come from the environment so they never land in git.
+ * Copy rules (brand kit): no em dashes, nothing that reads as an official City app.
+ * App Privacy answers, screenshots and the rest of the checklist: store/README.md.
+ */
+const disclaimer = {
+  en: 'Explore Dearborn is an independent app and is not affiliated with or endorsed by the City of Dearborn. Event details come from public sources, so please confirm with the organizer.',
+  ar: 'Explore Dearborn تطبيق مستقل وغير تابع لمدينة ديربورن ولا معتمد منها. تأتي تفاصيل الفعاليات من مصادر عامة، لذا يُرجى التأكد منها مع الجهة المنظمة.',
+};
+
+const en = {
+  title: 'Explore Dearborn',
+  subtitle: 'Local events & city alerts',
+  promoText: 'Find something to do in Dearborn today. Concerts, markets, festivals and city events, in English and Arabic.',
+  keywords: ['things to do', 'concerts', 'festivals', 'family', 'weekend', 'michigan', 'calendar', 'markets', 'library', 'arab', 'community'],
+  description: `Everything happening in Dearborn, Michigan, in one simple app. Concerts, festivals, markets, library programs, family days and city events, plus the alerts that matter, like closures and election days.
+
+DISCOVER WHAT'S ON
+• See what's happening today, this weekend and what's popular
+• Browse by category: entertainment, festivals and markets, arts and culture, family and kids, sports, library, seniors, community and more
+• Every event shows the time, place, directions and a link to the organizer
+
+SAVE IT. SAY YOU'RE GOING.
+• Save events with one tap and find them later in your Saved tab
+• Mark yourself as Interested or Going and see how many others are too
+• Add any event to your calendar
+• Share events with friends and family
+
+CITY ALERTS
+Closures, trash schedule changes, siren tests and election days, before they catch you off guard.
+
+ENGLISH AND ARABIC
+Use the whole app in English or العربية, with a full right-to-left layout.
+
+NO ACCOUNT NEEDED
+Browse every event as a guest. Sign in with your email only when you want to save events or RSVP. No ad trackers and no third-party analytics.
+
+FOR LOCAL BUSINESSES
+Want to be the featured business of the day or week? Visit exploredearborn.com/advertise.
+
+${disclaimer.en}`,
+  releaseNotes: 'Welcome to Explore Dearborn! Find events, save your plans and get city alerts, in English and Arabic.',
+};
+
+const ar = {
+  title: 'Explore Dearborn',
+  subtitle: 'فعاليات وتنبيهات ديربورن',
+  promoText: 'اكتشف ما يحدث في ديربورن اليوم. حفلات وأسواق ومهرجانات وفعاليات المدينة، بالعربية والإنجليزية.',
+  keywords: ['ديربورن', 'فعاليات', 'مهرجانات', 'حفلات', 'عائلة', 'ميشيغان', 'أسواق', 'مكتبة', 'عطلة', 'عرب', 'مجتمع', 'ديترويت'],
+  description: `كل ما يحدث في ديربورن، ميشيغان، في تطبيق واحد سهل. حفلات ومهرجانات وأسواق وبرامج المكتبة وأيام العائلة وفعاليات المدينة، إضافة إلى التنبيهات المهمة مثل الإغلاقات وأيام الانتخابات.
+
+اكتشف ما يحدث
+• شاهد فعاليات اليوم وعطلة نهاية الأسبوع والأكثر شعبية
+• تصفح حسب الفئة: الترفيه، المهرجانات والأسواق، الفنون والثقافة، العائلة والأطفال، الرياضة، المكتبة، كبار السن، المجتمع والمزيد
+• لكل فعالية الوقت والمكان والاتجاهات ورابط الجهة المنظمة
+
+احفظها وأخبرنا أنك ذاهب
+• احفظ الفعاليات بلمسة واحدة وستجدها لاحقًا في قائمة المحفوظات
+• اختر "مهتم" أو "ذاهب" وشاهد عدد المهتمين والذاهبين
+• أضف أي فعالية إلى تقويمك
+• شارك الفعاليات مع الأصدقاء والعائلة
+
+تنبيهات المدينة
+الإغلاقات وتغييرات مواعيد جمع النفايات واختبارات صفارات الإنذار وأيام الانتخابات، قبل أن تفاجئك.
+
+بالعربية والإنجليزية
+استخدم التطبيق كاملًا بالعربية أو بالإنجليزية، مع تصميم كامل من اليمين إلى اليسار.
+
+لا حاجة إلى حساب
+تصفح كل الفعاليات كضيف. سجّل الدخول ببريدك الإلكتروني فقط عندما تريد حفظ الفعاليات أو تأكيد حضورك. لا متتبعات إعلانية ولا أدوات تحليل من أطراف خارجية.
+
+لأصحاب الأعمال المحلية
+هل تريد أن يكون عملك هو المميز لليوم أو للأسبوع؟ زر exploredearborn.com/ar/advertise
+
+${disclaimer.ar}`,
+  releaseNotes: 'مرحبًا بك في Explore Dearborn! اكتشف الفعاليات واحفظ خططك واحصل على تنبيهات المدينة، بالعربية والإنجليزية.',
+};
+
+const urls = (lang) => ({
+  marketingUrl: lang === 'ar' ? 'https://exploredearborn.com/ar/' : 'https://exploredearborn.com',
+  supportUrl: 'https://exploredearborn.com/support/',
+  privacyPolicyUrl: 'https://exploredearborn.com/privacy/',
+});
+
+module.exports = {
+  configVersion: 0,
+  apple: {
+    copyright: `${new Date().getFullYear()} Spectecle LLC`,
+    categories: ['LIFESTYLE', 'ENTERTAINMENT'],
+    info: {
+      'en-US': { ...en, ...urls('en') },
+      'ar-SA': { ...ar, ...urls('ar') },
+    },
+    advisory: {
+      alcoholTobaccoOrDrugUseOrReferences: 'NONE',
+      contests: 'NONE',
+      gamblingSimulated: 'NONE',
+      horrorOrFearThemes: 'NONE',
+      matureOrSuggestiveThemes: 'NONE',
+      medicalOrTreatmentInformation: 'NONE',
+      profanityOrCrudeHumor: 'NONE',
+      sexualContentGraphicAndNudity: 'NONE',
+      sexualContentOrNudity: 'NONE',
+      violenceCartoonOrFantasy: 'NONE',
+      violenceRealistic: 'NONE',
+      violenceRealisticProlongedGraphicOrSadistic: 'NONE',
+      gambling: false,
+      unrestrictedWebAccess: false,
+      kidsAgeBand: null,
+      seventeenPlus: false,
+    },
+    release: { automaticRelease: false },
+    review: {
+      firstName: 'Walid',
+      lastName: 'Alhassan',
+      email: 'hello@exploredearborn.com',
+      phone: process.env.APPLE_REVIEW_PHONE,
+      demoUsername: 'appreview@exploredearborn.com',
+      demoPassword: process.env.APPLE_REVIEW_PASSWORD,
+      demoRequired: true,
+      notes: `No account is needed to browse: tap "Explore as guest" on the welcome screen.
+
+An account is needed to save events and RSVP (Interested / Going). Regular users sign in with a 6-digit code sent to their email. The demo account skips the email: enter appreview@exploredearborn.com, tap Continue with email, then enter the 6-digit password above in the code field.
+
+Account deletion: Profile > Delete account.
+Language: Profile > Language switches the whole app to Arabic (right-to-left).
+
+Event data comes from the City of Dearborn's public calendar feed and public posts by local organizations (via the official Instagram API), reviewed by us before publishing. The app is independent and not affiliated with the City; this is stated in the app, the listing and the website.
+
+"Featured" business cards are paid placements sold on our website (not in the app) and are labeled Sponsored.`,
+    },
+  },
+};
