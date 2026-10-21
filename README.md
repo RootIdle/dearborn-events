@@ -15,14 +15,14 @@ iOS app (Android later) for Dearborn events, city alerts, and a paid featured-bu
 Requires Docker Desktop running.
 
 ```bash
-npx supabase start            # local DB + API (ports 553xx — 543xx is reserved by Windows here)
+npx supabase start            # local DB + API (ports 243xx — Windows reserves ports above 49152 dynamically)
 cd ingest && npm run ingest   # pull the city calendar (add -- --dry to just preview)
 cd ../app && npx expo start   # scan the QR code with Expo Go on your iPhone
 ```
 
 - `app/.env` points at this PC's LAN IP so the phone can reach Supabase; update it if the IP changes.
-- Supabase Studio (browse tables, edit sponsors/alerts/drafts): http://127.0.0.1:55323
-- **Local sign-in emails don't leave this PC.** They land in Mailpit: http://127.0.0.1:55324 — open it to read the 6-digit code.
+- Supabase Studio (browse tables, edit sponsors/alerts/drafts): http://127.0.0.1:24323
+- **Local sign-in emails don't leave this PC.** They land in Mailpit: http://127.0.0.1:24324 — open it to read the 6-digit code.
 - New migrations: `npx supabase migration up --local`. Full reset (wipes data): `npx supabase db reset`, then re-run the ingest.
 
 ## App structure
