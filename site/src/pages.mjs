@@ -1,0 +1,302 @@
+import { strings } from './strings.mjs';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const ICONS = {
+  calendar: '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2Zm12 8H5v9h14v-9Z"/>',
+  bell: '<path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/>',
+  heart: '<path d="M12 21s-7.5-4.6-10-9.3C.4 8.6 2.2 4.5 6 4.1c2.2-.2 3.6 1 4.5 2.2h3C14.4 5.1 15.8 3.9 18 4.1c3.8.4 5.6 4.5 4 7.6C19.5 16.4 12 21 12 21Z"/>',
+  globe: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.9 6h-3a15.7 15.7 0 0 0-1.3-3.9A8 8 0 0 1 18.9 8ZM12 4c.8 1.1 1.5 2.5 1.9 4h-3.8c.4-1.5 1.1-2.9 1.9-4ZM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4H4.3Zm.8 2h3a15.7 15.7 0 0 0 1.3 3.9A8 8 0 0 1 5.1 16Zm3-8h-3a8 8 0 0 1 4.3-3.9C8.9 5.3 8.4 6.6 8.1 8ZM12 20c-.8-1.1-1.5-2.5-1.9-4h3.8c-.4 1.5-1.1 2.9-1.9 4Zm2.3-6H9.7a14.6 14.6 0 0 1 0-4h4.6a14.6 14.6 0 0 1 0 4Zm.3 5.9c.6-1.2 1-2.5 1.3-3.9h3a8 8 0 0 1-4.3 3.9Zm1.7-5.9a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4h-3.4Z"/>',
+  music: '<path d="M9 18.5A3.5 3.5 0 1 1 7 15.3V5l12-2v12.5a3.5 3.5 0 1 1-2-3.2V7.4l-8 1.3v9.8Z"/>',
+  sparkles: '<path d="M10 2c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Zm8 11c.3 2.3 1.2 3.2 3.5 3.5-2.3.3-3.2 1.2-3.5 3.5-.3-2.3-1.2-3.2-3.5-3.5 2.3-.3 3.2-1.2 3.5-3.5Z"/>',
+  palette: '<path d="M12 2C6.5 2 2 6 2 11c0 3.9 3.1 7 7 7h1.5a1.5 1.5 0 0 1 1.1 2.5A1.5 1.5 0 0 0 12.7 23C18 22.6 22 18.3 22 13c0-6-4.5-11-10-11Zm-5.5 10a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/>',
+  family: '<path d="M8 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Zm8 1a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM4 22v-7l-1-1v-3a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3l-1 1v7H4Zm10 0v-5l-1-1v-3a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v3l-1 1v5h-4Z"/>',
+};
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/** Path of the same page in the other language. */
+function altPath(lang, page) {
+  const base = page === 'home' ? '/' : `/${page}/`;
+  return lang === 'en' ? `/ar${base}` : base;
+}
+
+export function layout({ lang = 'en', page, title, description, body, cfg, canonical, ogImage, noindex = false }) {
+  const s = strings[lang];
+  const href = (p) => (lang === 'ar' ? `/ar${p}` : p);
+  const hasAlt = ['home', 'advertise'].includes(page);
+  const url = cfg.url + (canonical ?? (page === 'home' ? href('/') : href(`/${page}/`)));
+  return `<!doctype html>
+<html lang="${lang}" dir="${s.dir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="theme-color" content="#FAF5EC">
+${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">`}
+${hasAlt ? `<link rel="alternate" hreflang="en" href="${cfg.url}${altPath('ar', page)}"><link rel="alternate" hreflang="ar" href="${cfg.url}${altPath('en', page)}">` : ''}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(cfg.name)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(ogImage ?? cfg.url + '/assets/og.png')}">
+<meta name="twitter:card" content="summary_large_image">
+${cfg.appleTeamId && cfg.appStoreId ? `<meta name="apple-itunes-app" content="app-id=${cfg.appStoreId}">` : ''}
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="stylesheet" href="/assets/styles.css?v=${cfg.buildId}">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="${href('/')}"><img src="/assets/mark.svg" alt="" width="34" height="34">${esc(cfg.name)}</a>
+    <nav class="nav">
+      <a href="${href('/advertise/')}">${esc(s.nav.advertise)}</a>
+      <a href="mailto:${cfg.contactEmail}">${esc(s.nav.contact)}</a>
+      ${hasAlt ? `<a class="lang" href="${altPath(lang, page)}" hreflang="${lang === 'en' ? 'ar' : 'en'}">${esc(s.otherLang)}</a>` : ''}
+    </nav>
+  </div>
+</header>
+<main>
+${body}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <nav>
+      <a href="/privacy/">${esc(s.footer.privacy)}</a>
+      <a href="/terms/">${esc(s.footer.terms)}</a>
+      <a href="${href('/advertise/')}">${esc(s.footer.advertise)}</a>
+      <a href="mailto:${cfg.contactEmail}">${esc(s.footer.contact)}</a>
+    </nav>
+    <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)}</span>
+    <p class="fine">${esc(s.footer.disclaimer)}${s.legalNote ? ' ' + esc(s.legalNote) : ''}</p>
+  </div>
+</footer>
+</body>
+</html>
+`;
+}
+
+function phoneMockup(lang) {
+  const ar = lang === 'ar';
+  const t = ar
+    ? { loc: 'ديربورن، ميشيغان', title: 'اكتشف<br>ديربورن', h: 'يحدث اليوم', f: 'مميز اليوم · إعلان', c1: ['السبت · 7:00 م', 'حفل أوركسترا ديربورن', '24 مشارك'], c2: ['الأحد · طوال اليوم', 'مهرجان الأشجار', '12 مهتم'], month: 'أكتوبر' }
+    : { loc: 'DEARBORN, MI', title: 'Discover<br>Dearborn', h: 'Happening today', f: 'FEATURED TODAY · SPONSORED', c1: ['Sat · 7:00 PM', 'Dearborn Symphony Concert', '24 going'], c2: ['Sun · All day', 'Festival of Trees', '12 interested'], month: 'OCT' };
+  const card = ([when, name, meta], g, ic, day) => `
+      <div class="s-card"><div class="s-art ${g}">${icon(ic)}<span class="s-badge"><b>${t.month}</b><i>${day}</i></span></div>
+      <div class="s-body"><div class="s-when">${when}</div><div class="s-name">${name}</div><div class="s-meta">${meta}</div></div></div>`;
+  return `
+  <div class="phone" aria-hidden="true"><div class="screen">
+    <div class="s-loc">${t.loc}</div>
+    <div class="s-title">${t.title}</div>
+    <div class="s-search"></div>
+    <div class="s-cats"><span class="s-cat g1">${icon('music')}</span><span class="s-cat g2">${icon('sparkles')}</span><span class="s-cat g3">${icon('palette')}</span><span class="s-cat g4">${icon('family')}</span><span class="s-cat g5">${icon('heart')}</span></div>
+    <div class="s-h">${t.h}</div>
+    <div class="s-cards">${card(t.c1, 'g1', 'music', '24')}${card(t.c2, 'g2', 'sparkles', '25')}</div>
+    <div class="s-featured"><small>${t.f}</small><strong>Sample Café</strong></div>
+  </div></div>`;
+}
+
+export function homePage(lang, cfg) {
+  const s = strings[lang];
+  const h = s.home;
+  const advertise = lang === 'ar' ? '/ar/advertise/' : '/advertise/';
+  const body = `
+<div class="hero"><div class="wrap">
+  <div>
+    <span class="eyebrow">${esc(h.eyebrow)}</span>
+    <h1>${esc(h.h1)}</h1>
+    <p class="lead">${esc(h.lead)}</p>
+    <form class="waitlist" method="post" action="/waitlist.php">
+      <label for="email">${esc(h.waitlistLabel)}</label>
+      <div class="row">
+        <input id="email" name="email" type="email" required autocomplete="email" placeholder="${esc(h.waitlistPlaceholder)}">
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="lang" value="${lang}">
+        <button class="btn" type="submit">${esc(h.waitlistButton)}</button>
+      </div>
+      <p class="notice ok" data-show="joined" hidden>${esc(h.waitlistThanks)}</p>
+      <p class="notice err" data-show="error" hidden>${esc(h.waitlistError)}</p>
+    </form>
+  </div>
+  ${phoneMockup(lang)}
+</div></div>
+
+<section><div class="wrap">
+  <h2>${esc(h.featuresTitle)}</h2>
+  <div class="grid">
+    ${h.features.map(([ic, title, text]) => `<div class="card"><div class="icon">${icon(ic)}</div><h3>${esc(title)}</h3><p>${esc(text)}</p></div>`).join('')}
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="band">
+    <div><h2>${esc(h.businessTitle)}</h2><p>${esc(h.businessText)}</p></div>
+    <a class="btn" href="${advertise}">${esc(h.businessCta)}</a>
+  </div>
+</div></section>
+<script>
+  // Show the waitlist result passed back by waitlist.php (?joined=1 / ?error=1).
+  for (const el of document.querySelectorAll('[data-show]')) if (new URLSearchParams(location.search).has(el.dataset.show)) el.hidden = false;
+</script>`;
+  return layout({ lang, page: 'home', title: h.title, description: h.description, body, cfg });
+}
+
+export function advertisePage(lang, cfg) {
+  const a = strings[lang].advertise;
+  const body = `
+<div class="hero"><div class="wrap" style="grid-template-columns:1fr">
+  <div>
+    <h1>${esc(a.h1)}</h1>
+    <p class="lead">${esc(a.lead)}</p>
+    <a class="btn" href="mailto:${cfg.contactEmail}?subject=${encodeURIComponent(a.ctaSubject)}">${esc(a.cta)}</a>
+  </div>
+</div></div>
+<section><div class="wrap">
+  <h2>${esc(a.slotsTitle)}</h2>
+  <div class="slots">${a.slots.map(([t, d]) => `<div class="slot"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
+</div></section>
+<section><div class="wrap">
+  <h2>${esc(a.includesTitle)}</h2>
+  <ul class="checks">${a.includes.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+</div></section>
+<section><div class="wrap">
+  <div class="band">
+    <div><h2>${esc(a.foundingTitle)}</h2><p>${esc(a.foundingText)}</p></div>
+    <a class="btn" href="mailto:${cfg.contactEmail}?subject=${encodeURIComponent(a.ctaSubject)}">${esc(a.cta)}</a>
+  </div>
+</div></section>`;
+  return layout({ lang, page: 'advertise', title: a.title, description: a.description, body, cfg });
+}
+
+export function privacyPage(cfg) {
+  const n = esc(cfg.name);
+  const co = esc(cfg.legalName);
+  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
+  const body = `
+<article class="legal">
+<h1>Privacy Policy</h1>
+<p class="meta">Effective ${esc(cfg.effectiveDate)}</p>
+
+<p>${n} (“we”, “us”) is an events app for ${esc(cfg.city)}, operated by ${co}. This policy explains what information we collect through the ${n} app and website, how we use it, and the choices you have. We collect as little as we can: you can browse every event without an account.</p>
+
+<h2>Information we collect</h2>
+<table>
+<tr><th>What</th><th>When</th><th>Why</th></tr>
+<tr><td><strong>Email address</strong></td><td>If you sign in with email, or with Apple or Google (Apple may give us a private relay address)</td><td>To sign you in and contact you about your account</td></tr>
+<tr><td><strong>Name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account</td><td>To show you as “First L.” on events you mark as Going — only if you leave “Show me on events I’m going to” on</td></tr>
+<tr><td><strong>Saved events and RSVPs</strong> (Interested / Going)</td><td>When you tap the heart or “I’m going”</td><td>To keep your list in sync across devices and to show event counts (counts never identify you)</td></tr>
+<tr><td><strong>Anonymous device ID</strong></td><td>When a featured-business card is shown or tapped</td><td>To count views and taps for that business’s report. It is a random ID created by the app, not linked to your account, name or email</td></tr>
+<tr><td><strong>Push notification token</strong></td><td>Only if you allow notifications</td><td>To send city alerts and reminders you asked for</td></tr>
+<tr><td><strong>Waitlist email</strong></td><td>If you join the waitlist on our website</td><td>To email you once when the app launches</td></tr>
+</table>
+<p>Your <strong>language preference</strong> is stored only on your device. If you use “Add to calendar”, the app asks for permission to <strong>add</strong> that event to your calendar; we cannot read your calendar.</p>
+
+<h2>What we don’t collect</h2>
+<ul>
+<li>Your location, contacts, photos or other files</li>
+<li>Advertising identifiers, and we don’t track you across other apps or websites</li>
+<li>Third-party analytics or advertising SDKs</li>
+</ul>
+<p>We do not sell or rent your personal information, and we don’t share it for advertising.</p>
+
+<h2>How we share information</h2>
+<p>We use service providers to run ${n}. They process data only on our behalf:</p>
+<ul>
+<li><strong>Supabase</strong> — hosts our database and sign-in</li>
+<li><strong>Our email provider</strong> — delivers sign-in codes</li>
+<li><strong>Apple and Google</strong> — if you choose to sign in with them</li>
+<li><strong>SiteGround</strong> — hosts this website</li>
+<li><strong>Anthropic</strong> — we use Claude to read public event listings (for example, public Instagram posts by local businesses) and to translate event details into Arabic. This involves public event information, not your personal data</li>
+</ul>
+<p>If you mark an event as Going and keep attendance visible, other users can see your first name, last initial and profile photo on that event. Featured businesses receive totals only (views, unique viewers, taps) — never who you are.</p>
+<p>We may disclose information if required by law or to protect the safety of our users.</p>
+
+<h2>Keeping and deleting your information</h2>
+<p>We keep your account information until you delete your account. You can delete it at any time in the app under <strong>Profile → Delete account</strong>; this permanently removes your account, profile and saved events. You can also email us at ${mail}. Waitlist emails are deleted after we send the launch announcement, or sooner on request.</p>
+
+<h2>Your choices</h2>
+<ul>
+<li>Use the app without an account</li>
+<li>Edit your name or hide yourself from attendee lists in <strong>Profile → Edit profile</strong></li>
+<li>Turn notifications off in your phone’s settings</li>
+<li>Ask us for a copy of your information, or to correct or delete it, at ${mail}</li>
+</ul>
+<p>Depending on where you live (for example, California), you may have additional rights; contact us and we will honor them.</p>
+
+<h2>Children</h2>
+<p>${n} is not directed to children under 13, and we do not knowingly collect personal information from them. If you believe a child has given us information, contact us and we will delete it.</p>
+
+<h2>Security</h2>
+<p>Data is encrypted in transit, and access to our database is restricted so each person can only read and change their own account data. No system is perfectly secure, but we work to protect your information.</p>
+
+<h2>Changes</h2>
+<p>If we change this policy, we will update the date above and, for significant changes, tell you in the app.</p>
+
+<h2>Contact</h2>
+<p>${co}<br>${esc(cfg.city)}<br>${mail}</p>
+</article>`;
+  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy — ${cfg.name}`, description: `How ${cfg.name} collects and uses information.`, body, cfg });
+}
+
+export function termsPage(cfg) {
+  const n = esc(cfg.name);
+  const co = esc(cfg.legalName);
+  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
+  const body = `
+<article class="legal">
+<h1>Terms of Use</h1>
+<p class="meta">Effective ${esc(cfg.effectiveDate)}</p>
+
+<p>These terms apply to the ${n} app and website, operated by ${co}. By using ${n}, you agree to them.</p>
+
+<h2>What ${n} is</h2>
+<p>${n} lists events, city notices and local businesses in and around ${esc(cfg.city)}. Event information comes from public sources such as the City of Dearborn’s public calendar and public posts by local organizations. <strong>${n} is independent and is not affiliated with or endorsed by the City of Dearborn.</strong></p>
+
+<h2>Event information</h2>
+<p>We work to keep listings accurate, but events change. Dates, times, locations, prices and availability are provided “as is” and may be incomplete or out of date. Always confirm details with the organizer, especially for city deadlines, elections and closures. We are not responsible for events run by others.</p>
+
+<h2>Your account</h2>
+<ul>
+<li>You must be at least 13 to create an account.</li>
+<li>Give us accurate information and keep your sign-in secure. You are responsible for activity on your account.</li>
+<li>Your name as you enter it is shown to others as first name and last initial on events you mark as Going, unless you turn that off.</li>
+<li>You can delete your account at any time in the app.</li>
+</ul>
+
+<h2>Acceptable use</h2>
+<p>Don’t misuse ${n}. For example, don’t impersonate others or use offensive names, interfere with or overload the service, scrape or copy it in bulk, or use it to break the law. We may suspend accounts that do.</p>
+
+<h2>Sponsored content</h2>
+<p>Featured businesses pay to appear and are always labeled as sponsored. A placement is not an endorsement by us. Businesses are responsible for their own offers and claims.</p>
+
+<h2>Links and third parties</h2>
+<p>${n} links to other websites, maps, calendars and services. We don’t control them and aren’t responsible for their content or practices.</p>
+
+<h2>Our content</h2>
+<p>The ${n} name, design and software belong to ${co}. Event details belong to their respective organizers and are shown for informational purposes.</p>
+
+<h2>Disclaimers</h2>
+<p>${n} is provided “as is” and “as available”, without warranties of any kind, to the fullest extent permitted by law.</p>
+
+<h2>Limitation of liability</h2>
+<p>To the fullest extent permitted by law, ${co} will not be liable for indirect, incidental, special or consequential damages, or for any loss arising from your use of ${n} or reliance on event information. Our total liability for any claim is limited to $50 or the amount you paid us in the past 12 months, whichever is greater.</p>
+
+<h2>Changes and termination</h2>
+<p>We may update these terms; if changes are significant, we will tell you in the app. You can stop using ${n} at any time. We may stop offering it or suspend access for violations of these terms.</p>
+
+<h2>Governing law</h2>
+<p>These terms are governed by the laws of the State of Michigan, and disputes will be handled in the courts of Wayne County, Michigan.</p>
+
+<h2>Contact</h2>
+<p>${co}<br>${esc(cfg.city)}<br>${mail}</p>
+</article>`;
+  return layout({ lang: 'en', page: 'terms', title: `Terms of Use — ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
+}
+
+export function notFoundPage(cfg) {
+  const s = strings.en.notFound;
+  const body = `<article class="legal" style="text-align:center"><h1>${esc(s.title)}</h1><p>${esc(s.text)}</p><p><a class="btn" href="/">${esc(s.home)}</a></p></article>`;
+  return layout({ lang: 'en', page: '404', title: `${s.title} — ${cfg.name}`, description: s.text, body, cfg, noindex: true });
+}
