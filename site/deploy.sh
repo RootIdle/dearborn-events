@@ -12,5 +12,5 @@ DEST=www/exploredearborn.com/public_html
 
 node site/build.mjs
 tar -czf - -C site/dist . | ssh -i "$KEY" -p "$PORT" -o BatchMode=yes "$HOST" "cd ~/$DEST && tar -xzf -"
-echo "Deployed. Checking https://exploredearborn.com …"
+echo "Deployed. SiteGround's server cache can serve old pages for ~3 minutes (flush: Site Tools → Speed → Caching)."
 curl -s -o /dev/null -w "home %{http_code}\n" https://exploredearborn.com/

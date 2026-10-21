@@ -242,7 +242,7 @@ export function privacyPage(cfg) {
 <p>If we change this policy, we will update the date above and, for significant changes, tell you in the app.</p>
 
 <h2>Contact</h2>
-<p>${co}<br>${esc(cfg.city)}<br>${mail}</p>
+<p>${co} · <a href="${esc(cfg.operatorUrl)}">${esc(cfg.operatorUrl.replace(/^https?:\/\//, ''))}</a><br>${mail}</p>
 </article>`;
   return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: `How ${cfg.name} collects and uses information.`, body, cfg });
 }
@@ -297,7 +297,7 @@ export function termsPage(cfg) {
 <p>These terms are governed by the laws of the State of Michigan, and disputes will be handled in the courts of Wayne County, Michigan.</p>
 
 <h2>Contact</h2>
-<p>${co}<br>${esc(cfg.city)}<br>${mail}</p>
+<p>${co} · <a href="${esc(cfg.operatorUrl)}">${esc(cfg.operatorUrl.replace(/^https?:\/\//, ''))}</a><br>${mail}</p>
 </article>`;
   return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
 }
