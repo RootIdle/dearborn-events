@@ -433,3 +433,14 @@ project_id = "xdtkddevsmymghlegmzx"
 [remotes.production.auth]
 site_url = "https://exploredearborn.com"
 additional_redirect_urls = ["https://exploredearborn.com/**", "exploredearborn://**", "exp://**"]
+
+# Sign-in emails go through Resend (Explore Dearborn's own account). The key is read from the
+# RESEND_API_KEY environment variable at push time and is never stored in this file.
+[remotes.production.auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "hello@exploredearborn.com"
+sender_name = "Explore Dearborn"

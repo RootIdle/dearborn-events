@@ -44,6 +44,8 @@ const brand = join(here, '../brand');
 cpSync(join(brand, 'logos/svg'), join(dist, 'assets/brand'), { recursive: true });
 cpSync(join(brand, 'favicon'), dist, { recursive: true, filter: (src) => !src.endsWith('head-snippet.html') });
 cpSync(join(brand, 'logos/png/og-image-1200x630.png'), join(dist, 'og-image-1200x630.png'));
+// PNG logo for emails (Gmail and others don't render SVG).
+cpSync(join(brand, 'logos/png/explore-dearborn-horizontal@1200.png'), join(dist, 'assets/brand/explore-dearborn-horizontal.png'));
 write('assets/tokens.css', readFileSync(join(brand, 'tokens/tokens.css'), 'utf8').replace(/^@import url\([^)]*\);\r?\n/m, ''));
 
 // Settings for the PHP event pages (public values only — the anon key is designed to be public).
