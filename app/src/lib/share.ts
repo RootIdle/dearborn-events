@@ -7,7 +7,7 @@ import { formatEventWhen, formatLongDate } from '@/lib/dates';
 
 /**
  * Link that opens the event. Uses the website once `App.webUrl` is set (universal link + web fallback);
- * until then it's an app link (dearbornevents://e/<id>, or exp://… in Expo Go).
+ * until then it's an app link (exploredearborn://e/<id>, or exp://… in Expo Go).
  */
 export function eventLink(id: string): string {
   return App.webUrl ? `${App.webUrl}/e/${id}` : Linking.createURL(`e/${id}`);

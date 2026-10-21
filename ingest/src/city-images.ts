@@ -16,7 +16,7 @@ import { titleSimilarity } from './lib/match.js';
 import { localDate } from './lib/normalize.js';
 
 const SITE = 'https://dearborn.gov';
-const UA = 'dearborn-events-app/0.1 (event listings; contact: hello@example.com)';
+const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
 const RECHECK_DAYS = 7;
 const HORIZON_DAYS = 120;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

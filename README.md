@@ -1,4 +1,6 @@
-# Dearborn Events (working name)
+# Explore Dearborn
+
+exploredearborn.com
 
 iOS app (Android later) for Dearborn events, city alerts, and a paid featured-business slot.
 
@@ -49,7 +51,7 @@ Placeholder links (contact email, sponsor page, privacy, terms) live in `app/src
 - **Who's going**: `event_attendees()` returns "Sarah K."-style names for Going users who haven't turned off *Show me on events I'm going to* (Profile → Edit profile). Hidden users still count toward totals.
 - **Names**: never taken from email. Email sign-ups are asked for a name after their first code; Apple/Google pass it through.
 - **Popular** ranking: `popularity()` = 2 × going + interested.
-- **Share links**: until a domain exists, shares carry an app link (`dearbornevents://e/<id>`, `exp://…/--/e/<id>` in Expo Go). Once the domain is live, set `App.webUrl` in `app/src/constants/app.ts`, host a small `/e/<id>` web page (event preview + App Store link), and add `ios.associatedDomains: ["applinks:<domain>"]` to `app.json` so links open the app directly.
+- **Share links**: until a domain exists, shares carry an app link (`exploredearborn://e/<id>`, `exp://…/--/e/<id>` in Expo Go). Once the domain is live, set `App.webUrl` in `app/src/constants/app.ts`, host a small `/e/<id>` web page (event preview + App Store link), and add `ios.associatedDomains: ["applinks:<domain>"]` to `app.json` so links open the app directly.
 - Later phases (not built): follow organizers/venues, event Q&A with Claude pre-moderation, photo galleries. Anything user-written needs report/block/filter (App Store guideline 1.2).
 
 ## Sign-in setup
@@ -57,14 +59,14 @@ Placeholder links (contact email, sponsor page, privacy, terms) live in `app/src
 Email code works out of the box. Apple and Google are built but hidden until configured:
 
 **Sign in with Apple** (needs the Apple Developer account, works only in a real build — not Expo Go)
-1. In Apple Developer → Identifiers, enable *Sign in with Apple* for the app's bundle ID (`com.dearbornevents.app`, change in `app.json`).
+1. In Apple Developer → Identifiers, enable *Sign in with Apple* for the app's bundle ID (`com.exploredearborn.app`).
 2. In Supabase (hosted) → Authentication → Providers → Apple: enable, add the bundle ID as a Client ID.
 3. Set `EXPO_PUBLIC_AUTH_APPLE=1` in `app/.env` and make a build with EAS.
 
 **Google**
 1. Google Cloud Console → APIs & Services → Credentials → *OAuth client ID* (type: Web application). Authorized redirect URI: `https://<project>.supabase.co/auth/v1/callback`.
 2. Supabase → Authentication → Providers → Google: paste client ID + secret.
-3. Supabase → Authentication → URL Configuration → add redirect URLs `dearbornevents://**` and `exp://**`.
+3. Supabase → Authentication → URL Configuration → add redirect URLs `exploredearborn://**` and `exp://**`.
 4. Set `EXPO_PUBLIC_AUTH_GOOGLE=1` in `app/.env`.
 
 Apple's rule: if you offer Google sign-in you must also offer Sign in with Apple — ship them together.

@@ -1,11 +1,11 @@
-/** App identity and outbound links. Placeholders until the name/domain are chosen. */
+/** App identity and outbound links. */
 export const App = {
-  name: 'Dearborn Events',
+  name: 'Explore Dearborn',
   city: 'Dearborn, MI',
-  contactEmail: 'hello@example.com', // TODO: real support address
-  sponsorUrl: 'https://example.com/advertise', // TODO: Stripe sponsor page
-  privacyUrl: 'https://example.com/privacy', // TODO: required by the App Store
-  termsUrl: 'https://example.com/terms',
-  /** Website for shareable event links (https://<domain>/e/<id>). null = app-only links until the domain exists. */
+  contactEmail: 'hello@exploredearborn.com',
+  sponsorUrl: 'https://exploredearborn.com/advertise',
+  privacyUrl: 'https://exploredearborn.com/privacy',
+  termsUrl: 'https://exploredearborn.com/terms',
+  /** Website for shareable event links. Set to 'https://exploredearborn.com' once the site serves /e/<id> pages. */
   webUrl: null as string | null,
 } as const;

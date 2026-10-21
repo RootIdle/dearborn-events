@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Dearborn Events",
-    "slug": "dearborn-events",
+    "name": "Explore Dearborn",
+    "slug": "explore-dearborn",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "dearbornevents",
+    "scheme": "exploredearborn",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "com.dearbornevents.app",
+      "bundleIdentifier": "com.exploredearborn.app",
       "supportsTablet": false,
       "usesAppleSignIn": true
     },
@@ -21,7 +21,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dearbornevents.app"
+      "package": "com.exploredearborn.app"
     },
     "web": {
       "output": "single",
