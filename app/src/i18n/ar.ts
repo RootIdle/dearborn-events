@@ -28,7 +28,7 @@ export const ar: Dictionary = {
   },
   discover: {
     greeting: '{greeting}،\n{name}',
-    title: 'لنكتشف\nشيئًا ممتعًا',
+    title: 'ما عندك خطط؟\nعندنا الكثير.',
     searchPlaceholder: 'ابحث عن فعاليات وأماكن',
     today: 'يحدث اليوم',
     weekend: 'نهاية هذا الأسبوع',

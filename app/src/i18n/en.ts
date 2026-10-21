@@ -23,7 +23,7 @@ export const en = {
   },
   discover: {
     greeting: '{greeting},\n{name}',
-    title: 'Let’s find\nsomething fun',
+    title: 'Got plans?\nGet some.',
     searchPlaceholder: 'Search events and places',
     today: 'Happening today',
     weekend: 'This weekend',
