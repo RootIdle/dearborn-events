@@ -72,6 +72,18 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "explore-dearborn-app",
+    "extra": {
+      "eas": {
+        "projectId": "e6f0988b-483a-4cae-86e9-46d663cb28f9"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/e6f0988b-483a-4cae-86e9-46d663cb28f9"
     }
   }
 }
