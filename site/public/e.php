@@ -38,15 +38,15 @@ if ($event) {
 }
 $title = $event['title'] ?? 'An event in Dearborn';
 $desc = $event ? trim($when . ($event['location_text'] ? ' · ' . $event['location_text'] : '')) : 'See it in the Explore Dearborn app.';
-$image = $event['image_url'] ?? ($cfg['url'] . '/assets/og.png');
+$image = $event['image_url'] ?? ($cfg['url'] . '/og-image-1200x630.png');
 $appLink = $cfg['appScheme'] . '://e/' . $id;
 $self = $cfg['url'] . '/e/' . $id;
 ?><!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $h($title) ?> — <?= $h($cfg['name']) ?></title>
+<title><?= $h($title) ?> | <?= $h($cfg['name']) ?></title>
 <meta name="description" content="<?= $h($desc) ?>">
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
@@ -56,14 +56,18 @@ $self = $cfg['url'] . '/e/' . $id;
 <meta property="og:image" content="<?= $h($image) ?>">
 <meta property="og:url" content="<?= $h($self) ?>">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#FAF5EC">
-<link rel="icon" href="/assets/favicon.png">
+<meta name="theme-color" content="#0e4a5c">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/tokens.css?v=<?= $h($cfg['buildId']) ?>">
 <link rel="stylesheet" href="/assets/styles.css?v=<?= $h($cfg['buildId']) ?>">
 </head>
 <body>
-<header class="site-header"><div class="wrap"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="34" height="34"><?= $h($cfg['name']) ?></a></div></header>
+<header class="site-header"><div class="wrap"><a class="logo" href="/"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="<?= $h($cfg['name']) ?>" width="250" height="40"></a></div></header>
 <main class="event">
-  <div class="art"><?php if (!empty($event['image_url'])): ?><img src="<?= $h($event['image_url']) ?>" alt=""><?php else: ?><img class="mark" src="/assets/mark.svg" alt=""><?php endif; ?></div>
+  <div class="art"><?php if (!empty($event['image_url'])): ?><img src="<?= $h($event['image_url']) ?>" alt=""><?php else: ?><img class="mark" src="/assets/brand/explore-dearborn-mark.svg" alt=""><?php endif; ?></div>
   <h1><?= $h($title) ?></h1>
   <?php if ($event): ?>
     <div class="when"><?= $h($when) ?></div>

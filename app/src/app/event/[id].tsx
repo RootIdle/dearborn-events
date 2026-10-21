@@ -10,7 +10,7 @@ import { priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
-import { CardShadow, Radius, Spacing } from '@/constants/theme';
+import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryName, t } from '@/i18n';
@@ -267,7 +267,7 @@ function WhoIsGoing({ event, attendees }: { event: EventItem; attendees: Attende
 function FloatingButton({ icon, onPress, style }: { icon: SFSymbol; onPress: () => void; style?: object }) {
   return (
     <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.floating, style, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}>
-      <SymbolView name={icon} tintColor="#16161D" size={17} />
+      <SymbolView name={icon} tintColor={Brand.ink} size={17} />
     </Pressable>
   );
 }

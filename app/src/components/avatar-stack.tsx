@@ -5,7 +5,8 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import type { Attendee } from '@/lib/api';
 
-const PALETTE = ['#E4572E', '#7B2FF7', '#11998E', '#F3A712', '#2A5298', '#E52E71', '#1D976C'];
+// Calm, brand-adjacent colors for initials avatars.
+const PALETTE = ['#0e4a5c', '#2f7f7a', '#5b4b8a', '#c7782a', '#3d5a80', '#8a5a44', '#4f6670'];
 
 /** Stable color per name so the same person always gets the same avatar. */
 function colorFor(name: string) {

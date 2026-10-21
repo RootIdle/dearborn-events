@@ -111,9 +111,19 @@ Order of preference, never overwritten by a lower source:
 2. **Instagram (@dearborn and other watched accounts)** — when a post matches a calendar event (same dates, ≥75% title overlap), its flyer is attached to every matching date instead of creating a duplicate. Needs the Meta setup above.
 3. **Fallback** — category artwork (gradient + icon) in the app.
 
+## Brand
+
+`brand/` is the Explore Dearborn brand kit (logos, favicons, tokens, guidelines in `brand/BRAND.md`); the app and website both build from it.
+- Logo: map pin with a Ford Model T cut out. Use the files as-is: never redraw, recolor, rotate or re-typeset the wordmark.
+- Color: `brand-teal #0e4a5c` leads; `brand-amber #f2a93b` only for the one thing that should stand out, always with ink text.
+- Type: Outfit 400/500/600 (Arabic: IBM Plex Sans Arabic, since Outfit has no Arabic glyphs).
+- Deliberate deviation: the page background is warm cream `#FAF5EC` instead of the kit's white (owner's choice).
+- Copy: short and plain, no hype, no em dashes.
+- App icon: `app/assets/images/icon.png` is the kit's icon with its rounded corners filled teal (App Store icons can't have transparency; iOS rounds them itself).
+
 ## Launch flow
 
-Native splash (cream + mark) → animated splash (mark + wordmark) → **welcome screen** for signed-out users: drifting collage of upcoming events, Apple/Google (when enabled), *Continue with email*, *Explore as guest*, and an English/العربية switch. Shown each launch while signed out; guests can always browse (Apple guideline 5.1.1 — don't force sign-in for non-account features). Placeholder brand mark: `app/assets/brand/mark.svg`, rendered to `app/assets/images/{icon,splash-icon,favicon}.png` — replace when the name/brand is final.
+Native splash (cream + mark) → animated splash (mark + wordmark) → **welcome screen** for signed-out users: drifting collage of upcoming events, Apple/Google (when enabled), *Continue with email*, *Explore as guest*, and an English/العربية switch. Shown each launch while signed out; guests can always browse (Apple guideline 5.1.1 — don't force sign-in for non-account features). Splash shows the kit's stacked logo; the welcome sheet and sign-in use the pin mark.
 
 ## Featured businesses
 

@@ -26,13 +26,13 @@ export function layout({ lang = 'en', page, title, description, body, cfg, canon
   const hasAlt = ['home', 'advertise'].includes(page);
   const url = cfg.url + (canonical ?? (page === 'home' ? href('/') : href(`/${page}/`)));
   return `<!doctype html>
-<html lang="${lang}" dir="${s.dir}">
+<html lang="${lang}" dir="${s.dir}" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="theme-color" content="#FAF5EC">
+<meta name="theme-color" content="#0e4a5c">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">`}
 ${hasAlt ? `<link rel="alternate" hreflang="en" href="${cfg.url}${altPath('ar', page)}"><link rel="alternate" hreflang="ar" href="${cfg.url}${altPath('en', page)}">` : ''}
 <meta property="og:type" content="website">
@@ -40,17 +40,23 @@ ${hasAlt ? `<link rel="alternate" hreflang="en" href="${cfg.url}${altPath('ar', 
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(ogImage ?? cfg.url + '/assets/og.png')}">
+<meta property="og:image" content="${esc(ogImage ?? cfg.url + '/og-image-1200x630.png')}">
 <meta name="twitter:card" content="summary_large_image">
 ${cfg.appleTeamId && cfg.appStoreId ? `<meta name="apple-itunes-app" content="app-id=${cfg.appStoreId}">` : ''}
-<link rel="icon" href="/assets/favicon.png">
-<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600${lang === 'ar' ? '&family=IBM+Plex+Sans+Arabic:wght@400;500;600' : ''}&display=swap">
+<link rel="stylesheet" href="/assets/tokens.css?v=${cfg.buildId}">
 <link rel="stylesheet" href="/assets/styles.css?v=${cfg.buildId}">
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="${href('/')}"><img src="/assets/mark.svg" alt="" width="34" height="34">${esc(cfg.name)}</a>
+    <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="250" height="40"></a>
     <nav class="nav">
       <a href="${href('/advertise/')}">${esc(s.nav.advertise)}</a>
       <a href="mailto:${cfg.contactEmail}">${esc(s.nav.contact)}</a>
@@ -69,6 +75,7 @@ ${body}
       <a href="${href('/advertise/')}">${esc(s.footer.advertise)}</a>
       <a href="mailto:${cfg.contactEmail}">${esc(s.footer.contact)}</a>
     </nav>
+    <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="200" height="32"></a>
     <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)}</span>
     <p class="fine">${esc(s.footer.disclaimer)}${s.legalNote ? ' ' + esc(s.legalNote) : ''}</p>
   </div>
@@ -91,9 +98,9 @@ function phoneMockup(lang) {
     <div class="s-loc">${t.loc}</div>
     <div class="s-title">${t.title}</div>
     <div class="s-search"></div>
-    <div class="s-cats"><span class="s-cat g1">${icon('music')}</span><span class="s-cat g2">${icon('sparkles')}</span><span class="s-cat g3">${icon('palette')}</span><span class="s-cat g4">${icon('family')}</span><span class="s-cat g5">${icon('heart')}</span></div>
+    <div class="s-cats"><span class="s-cat c1">${icon('music')}</span><span class="s-cat c2">${icon('sparkles')}</span><span class="s-cat c3">${icon('palette')}</span><span class="s-cat c4">${icon('family')}</span><span class="s-cat c5">${icon('heart')}</span></div>
     <div class="s-h">${t.h}</div>
-    <div class="s-cards">${card(t.c1, 'g1', 'music', '24')}${card(t.c2, 'g2', 'sparkles', '25')}</div>
+    <div class="s-cards">${card(t.c1, 'c1', 'music', '24')}${card(t.c2, 'c2', 'sparkles', '25')}</div>
     <div class="s-featured"><small>${t.f}</small><strong>Sample Café</strong></div>
   </div></div>`;
 }
@@ -105,7 +112,7 @@ export function homePage(lang, cfg) {
   const body = `
 <div class="hero"><div class="wrap">
   <div>
-    <span class="eyebrow">${esc(h.eyebrow)}</span>
+    <span class="pill">${esc(h.eyebrow)}</span>
     <h1>${esc(h.h1)}</h1>
     <p class="lead">${esc(h.lead)}</p>
     <form class="waitlist" method="post" action="/waitlist.php">
@@ -133,7 +140,7 @@ export function homePage(lang, cfg) {
 <section><div class="wrap">
   <div class="band">
     <div><h2>${esc(h.businessTitle)}</h2><p>${esc(h.businessText)}</p></div>
-    <a class="btn" href="${advertise}">${esc(h.businessCta)}</a>
+    <a class="btn amber" href="${advertise}">${esc(h.businessCta)}</a>
   </div>
 </div></section>
 <script>
@@ -155,7 +162,7 @@ export function advertisePage(lang, cfg) {
 </div></div>
 <section><div class="wrap">
   <h2>${esc(a.slotsTitle)}</h2>
-  <div class="slots">${a.slots.map(([t, d]) => `<div class="slot"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
+  <div class="slots">${a.slots.map(([t, d], i) => `<div class="slot${i === 0 ? ' featured' : ''}"><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('')}</div>
 </div></section>
 <section><div class="wrap">
   <h2>${esc(a.includesTitle)}</h2>
@@ -164,7 +171,7 @@ export function advertisePage(lang, cfg) {
 <section><div class="wrap">
   <div class="band">
     <div><h2>${esc(a.foundingTitle)}</h2><p>${esc(a.foundingText)}</p></div>
-    <a class="btn" href="mailto:${cfg.contactEmail}?subject=${encodeURIComponent(a.ctaSubject)}">${esc(a.cta)}</a>
+    <a class="btn amber" href="mailto:${cfg.contactEmail}?subject=${encodeURIComponent(a.ctaSubject)}">${esc(a.cta)}</a>
   </div>
 </div></section>`;
   return layout({ lang, page: 'advertise', title: a.title, description: a.description, body, cfg });
@@ -185,7 +192,7 @@ export function privacyPage(cfg) {
 <table>
 <tr><th>What</th><th>When</th><th>Why</th></tr>
 <tr><td><strong>Email address</strong></td><td>If you sign in with email, or with Apple or Google (Apple may give us a private relay address)</td><td>To sign you in and contact you about your account</td></tr>
-<tr><td><strong>Name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account</td><td>To show you as “First L.” on events you mark as Going — only if you leave “Show me on events I’m going to” on</td></tr>
+<tr><td><strong>Name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account</td><td>To show you as “First L.” on events you mark as Going, only if you leave “Show me on events I’m going to” on</td></tr>
 <tr><td><strong>Saved events and RSVPs</strong> (Interested / Going)</td><td>When you tap the heart or “I’m going”</td><td>To keep your list in sync across devices and to show event counts (counts never identify you)</td></tr>
 <tr><td><strong>Anonymous device ID</strong></td><td>When a featured-business card is shown or tapped</td><td>To count views and taps for that business’s report. It is a random ID created by the app, not linked to your account, name or email</td></tr>
 <tr><td><strong>Push notification token</strong></td><td>Only if you allow notifications</td><td>To send city alerts and reminders you asked for</td></tr>
@@ -204,13 +211,13 @@ export function privacyPage(cfg) {
 <h2>How we share information</h2>
 <p>We use service providers to run ${n}. They process data only on our behalf:</p>
 <ul>
-<li><strong>Supabase</strong> — hosts our database and sign-in</li>
-<li><strong>Our email provider</strong> — delivers sign-in codes</li>
-<li><strong>Apple and Google</strong> — if you choose to sign in with them</li>
-<li><strong>SiteGround</strong> — hosts this website</li>
-<li><strong>Anthropic</strong> — we use Claude to read public event listings (for example, public Instagram posts by local businesses) and to translate event details into Arabic. This involves public event information, not your personal data</li>
+<li><strong>Supabase</strong>: hosts our database and sign-in</li>
+<li><strong>Our email provider</strong>: delivers sign-in codes</li>
+<li><strong>Apple and Google</strong>: if you choose to sign in with them</li>
+<li><strong>SiteGround</strong>: hosts this website</li>
+<li><strong>Anthropic</strong>: we use Claude to read public event listings (for example, public Instagram posts by local businesses) and to translate event details into Arabic. This involves public event information, not your personal data</li>
 </ul>
-<p>If you mark an event as Going and keep attendance visible, other users can see your first name, last initial and profile photo on that event. Featured businesses receive totals only (views, unique viewers, taps) — never who you are.</p>
+<p>If you mark an event as Going and keep attendance visible, other users can see your first name, last initial and profile photo on that event. Featured businesses receive totals only (views, unique viewers, taps), never who you are.</p>
 <p>We may disclose information if required by law or to protect the safety of our users.</p>
 
 <h2>Keeping and deleting your information</h2>
@@ -237,7 +244,7 @@ export function privacyPage(cfg) {
 <h2>Contact</h2>
 <p>${co}<br>${esc(cfg.city)}<br>${mail}</p>
 </article>`;
-  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy — ${cfg.name}`, description: `How ${cfg.name} collects and uses information.`, body, cfg });
+  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: `How ${cfg.name} collects and uses information.`, body, cfg });
 }
 
 export function termsPage(cfg) {
@@ -292,11 +299,11 @@ export function termsPage(cfg) {
 <h2>Contact</h2>
 <p>${co}<br>${esc(cfg.city)}<br>${mail}</p>
 </article>`;
-  return layout({ lang: 'en', page: 'terms', title: `Terms of Use — ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
+  return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
 }
 
 export function notFoundPage(cfg) {
   const s = strings.en.notFound;
   const body = `<article class="legal" style="text-align:center"><h1>${esc(s.title)}</h1><p>${esc(s.text)}</p><p><a class="btn" href="/">${esc(s.home)}</a></p></article>`;
-  return layout({ lang: 'en', page: '404', title: `${s.title} — ${cfg.name}`, description: s.text, body, cfg, noindex: true });
+  return layout({ lang: 'en', page: '404', title: `${s.title} | ${cfg.name}`, description: s.text, body, cfg, noindex: true });
 }

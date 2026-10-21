@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 import { useSaved } from '@/lib/saved';
@@ -39,7 +40,7 @@ export function SaveButton({
       ]}>
       <SymbolView
         name={status === 'going' ? 'checkmark' : status ? 'heart.fill' : 'heart'}
-        tintColor={status === 'going' ? theme.onTint : status ? theme.tint : variant === 'overlay' ? '#16161D' : theme.text}
+        tintColor={status === 'going' ? theme.onTint : status ? theme.tint : variant === 'overlay' ? Brand.ink : theme.text}
         size={size * 0.5}
         weight={status === 'going' ? 'bold' : undefined}
       />

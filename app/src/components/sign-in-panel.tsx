@@ -1,5 +1,5 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -109,9 +109,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
 
           {step === 'start' ? (
             <>
-              <LinearGradient colors={['#E4572E', '#F3A712']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mark}>
-                <SymbolView name="sparkles" tintColor="#fff" size={34} />
-              </LinearGradient>
+              <Image source={require('@/assets/images/logo-mark.png')} style={styles.markImage} contentFit="contain" />
               <ThemedText style={styles.title}>{t('signIn.title')}</ThemedText>
               <ThemedText style={styles.subtitle} themeColor="textSecondary">
                 {t('signIn.subtitle')}
@@ -252,6 +250,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.two },
   close: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   mark: { width: 72, height: 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
+  markImage: { width: 60, height: 60, marginBottom: Spacing.two },
   title: { fontSize: 30, lineHeight: 36, fontWeight: 800, letterSpacing: -0.7 },
   subtitle: { fontSize: 16, lineHeight: 23 },
   providers: { gap: Spacing.two + 2, marginTop: Spacing.three },

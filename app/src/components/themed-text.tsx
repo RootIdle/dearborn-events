@@ -1,6 +1,7 @@
 import { I18nManager, Platform, StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { fontFamilyFor } from '@/constants/fonts';
+import { Brand, Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
 
@@ -13,6 +14,12 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   const theme = useTheme();
   const { isRTL } = useI18n();
   const flat: TextStyle = StyleSheet.flatten([{ color: theme[themeColor ?? 'text'] }, styles[type], style]);
+
+  // Brand fonts: Outfit (Latin) / IBM Plex Sans Arabic, chosen by weight. Code text keeps its mono font.
+  if (type !== 'code' && !flat.fontFamily) {
+    flat.fontFamily = fontFamilyFor(flat.fontWeight, isRTL);
+    delete flat.fontWeight;
+  }
 
   if (isRTL) {
     // Arabic letters join; tracking breaks the joins. Arabic script also needs a bit more line height.
@@ -59,7 +66,7 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#3c87f7',
+    color: Brand.teal,
   },
   code: {
     fontFamily: Fonts.mono,

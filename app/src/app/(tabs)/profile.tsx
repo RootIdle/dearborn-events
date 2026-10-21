@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
 import { App } from '@/constants/app';
-import { CardShadow, Radius, Spacing } from '@/constants/theme';
+import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t, useI18n, type Lang } from '@/i18n';
 import { deleteAccount, signOut, useAuth } from '@/lib/auth';
@@ -38,7 +38,7 @@ export default function ProfileScreen() {
         {user ? (
           <View style={[styles.card, CardShadow, { backgroundColor: theme.surface }]}>
             <View style={styles.identity}>
-              <LinearGradient colors={['#E4572E', '#F3A712']} style={styles.avatar}>
+              <LinearGradient colors={[Brand.teal, Brand.tealLight]} style={styles.avatar}>
                 <ThemedText style={styles.avatarText}>{(displayName ?? user.email ?? '?').charAt(0).toUpperCase()}</ThemedText>
               </LinearGradient>
               <View style={{ flex: 1 }}>

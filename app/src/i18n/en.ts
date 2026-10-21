@@ -1,4 +1,4 @@
-/** English UI strings — the source of truth for keys. `{name}` placeholders are filled by t(). */
+/** English UI strings: the source of truth for keys. `{name}` placeholders are filled by t(). */
 export const en = {
   common: {
     free: 'Free',
@@ -83,13 +83,13 @@ export const en = {
     deleteMsg: 'This permanently removes your account and saved events.',
     delete: 'Delete',
     deleteFailed: 'Could not delete account',
-    disclaimer: 'Independent app — not affiliated with the City of Dearborn.',
+    disclaimer: 'Independent app, not affiliated with the City of Dearborn.',
   },
   language: { en: 'English', ar: 'العربية' },
   welcome: {
     tagline: 'What’s happening in Dearborn',
     title: 'Find your next thing to do in Dearborn',
-    subtitle: 'Concerts, festivals, markets and city events — all in one place.',
+    subtitle: 'Concerts, festivals, markets and city events, all in one place.',
     continueEmail: 'Continue with email',
     guest: 'Explore as guest',
   },
@@ -137,8 +137,8 @@ export const en = {
     showLess: 'Show less',
     viewInstagram: 'View original post on Instagram',
     moreInfo: 'More info',
-    sourceInstagram: 'Found on a local business’s Instagram. Details can change — check with the organizer.',
-    sourceCity: 'From the City of Dearborn public calendar. Details can change — check with the organizer.',
+    sourceInstagram: 'Found on a local business’s Instagram. Details can change, so check with the organizer.',
+    sourceCity: 'From the City of Dearborn public calendar. Details can change, so check with the organizer.',
     freeToCheck: 'Free to check out',
     imGoing: 'I’m going',
     going: 'Going',
@@ -182,7 +182,7 @@ export const en = {
   category: {
     upcoming: { one: '{count} upcoming event', other: '{count} upcoming events' },
     emptyTitle: 'Nothing scheduled',
-    emptyMsg: 'Check back soon — new events are added every day.',
+    emptyMsg: 'Check back soon. New events are added every day.',
   },
   categories: {
     entertainment: 'Entertainment',

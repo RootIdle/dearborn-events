@@ -37,8 +37,14 @@ write('404.html', notFoundPage(cfg));
 // Static files: PHP endpoints, .htaccess, images
 cpSync(join(here, 'public'), dist, { recursive: true });
 write('assets/styles.css', readFileSync(join(here, 'src/styles.css')));
-cpSync(join(here, '../app/assets/brand/mark.svg'), join(dist, 'assets/mark.svg'));
-cpSync(join(here, '../app/assets/images/favicon.png'), join(dist, 'assets/favicon.png'));
+
+// Brand kit (brand/): logos as-is, favicon set at the root, tokens loaded before styles.css.
+// Fonts are linked from each page's <head>, so drop the kit's @import to avoid a second request.
+const brand = join(here, '../brand');
+cpSync(join(brand, 'logos/svg'), join(dist, 'assets/brand'), { recursive: true });
+cpSync(join(brand, 'favicon'), dist, { recursive: true, filter: (src) => !src.endsWith('head-snippet.html') });
+cpSync(join(brand, 'logos/png/og-image-1200x630.png'), join(dist, 'og-image-1200x630.png'));
+write('assets/tokens.css', readFileSync(join(brand, 'tokens/tokens.css'), 'utf8').replace(/^@import url\([^)]*\);\r?\n/m, ''));
 
 // Settings for the PHP event pages (public values only — the anon key is designed to be public).
 write(

@@ -1,13 +1,15 @@
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Appearance, Platform, View } from 'react-native';
 
 import { LaunchExperience } from '@/components/launch-experience';
+import { BrandFonts, fontFamilyFor } from '@/constants/fonts';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { Colors } from '@/constants/theme';
-import { I18nProvider, t } from '@/i18n';
+import { getLang, I18nProvider, t } from '@/i18n';
 import { AuthProvider } from '@/lib/auth';
 import { SavedProvider } from '@/lib/saved';
 
@@ -19,6 +21,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 250, fade: true });
 
 export default function RootLayout() {
+  // The native splash stays up until the brand fonts are ready, so text never flashes in the system font.
+  const [fontsLoaded, fontError] = useFonts(BrandFonts);
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <I18nProvider>
       <AppNavigator />
@@ -40,7 +46,12 @@ function AppNavigator() {
         <ThemeProvider value={navTheme}>
           <View style={{ flex: 1 }}>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }}>
+          <Stack
+            screenOptions={{
+              headerBackButtonDisplayMode: 'minimal',
+              headerShadowVisible: false,
+              headerTitleStyle: { fontFamily: fontFamilyFor(600, getLang() === 'ar') },
+            }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="category/[slug]" options={{ title: '' }} />

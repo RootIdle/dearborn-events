@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { EventArtwork } from '@/components/event-artwork';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
-import { CardShadow, Radius, Spacing } from '@/constants/theme';
+import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 import { eventText, type EventItem } from '@/lib/api';
@@ -39,7 +39,7 @@ export function EventCardLarge({ event, width = 280 }: { event: EventItem; width
               <SaveButton eventId={event.id} />
             </View>
             {live ? (
-              <View style={[styles.livePill, { backgroundColor: theme.tint }]}>
+              <View style={[styles.livePill, { backgroundColor: theme.accent }]}>
                 <View style={styles.liveDot} />
                 <ThemedText style={styles.liveText}>{t('cards.liveNow')}</ThemedText>
               </View>
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minWidth: 46,
   },
-  badgeMonth: { fontSize: 11, lineHeight: 13, fontWeight: 800, color: '#E4572E', letterSpacing: 0.6 },
-  badgeDay: { fontSize: 20, lineHeight: 23, fontWeight: 800, color: '#16161D' },
+  badgeMonth: { fontSize: 11, lineHeight: 13, fontWeight: 600, color: Brand.teal, letterSpacing: 0.6 },
+  badgeDay: { fontSize: 20, lineHeight: 23, fontWeight: 600, color: Brand.ink },
   saveOverlay: { position: 'absolute', top: Spacing.two + 2, end: Spacing.two + 2 },
   livePill: {
     position: 'absolute',
@@ -166,8 +166,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
-  liveText: { fontSize: 11, lineHeight: 14, fontWeight: 800, color: '#fff', letterSpacing: 0.6 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: Brand.ink },
+  liveText: { fontSize: 11, lineHeight: 14, fontWeight: 600, color: Brand.ink, letterSpacing: 0.6 },
   compact: {
     flexDirection: 'row',
     alignItems: 'center',

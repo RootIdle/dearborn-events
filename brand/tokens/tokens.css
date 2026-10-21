@@ -1,0 +1,33 @@
+/* Explore Dearborn brand tokens. Source of truth: tokens.json */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap');
+
+:root, [data-theme="light"] {
+  --brand-teal: #0e4a5c;
+  --brand-amber: #f2a93b;
+  --ink: #12232b;
+  --ink-muted: #4f6670;
+  --surface: #ffffff;
+  --surface-tint: #e8f1f3;
+  --on-brand: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand-teal: #2f8aa3; --ink: #eef4f6; --ink-muted: #a7bcc3;
+    --surface: #0b1a20; --surface-tint: #16303a; --on-brand: #0b1a20;
+  }
+}
+[data-theme="dark"] {
+  --brand-teal: #2f8aa3; --ink: #eef4f6; --ink-muted: #a7bcc3;
+  --surface: #0b1a20; --surface-tint: #16303a; --on-brand: #0b1a20;
+}
+:root {
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --space-2: 8px; --space-4: 16px; --space-6: 24px; --space-10: 40px;
+  --radius-sm: 8px; --radius-md: 16px; --radius-full: 9999px;
+}
+.text-display  { font: 600 40px/44px var(--font-sans); }
+.text-title    { font: 600 24px/30px var(--font-sans); }
+.text-subtitle { font: 500 18px/24px var(--font-sans); }
+.text-body     { font: 400 16px/24px var(--font-sans); }
+.text-caption  { font: 400 13px/18px var(--font-sans); }
+.text-label    { font: 600 12px/16px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }

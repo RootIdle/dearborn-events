@@ -1,51 +1,70 @@
 /**
- * Design tokens. `tint` is the brand accent — swap it once the name/brand is set.
+ * Design tokens for Explore Dearborn.
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/**
+ * Brand tokens from brand/tokens/tokens.json (teal leads, amber sparingly, ink text),
+ * on a warm cream page instead of the kit's white — the one deliberate deviation.
+ */
+export const Brand = {
+  teal: '#0e4a5c',
+  tealLight: '#2f8aa3',
+  amber: '#f2a93b',
+  ink: '#12232b',
+  inkMuted: '#4f6670',
+  surfaceTint: '#e8f1f3',
+  onBrand: '#ffffff',
+} as const;
+
 export const Colors = {
   light: {
-    text: '#16161D',
+    text: Brand.ink,
     background: '#FAF5EC',
     surface: '#FFFDF8',
     backgroundElement: '#F2EBDF',
     backgroundSelected: '#E8DFD0',
-    textSecondary: '#6E6A64',
-    textTertiary: '#A19B92',
+    textSecondary: Brand.inkMuted,
+    textTertiary: '#8A9CA3',
     border: '#EAE1D2',
-    tint: '#E4572E',
-    tintSoft: '#FCE9E3',
-    onTint: '#FFFFFF',
-    featured: '#FFF7E6',
-    featuredBorder: '#EBC66B',
-    alertNormal: '#EAF1FF',
-    alertHigh: '#FFE8E5',
-    danger: '#C62828',
-    success: '#1E8E5A',
-    overlay: 'rgba(0,0,0,0.35)',
-    shadow: '#000000',
+    tint: Brand.teal,
+    tintSoft: Brand.surfaceTint,
+    onTint: Brand.onBrand,
+    accent: Brand.amber,
+    onAccent: Brand.ink,
+    featured: '#FDF1DC',
+    featuredBorder: Brand.amber,
+    alertNormal: Brand.surfaceTint,
+    alertHigh: '#FBE4E1',
+    danger: '#B3261E',
+    success: '#1F7A55',
+    overlay: 'rgba(18,35,43,0.35)',
+    shadow: Brand.ink,
   },
+  // Not used today (the app is light-only); kept in sync with the kit's dark tokens.
   dark: {
-    text: '#F5F5F7',
-    background: '#0B0B0E',
-    surface: '#17171C',
-    backgroundElement: '#1F1F25',
-    backgroundSelected: '#2C2C33',
-    textSecondary: '#A6A6B0',
-    textTertiary: '#6E6E78',
-    border: '#26262D',
-    tint: '#FF7550',
-    tintSoft: '#3A1D14',
-    onTint: '#1A0A04',
-    featured: '#221C10',
-    featuredBorder: '#7A6223',
-    alertNormal: '#14223A',
-    alertHigh: '#3A1814',
-    danger: '#FF6B6B',
-    success: '#3DD68C',
+    text: '#eef4f6',
+    background: '#0b1a20',
+    surface: '#11242c',
+    backgroundElement: '#16303a',
+    backgroundSelected: '#1f3e4a',
+    textSecondary: '#a7bcc3',
+    textTertiary: '#6f868e',
+    border: '#1f3741',
+    tint: Brand.tealLight,
+    tintSoft: '#16303a',
+    onTint: '#0b1a20',
+    accent: Brand.amber,
+    onAccent: Brand.ink,
+    featured: '#2a2414',
+    featuredBorder: Brand.amber,
+    alertNormal: '#16303a',
+    alertHigh: '#3a1a17',
+    danger: '#ff8a80',
+    success: '#5fd3a1',
     overlay: 'rgba(0,0,0,0.5)',
     shadow: '#000000',
   },
@@ -54,19 +73,20 @@ export const Colors = {
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 /** Gradient + SF Symbol used as artwork when an event has no image. */
+/** Gradient + SF Symbol used as artwork when an event has no image. A calm palette led by brand teal. */
 export const CategoryArt: Record<string, { colors: [string, string]; icon: string }> = {
-  entertainment: { colors: ['#7B2FF7', '#F107A3'], icon: 'music.note' },
-  festivals: { colors: ['#FF8A00', '#E52E71'], icon: 'sparkles' },
-  'arts-culture': { colors: ['#1D976C', '#93F9B9'], icon: 'paintpalette.fill' },
-  family: { colors: ['#36D1DC', '#5B86E5'], icon: 'figure.2.and.child.holdinghands' },
-  'sports-rec': { colors: ['#11998E', '#38EF7D'], icon: 'figure.run' },
-  library: { colors: ['#8E54E9', '#4776E6'], icon: 'books.vertical.fill' },
-  seniors: { colors: ['#F7971E', '#FFD200'], icon: 'person.2.fill' },
-  community: { colors: ['#E4572E', '#F3A712'], icon: 'person.3.fill' },
-  'food-help': { colors: ['#56AB2F', '#A8E063'], icon: 'basket.fill' },
-  elections: { colors: ['#1E3C72', '#2A5298'], icon: 'checkmark.seal.fill' },
-  'city-services': { colors: ['#485563', '#29323C'], icon: 'building.2.fill' },
-  government: { colors: ['#304352', '#6B8299'], icon: 'building.columns.fill' },
+  entertainment: { colors: ['#0e4a5c', '#2f8aa3'], icon: 'music.note' },
+  festivals: { colors: ['#c7782a', '#f2a93b'], icon: 'sparkles' },
+  'arts-culture': { colors: ['#5b4b8a', '#8c7bc0'], icon: 'paintpalette.fill' },
+  family: { colors: ['#2f7f7a', '#5fb3a8'], icon: 'figure.2.and.child.holdinghands' },
+  'sports-rec': { colors: ['#3e6b48', '#6fa07a'], icon: 'figure.run' },
+  library: { colors: ['#3d5a80', '#6c8ebf'], icon: 'books.vertical.fill' },
+  seniors: { colors: ['#8a5a44', '#c08a6b'], icon: 'person.2.fill' },
+  community: { colors: ['#14586b', '#4f8c9c'], icon: 'person.3.fill' },
+  'food-help': { colors: ['#6b7f3a', '#9bb061'], icon: 'basket.fill' },
+  elections: { colors: ['#1f3a5f', '#3f6a9a'], icon: 'checkmark.seal.fill' },
+  'city-services': { colors: ['#4f6670', '#7e949c'], icon: 'building.2.fill' },
+  government: { colors: ['#33475b', '#5d7287'], icon: 'building.columns.fill' },
 };
 export const DefaultArt = CategoryArt.community;
 
@@ -105,14 +125,15 @@ export const Spacing = {
   six: 64,
 } as const;
 
-/** Launch/splash background — matches the light theme's cream. */
+/** Launch/splash background: matches the light theme's cream. */
 export const SplashBackground = '#FAF5EC';
 
-export const Radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
+/** Brand radii: 8 chips/badges, 16 cards/buttons, full pills (md/xl kept for existing layouts). */
+export const Radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
 
 /** Soft card shadow (iOS); Android uses elevation. */
 export const CardShadow = Platform.select({
-  ios: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+  ios: { shadowColor: Brand.ink, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
   android: { elevation: 3 },
   default: {},
 });

@@ -18,7 +18,7 @@ import { EventArtwork } from '@/components/event-artwork';
 import { SignInPanel } from '@/components/sign-in-panel';
 import { ThemedText } from '@/components/themed-text';
 import { App } from '@/constants/app';
-import { Radius, Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { t, useI18n } from '@/i18n';
@@ -26,7 +26,8 @@ import { eventText, getEvents, type EventItem } from '@/lib/api';
 import { AuthProviders, signInWithApple, signInWithGoogle, useAuth } from '@/lib/auth';
 import { startOfDay } from '@/lib/dates';
 
-const MARK = require('@/assets/images/splash-icon.png');
+const LOGO_STACKED = require('@/assets/images/logo-stacked.png');
+const MARK = require('@/assets/images/logo-mark.png');
 
 // Survives the re-mount that happens when the language changes, so the splash plays once per launch.
 let splashPlayed = false;
@@ -120,12 +121,11 @@ function Splash({ onDone }: { onDone: () => void }) {
       onLayout={() => SplashScreen.hide()}>
       <Animated.View
         style={{
-          transform: [
-            { scale: mark.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) },
-            { rotate: mark.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '0deg'] }) },
-          ],
+          // Brand rule: the logo is never rotated or distorted; a gentle scale and fade only.
+          opacity: mark,
+          transform: [{ scale: mark.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
         }}>
-        <Image source={MARK} style={styles.splashMark} />
+        <Image source={LOGO_STACKED} style={styles.splashLogo} contentFit="contain" accessibilityLabel={App.name} />
       </Animated.View>
       <Animated.View
         style={{
@@ -133,7 +133,6 @@ function Splash({ onDone }: { onDone: () => void }) {
           opacity: words,
           transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
         }}>
-        <ThemedText style={styles.wordmark}>{App.name}</ThemedText>
         <ThemedText style={styles.tagline} themeColor="textSecondary">
           {t('welcome.tagline')}
         </ThemedText>
@@ -189,7 +188,7 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
       </SafeAreaView>
 
       <SafeAreaView edges={['bottom']} style={[styles.sheet, { backgroundColor: theme.background }]}>
-        <Image source={MARK} style={styles.sheetMark} />
+        <Image source={MARK} style={styles.sheetMark} contentFit="contain" />
         <ThemedText style={styles.title}>{t('welcome.title')}</ThemedText>
         <ThemedText style={styles.subtitle} themeColor="textSecondary">
           {t('welcome.subtitle')}
@@ -305,8 +304,7 @@ function Column({ items, width, gap, reverse, offset }: { items: EventItem[]; wi
 
 const styles = StyleSheet.create({
   splash: { alignItems: 'center', justifyContent: 'center', gap: Spacing.four, zIndex: 100 },
-  splashMark: { width: 120, height: 120 },
-  wordmark: { fontSize: 30, lineHeight: 36, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center' },
+  splashLogo: { width: 170, height: 191 },
   tagline: { fontSize: 16, lineHeight: 22, fontWeight: 500, textAlign: 'center', marginTop: 4 },
 
   collage: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
@@ -317,10 +315,10 @@ const styles = StyleSheet.create({
 
   topRow: { position: 'absolute', top: 0, start: 0, end: 0, alignItems: 'flex-end', paddingHorizontal: Spacing.three },
   langPill: { marginTop: Spacing.two, paddingHorizontal: 14, paddingVertical: 7, borderRadius: Radius.pill },
-  langText: { fontSize: 14, fontWeight: 700, color: '#16161D' },
+  langText: { fontSize: 14, fontWeight: 600, color: Brand.ink },
 
   sheet: { position: 'absolute', start: 0, end: 0, bottom: 0, paddingHorizontal: Spacing.four, paddingTop: Spacing.two, gap: Spacing.two },
-  sheetMark: { width: 52, height: 52, marginBottom: Spacing.one },
+  sheetMark: { width: 48, height: 48, marginBottom: Spacing.one },
   title: { fontSize: 31, lineHeight: 37, fontWeight: 800, letterSpacing: -0.8 },
   subtitle: { fontSize: 16, lineHeight: 23 },
   buttons: { gap: Spacing.two + 2, marginTop: Spacing.three },
