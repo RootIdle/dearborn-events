@@ -10,8 +10,8 @@
   "appleTeamId": null,
   "bundleId": "com.exploredearborn.app",
   "appScheme": "exploredearborn",
-  "supabaseUrl": null,
-  "supabaseAnonKey": null,
+  "supabaseUrl": "https://xdtkddevsmymghlegmzx.supabase.co",
+  "supabaseAnonKey": "sb_publishable_UTM4ztPWvHN2tG1bbZ8IMQ_BHsQ4w9m",
   "appStoreId": null,
   "operatorUrl": "https://spectecle.com"
 }
