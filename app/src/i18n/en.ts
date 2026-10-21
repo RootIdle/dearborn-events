@@ -22,9 +22,8 @@ export const en = {
     goodEvening: 'Good evening',
   },
   discover: {
-    city: 'DEARBORN, MI',
     greeting: '{greeting},\n{name}',
-    title: 'Explore\nDearborn',
+    title: 'What’s on in\nDearborn',
     searchPlaceholder: 'Search events, venues, organizers',
     today: 'Happening today',
     weekend: 'This weekend',

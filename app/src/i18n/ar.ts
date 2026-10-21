@@ -27,9 +27,8 @@ export const ar: Dictionary = {
     goodEvening: 'مساء الخير',
   },
   discover: {
-    city: 'ديربورن، ميشيغان',
     greeting: '{greeting}،\n{name}',
-    title: 'Explore\nDearborn',
+    title: 'ماذا يحدث\nفي ديربورن',
     searchPlaceholder: 'ابحث عن فعاليات وأماكن ومنظمين',
     today: 'يحدث اليوم',
     weekend: 'نهاية هذا الأسبوع',

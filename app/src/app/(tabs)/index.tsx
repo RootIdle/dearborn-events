@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -53,12 +54,7 @@ export default function DiscoverScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <View style={styles.location}>
-              <SymbolView name="location.fill" tintColor={theme.tint} size={12} />
-              <ThemedText style={styles.locationText} themeColor="textSecondary">
-                {t('discover.city')}
-              </ThemedText>
-            </View>
+            <Image source={require('@/assets/images/logo-horizontal.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
             <ThemedText style={styles.greeting}>
               {firstName ? t('discover.greeting', { greeting: greeting(), name: firstName }) : t('discover.title')}
             </ThemedText>
@@ -147,8 +143,8 @@ const styles = StyleSheet.create({
   content: { gap: Spacing.four + 4, paddingBottom: Spacing.six },
   pad: { paddingHorizontal: Spacing.three + 4 },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
-  location: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
-  locationText: { fontSize: 12, fontWeight: 700, letterSpacing: 1 },
+  // Horizontal lockup, 6.25:1. 150px wide keeps it above the brand kit's 120px minimum.
+  logo: { width: 150, height: 24, marginBottom: Spacing.two },
   greeting: { fontSize: 32, lineHeight: 37, fontWeight: 800, letterSpacing: -0.8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   dot: { position: 'absolute', top: 10, end: 11, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
