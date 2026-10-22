@@ -2,9 +2,20 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { errorText, fmtDate, fromLocalInput, supabase, toLocalInput, uploadImage } from '../supabase';
 
-type Category = { id: number; name: string };
+export type Category = { id: number; name: string };
 
-type EventRow = {
+/** One event, fully loaded for the editor (used when opening it from the review queue). */
+export async function loadEventForEdit(id: string): Promise<EventRow | null> {
+  const { data } = await supabase.from('events').select(SELECT).eq('id', id).maybeSingle<EventRow>();
+  return data;
+}
+
+export async function loadEditorContext(): Promise<{ categories: Category[]; adminSource: number | null }> {
+  const [c, s] = await Promise.all([supabase.from('categories').select('id, name').order('sort_order'), supabase.from('sources').select('id').eq('slug', 'admin').single()]);
+  return { categories: c.data ?? [], adminSource: s.data?.id ?? null };
+}
+
+export type EventRow = {
   id: string;
   source_id: number;
   external_uid: string;
@@ -190,7 +201,7 @@ export function EventsPage() {
   );
 }
 
-function EventEditor({
+export function EventEditor({
   event,
   categories,
   adminSource,

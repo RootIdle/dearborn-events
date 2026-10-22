@@ -53,6 +53,17 @@ export async function uploadImage(file: File, folder: 'admin' | 'businesses'): P
   return supabase.storage.from('event-images').getPublicUrl(path).data.publicUrl;
 }
 
+/** Only http(s) links are ever rendered as links (no javascript: or data: URLs from imported data). */
+export function safeUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
   if (/conflicting key value violates exclusion constraint/i.test(msg)) return 'That slot is already booked for some of those dates.';

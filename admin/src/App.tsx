@@ -1,19 +1,29 @@
 import type { Session } from '@supabase/supabase-js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AlertsPage } from './pages/Alerts';
 import { Dashboard } from './pages/Dashboard';
 import { EventsPage } from './pages/Events';
 import { PromotionsPage } from './pages/Promotions';
 import { ReviewPage } from './pages/Review';
+import { SettingsPage } from './pages/Settings';
 import { errorText, supabase } from './supabase';
 
-const PAGES = { dashboard: 'Dashboard', review: 'Review queue', events: 'Events', promotions: 'Promotions', alerts: 'City alerts' } as const;
+const PAGES = { dashboard: 'Dashboard', review: 'Review queue', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', settings: 'Settings' } as const;
 export type PageKey = keyof typeof PAGES;
 
+/** Signed out after this long without a click or key press. */
+const IDLE_MS = 30 * 60_000;
+
+type Status = { listed: boolean; mfa: boolean };
+
+/**
+ * Three gates, all enforced by the database (the UI only mirrors them):
+ * 1. a signed-in account (email code), 2. on the admin list, 3. a second factor (authenticator app).
+ */
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [admin, setAdmin] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -21,30 +31,42 @@ export function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  const refreshStatus = useCallback(() => {
+    supabase.rpc('admin_status').then(({ data }) => setStatus((data as Status) ?? { listed: false, mfa: false }));
+  }, []);
+
   useEffect(() => {
-    if (!session) return;
-    supabase.rpc('is_admin').then(({ data }) => setAdmin(!!data));
-  }, [session]);
+    if (session) refreshStatus();
+    else setStatus(null);
+  }, [session, refreshStatus]);
 
   if (session === undefined) return null;
   if (!session) return <Login />;
-  if (admin === null) return null;
-  if (!admin) {
+  if (!status) return null;
+  if (!status.listed) {
     return (
-      <div className="login">
-        <div className="card">
-          <h2>Not an admin account</h2>
-          <p className="muted">{session.user.email} isn’t on the admin list.</p>
-          <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
-        </div>
-      </div>
+      <Centered>
+        <h2>Not an admin account</h2>
+        <p className="muted">{session.user.email} isn’t on the admin list.</p>
+        <button className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      </Centered>
     );
   }
+  if (!status.mfa) return <SecondFactor onDone={refreshStatus} />;
   return <Shell email={session.user.email ?? ''} />;
 }
 
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="login">
+      <div className="card">{children}</div>
+    </div>
+  );
+}
+
 function Shell({ email }: { email: string }) {
-  const [page, setPage] = useState<PageKey>(() => (location.hash.slice(1) as PageKey) in PAGES ? (location.hash.slice(1) as PageKey) : 'dashboard');
+  const initial = location.hash.slice(1);
+  const [page, setPage] = useState<PageKey>(initial in PAGES ? (initial as PageKey) : 'dashboard');
   const [pending, setPending] = useState(0);
 
   const go = (p: PageKey) => {
@@ -53,16 +75,32 @@ function Shell({ email }: { email: string }) {
   };
 
   const refreshPending = useCallback(async () => {
-    const [a, b] = await Promise.all([
+    const [a, b, c] = await Promise.all([
       supabase.from('event_corrections').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('event_candidates').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('alerts').select('id', { count: 'exact', head: true }).is('reviewed_at', null).gte('expires_at', new Date().toISOString()),
     ]);
-    setPending((a.count ?? 0) + (b.count ?? 0));
+    setPending((a.count ?? 0) + (b.count ?? 0) + (c.count ?? 0));
   }, []);
 
   useEffect(() => {
     refreshPending();
   }, [refreshPending, page]);
+
+  // Idle sign-out.
+  useEffect(() => {
+    let timer = setTimeout(() => supabase.auth.signOut(), IDLE_MS);
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => supabase.auth.signOut(), IDLE_MS);
+    };
+    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, reset));
+    };
+  }, []);
 
   return (
     <div className="shell">
@@ -92,18 +130,15 @@ function Shell({ email }: { email: string }) {
         {page === 'events' && <EventsPage />}
         {page === 'promotions' && <PromotionsPage />}
         {page === 'alerts' && <AlertsPage />}
+        {page === 'settings' && <SettingsPage email={email} />}
       </main>
     </div>
   );
 }
 
-function Login() {
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+function useRun() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -115,6 +150,14 @@ function Login() {
       setBusy(false);
     }
   };
+  return { busy, error, run };
+}
+
+function Login() {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const { busy, error, run } = useRun();
 
   return (
     <div className="login">
@@ -123,13 +166,14 @@ function Login() {
         onSubmit={(ev) => {
           ev.preventDefault();
           run(async () => {
+            const address = email.trim().toLowerCase();
             if (!sent) {
-              // Signing in proves the email; admin rights come only from the admins table.
-              const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase() });
+              // Signing in proves the email; admin rights also need the admin list and a second factor.
+              const { error } = await supabase.auth.signInWithOtp({ email: address });
               if (error) throw error;
               setSent(true);
             } else {
-              const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' });
+              const { error } = await supabase.auth.verifyOtp({ email: address, token: code.trim(), type: 'email' });
               if (error) throw error;
             }
           });
@@ -147,14 +191,74 @@ function Login() {
             <input id="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
           </div>
         ) : null}
-        <button className="btn primary" disabled={busy}>
-          {sent ? 'Sign in' : 'Email me a code'}
-        </button>
+        <button className="btn primary" disabled={busy}>{sent ? 'Continue' : 'Email me a code'}</button>
         {sent ? (
-          <button type="button" className="btn" onClick={() => setSent(false)}>
-            Use a different email
-          </button>
+          <button type="button" className="btn" onClick={() => setSent(false)}>Use a different email</button>
         ) : null}
+      </form>
+    </div>
+  );
+}
+
+/** Step 2: an authenticator app code. First time: scan a QR code to set it up. */
+function SecondFactor({ onDone }: { onDone: () => void }) {
+  const [factorId, setFactorId] = useState<string | null>(null);
+  const [enroll, setEnroll] = useState<{ qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
+  const { busy, error, run } = useRun();
+  // Start setup once (React runs effects twice in development, and two enrollments would collide).
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    run(async () => {
+      const { data, error } = await supabase.auth.mfa.listFactors();
+      if (error) throw error;
+      const verified = data.totp.find((f) => f.status === 'verified');
+      if (verified) {
+        setFactorId(verified.id);
+        return;
+      }
+      // Clear half-finished setups, then start a new one.
+      for (const f of data.all.filter((x) => x.status !== 'verified')) await supabase.auth.mfa.unenroll({ factorId: f.id });
+      const { data: e, error: enErr } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Explore Dearborn admin ${new Date().toISOString().slice(0, 10)}` });
+      if (enErr) throw enErr;
+      setFactorId(e.id);
+      setEnroll({ qr: e.totp.qr_code, secret: e.totp.secret });
+    });
+  }, []);
+
+  return (
+    <div className="login">
+      <form
+        className="card"
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          run(async () => {
+            if (!factorId) return;
+            const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+            if (error) throw error;
+            onDone();
+          });
+        }}>
+        <h1>{enroll ? 'Set up two-step sign in' : 'Two-step sign in'}</h1>
+        {enroll ? (
+          <>
+            <p className="muted">Scan this with an authenticator app (Google Authenticator, 1Password, Authy…). You’ll enter a code from it every time you sign in.</p>
+            <img src={enroll.qr} alt="QR code for your authenticator app" style={{ width: 200, height: 200, background: '#fff', borderRadius: 12, justifySelf: 'center' }} />
+            <p className="faint">Can’t scan? Enter this key: <code style={{ userSelect: 'all' }}>{enroll.secret}</code></p>
+          </>
+        ) : (
+          <p className="muted">Enter the 6-digit code from your authenticator app.</p>
+        )}
+        {error ? <div className="notice err">{error}</div> : null}
+        <div className="field">
+          <label htmlFor="totp">Code from your app</label>
+          <input id="totp" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
+        </div>
+        <button className="btn primary" disabled={busy || !factorId}>Verify</button>
+        <button type="button" className="btn" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </form>
     </div>
   );

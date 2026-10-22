@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { errorText, fmtDate, fromLocalInput, supabase, toLocalInput } from '../supabase';
 import { Drawer } from './Promotions';
 
-type Alert = {
+export type Alert = {
   id: string;
   title: string;
   body: string | null;
@@ -77,7 +77,7 @@ export function AlertsPage() {
   );
 }
 
-function AlertEditor({ alert, onClose, onSaved }: { alert: Alert | null; onClose: () => void; onSaved: () => void }) {
+export function AlertEditor({ alert, onClose, onSaved }: { alert: Alert | null; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({
     title: alert?.title ?? '',
     body: alert?.body ?? '',
@@ -101,7 +101,9 @@ function AlertEditor({ alert, onClose, onSaved }: { alert: Alert | null; onClose
       expires_at: fromLocalInput(f.expires_at),
       url: f.url.trim() || null,
     };
-    const { error } = !row.title ? { error: new Error('Title is required.') } : alert ? await supabase.from('alerts').update(row).eq('id', alert.id) : await supabase.from('alerts').insert(row);
+    // Saving counts as reviewed.
+    const reviewed = { ...row, reviewed_at: new Date().toISOString() };
+    const { error } = !row.title ? { error: new Error('Title is required.') } : alert ? await supabase.from('alerts').update(reviewed).eq('id', alert.id) : await supabase.from('alerts').insert(reviewed);
     setBusy(false);
     if (error) setError(errorText(error));
     else onSaved();

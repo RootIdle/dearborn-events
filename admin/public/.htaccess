@@ -1,7 +1,15 @@
-# Admin portal: never indexed. Access is enforced by Supabase (admins table + row-level security).
+# Admin portal. Access is enforced by Supabase (admins list + second factor + row-level security);
+# these headers keep the page itself from being indexed, framed, cached or fed outside code.
 <IfModule mod_headers.c>
-  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive"
   Header always set Cache-Control "no-store"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://xdtkddevsmymghlegmzx.supabase.co; connect-src 'self' https://xdtkddevsmymghlegmzx.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
 </IfModule>
 <IfModule mod_rewrite.c>
   RewriteEngine On

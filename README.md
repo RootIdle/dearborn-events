@@ -147,6 +147,13 @@ Native splash (cream + mark) → animated splash (mark + wordmark) → **welcome
 - **Promotions:** businesses, Day and Week placements, and stats from `admin_placement_stats()`.
 - **City alerts:** manual alerts. Alerts that come from the city calendar can be ended early.
 
-Add an admin: `insert into admins (email) values ('someone@example.com');`
+Add or remove admins in **Settings → Admins** (or SQL: `insert into admins (email) values ('someone@example.com');`).
+
+**Security model:**
+- An admin is a confirmed, unbanned account whose email (read from `auth.users`, not the token) is on the `admins` list, **and** who signed in with an authenticator app in that session (`aal2`). `is_admin()` requires all of these.
+- Every policy and admin function checks `is_admin()`. Anonymous visitors can't call admin functions at all.
+- Every admin write is recorded in `admin_audit` (Settings → Activity log).
+- /admin sends a strict Content-Security-Policy, `frame-ancestors 'none'`, HSTS, `no-store` and noindex. Links are limited to http(s). The portal signs out after 30 minutes idle.
+- Pen test: `node admin/scripts/pentest.mjs` (full test against the local stack: anon, ordinary user, admin without 2FA, banned admin, forged tokens, and a real admin as the control) and `node admin/scripts/pentest.mjs --prod` (read-only refusal checks against production). Run both after any change to policies or admin functions.
 
 Local development: `npm --prefix admin run dev` uses `admin/.env.development`, which points at the local Supabase. Deploy happens with the site: `bash site/deploy.sh` builds the portal into `/admin`.
