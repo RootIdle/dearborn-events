@@ -137,3 +137,16 @@ Native splash (cream + mark) → animated splash (mark + wordmark) → **welcome
 
 - **Add to Calendar** uses `expo-calendar`, which isn't in Expo Go. In Expo Go it falls back to a Google Calendar link; the native sheet works in a development/production build.
 - Ingest runs twice a day via `.github/workflows/ingest.yml` once the repo is on GitHub (needs `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets).
+
+## Admin portal
+
+`admin/` is a desktop web app at **https://exploredearborn.com/admin** (Vite + React). It's unlinked, marked noindex and blocked in robots.txt. Admins sign in with an emailed code, and access is enforced by the database: `is_admin()` checks the `admins` table, and row-level security lets only admins write.
+
+- **Review queue:** page-check proposals and Instagram drafts. Approving applies the change immediately.
+- **Events:** add, edit, hide and delete. Edits to imported events are stored as approved `override` and `location` corrections, so every import re-applies them. Events you add use the `admin` source, which imports never touch.
+- **Promotions:** businesses, Day and Week placements, and stats from `admin_placement_stats()`.
+- **City alerts:** manual alerts. Alerts that come from the city calendar can be ended early.
+
+Add an admin: `insert into admins (email) values ('someone@example.com');`
+
+Local development: `npm --prefix admin run dev` uses `admin/.env.development`, which points at the local Supabase. Deploy happens with the site: `bash site/deploy.sh` builds the portal into `/admin`.

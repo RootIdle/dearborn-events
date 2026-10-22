@@ -175,6 +175,8 @@ export async function enrich(db: SupabaseClient) {
   let withImage = 0;
   for (const e of data) {
     if (dupOf.has(e.id)) continue;
+    // Added in the admin portal: written by hand, so no catalog story or text cleanup.
+    if (e.source.slug === 'admin') continue;
     // A series organizer (e.g. the Symphony) beats the venue whose feed listed it.
     const organizer =
       ORGANIZERS.find((o) => o.match?.test(e.title)) ??
@@ -225,6 +227,8 @@ export async function enrich(db: SupabaseClient) {
   }
 
   const held = await propose(db, textProposals);
+  // Portal edits and reviewed fixes win over anything above.
+  await applyCorrections(db);
   console.log(`  ${corrected} reviewed corrections applied; ${textProposals.length} descriptions held for possible typos (${held} new for review)`);
   console.log(`  ${data.length} upcoming, ${dupOf.size} merged into a venue's listing (${hidden} new), ${withStory} with a story, ${withImage} with an image`);
 }

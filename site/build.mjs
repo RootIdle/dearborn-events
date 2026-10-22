@@ -35,6 +35,10 @@ write('terms/index.html', termsPage(cfg));
 write('support/index.html', supportPage(cfg));
 write('404.html', notFoundPage(cfg));
 
+// Admin portal (deploy.sh builds it first). Unlinked, noindex, and the database only lets admins change anything.
+const adminDist = join(here, '../admin/dist');
+if (existsSync(adminDist)) cpSync(adminDist, join(dist, 'admin'), { recursive: true });
+
 // Static files: PHP endpoints, .htaccess, images
 cpSync(join(here, 'public'), dist, { recursive: true });
 write('assets/styles.css', readFileSync(join(here, 'src/styles.css')));
@@ -71,7 +75,7 @@ if (cfg.appleTeamId) {
   );
 }
 
-write('robots.txt', `User-agent: *\nDisallow: /e/\nSitemap: ${cfg.url}/sitemap.xml\n`);
+write('robots.txt', `User-agent: *\nDisallow: /e/\nDisallow: /admin/\nSitemap: ${cfg.url}/sitemap.xml\n`);
 write(
   'sitemap.xml',
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/advertise/', '/ar/advertise/', '/privacy/', '/terms/', '/support/']

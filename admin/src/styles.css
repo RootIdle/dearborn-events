@@ -1,0 +1,100 @@
+/* Explore Dearborn admin: brand teal leads, amber sparingly, cream page (same as the app). */
+:root {
+  --teal: #0e4a5c;
+  --teal-2: #2f8aa3;
+  --teal-soft: #e8f1f3;
+  --amber: #f2a93b;
+  --amber-soft: #fdf1dc;
+  --ink: #12232b;
+  --muted: #4f6670;
+  --faint: #8a9ca3;
+  --page: #faf5ec;
+  --card: #fffdf8;
+  --line: #eae1d2;
+  --danger: #b3261e;
+  --danger-soft: #fbe4e1;
+  --ok: #1f7a55;
+  --ok-soft: #e1f3ea;
+  --radius: 14px;
+  font-family: 'Outfit', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); font-size: 15px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--teal); }
+h1 { font-size: 28px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.4px; }
+h2 { font-size: 19px; font-weight: 600; margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); font-size: 13px; }
+
+.shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.side { background: var(--teal); color: #fff; padding: 22px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+.side .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 20px; font-weight: 600; }
+.side .brand img { width: 34px; height: 34px; }
+.side .brand small { display: block; font-weight: 400; opacity: 0.7; font-size: 12px; }
+.side button { all: unset; cursor: pointer; padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+.side button:hover { background: rgba(255, 255, 255, 0.08); }
+.side button.on { background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+.side .count { background: var(--amber); color: var(--ink); border-radius: 999px; font-size: 12px; font-weight: 600; padding: 1px 8px; }
+.side .foot { margin-top: auto; font-size: 13px; opacity: 0.8; padding: 0 8px; }
+.side .foot button { padding: 6px 0; text-decoration: underline; }
+.main { padding: 28px 36px 60px; max-width: 1280px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.grid { display: grid; gap: 14px; }
+.stats { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.stat b { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.5px; }
+
+.btn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.danger { color: var(--danger); border-color: #f0c4bf; }
+.btn.small { padding: 4px 12px; font-size: 13px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); background: #f7f0e4; font-weight: 600; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: #fbf6ee; }
+td .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: var(--teal-soft); display: block; }
+
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--teal-soft); color: var(--teal); margin-right: 4px; }
+.tag.amber { background: var(--amber-soft); color: #8a5a10; }
+.tag.red { background: var(--danger-soft); color: var(--danger); }
+.tag.green { background: var(--ok-soft); color: var(--ok); }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field input, .field select, .field textarea { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 11px; }
+.field textarea { min-height: 96px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--teal-2); border-color: transparent; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form .full { grid-column: 1 / -1; }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+
+.drawer-bg { position: fixed; inset: 0; background: rgba(18, 35, 43, 0.35); display: flex; justify-content: flex-end; z-index: 10; }
+.drawer { width: min(720px, 100%); height: 100%; overflow: auto; background: var(--page); padding: 26px 28px 40px; box-shadow: -10px 0 40px rgba(0, 0, 0, 0.15); }
+.drawer .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; }
+
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.toolbar input, .toolbar select { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; }
+.toolbar input { min-width: 280px; }
+
+.notice { padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; }
+.notice.err { background: var(--danger-soft); color: var(--danger); }
+.notice.ok { background: var(--ok-soft); color: var(--ok); }
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+.diff { display: grid; grid-template-columns: 88px 1fr; gap: 4px 12px; font-size: 14px; margin: 8px 0; }
+.diff dt { color: var(--muted); font-weight: 600; }
+.diff dd { margin: 0; word-break: normal; overflow-wrap: break-word; }
+.preview { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+
+.login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.login .card { width: min(400px, 100%); padding: 28px; display: grid; gap: 14px; }
+.login img { width: 64px; }

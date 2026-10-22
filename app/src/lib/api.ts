@@ -122,8 +122,9 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
     .lt('starts_at', opts.to.toISOString())
     .or(`starts_at.gte.${opts.from.toISOString()},ends_at.gt.${opts.from.toISOString()}`)
     .eq('status', 'scheduled')
-    // Hidden copies of an event a venue lists itself (see ingest/src/enrich.ts).
-    .is('duplicate_of', null);
+    // Hidden copies of an event a venue lists itself (see ingest/src/enrich.ts), and events hidden in the admin portal.
+    .is('duplicate_of', null)
+    .eq('hidden', false);
   if (opts.categoryIds?.length) q = q.in('category_id', opts.categoryIds);
   if (opts.excludeCategoryIds?.length) q = q.not('category_id', 'in', `(${opts.excludeCategoryIds.join(',')})`);
   if (opts.sourceSlug) q = q.eq('source.slug', opts.sourceSlug);
