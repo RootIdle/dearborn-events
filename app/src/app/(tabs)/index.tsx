@@ -53,27 +53,27 @@ export default function DiscoverScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         {/* Header */}
         <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Image source={require('@/assets/images/logo-horizontal.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
-            <ThemedText style={styles.greeting}>
-              {firstName ? t('discover.greeting', { greeting: greeting(), name: firstName }) : t('discover.title')}
-            </ThemedText>
-          </View>
-          <Pressable onPress={() => router.push('/alerts')} style={[styles.iconBtn, { backgroundColor: theme.surface }, CardShadow]} hitSlop={6}>
-              <SymbolView name="bell" tintColor={theme.text} size={20} />
-              {data?.alerts.length ? <View style={[styles.dot, { backgroundColor: theme.tint }]} /> : null}
-            </Pressable>
+          <ThemedText style={styles.greeting}>
+            {firstName ? t('discover.greeting', { greeting: greeting(), name: firstName }) : t('discover.title')}
+          </ThemedText>
+          <Image source={require('@/assets/images/logo-stacked.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
         </View>
 
-        {/* Search pill */}
-        <Pressable
-          onPress={() => router.navigate({ pathname: '/explore', params: { focus: '1' } })}
-          style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <SymbolView name="magnifyingglass" tintColor={theme.textSecondary} size={17} />
-          <ThemedText style={styles.searchText} themeColor="textTertiary">
-            {t('discover.searchPlaceholder')}
-          </ThemedText>
-        </Pressable>
+        {/* Search pill + alerts */}
+        <View style={styles.searchRow}>
+          <Pressable
+            onPress={() => router.navigate({ pathname: '/explore', params: { focus: '1' } })}
+            style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <SymbolView name="magnifyingglass" tintColor={theme.textSecondary} size={17} />
+            <ThemedText style={styles.searchText} themeColor="textTertiary" numberOfLines={1}>
+              {t('discover.searchPlaceholder')}
+            </ThemedText>
+          </Pressable>
+          <Pressable onPress={() => router.push('/alerts')} style={[styles.iconBtn, { backgroundColor: theme.surface }, CardShadow]} hitSlop={6}>
+            <SymbolView name="bell" tintColor={theme.text} size={20} />
+            {data?.alerts.length ? <View style={[styles.dot, { backgroundColor: theme.tint }]} /> : null}
+          </Pressable>
+        </View>
 
         {data ? <CategoryTiles categories={data.categories} /> : null}
 
@@ -142,15 +142,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { gap: Spacing.four + 4, paddingBottom: Spacing.six },
   pad: { paddingHorizontal: Spacing.three + 4 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
-  // Horizontal lockup, 6.25:1. 150px wide keeps it above the brand kit's 120px minimum.
-  logo: { width: 150, height: 24, marginBottom: Spacing.two },
-  greeting: { fontSize: 32, lineHeight: 37, fontWeight: 800, letterSpacing: -0.8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  dot: { position: 'absolute', top: 10, end: 11, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
+  greeting: { flex: 1, fontSize: 32, lineHeight: 37, fontWeight: 800, letterSpacing: -0.8 },
+  // Stacked lockup (800×899), sized to match the two-line title.
+  logo: { width: 80, height: 90 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginHorizontal: Spacing.three + 4, marginTop: -Spacing.two },
+  iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 11, end: 13, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
   search: {
-    marginHorizontal: Spacing.three + 4,
-    marginTop: -Spacing.two,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two + 2,
