@@ -31,7 +31,9 @@ export function CategoryTiles({ categories }: { categories: Category[] }) {
 
 const styles = StyleSheet.create({
   row: { paddingHorizontal: Spacing.three + 4, gap: Spacing.three },
-  tile: { width: 72, alignItems: 'center', gap: Spacing.two },
+  // Each tile is as wide as its label needs (Airbnb/Eventbrite-style), so a long word like
+  // "Entertainment" stays whole; labels only wrap between words ("Sports &" / "Recreation").
+  tile: { minWidth: 72, maxWidth: 120, alignItems: 'center', gap: Spacing.two },
   circle: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, lineHeight: 15, fontWeight: 600, textAlign: 'center' },
 });

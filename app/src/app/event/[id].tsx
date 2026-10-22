@@ -127,9 +127,10 @@ export default function EventDetailScreen() {
                 colors={{ bg: theme.tintSoft, fg: theme.text }}
                 onPress={() => openMaps(event)}
                 actionIcon="arrow.triangle.turn.up.right.diamond.fill"
+                wide
               />
             ) : null}
-            <Tile label={t('event.why')} icon="heart.fill" title={why} colors={{ bg: theme.featured, fg: theme.text }} wide={!address} />
+            <Tile label={t('event.why')} icon="heart.fill" title={why} colors={{ bg: theme.featured, fg: theme.text }} wide />
           </View>
 
           {story.funFact ? (
@@ -381,13 +382,14 @@ const styles = StyleSheet.create({
   socialSub: { fontSize: 13, lineHeight: 18 },
   hostBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two + 2 },
-  // Two per row (flexGrow absorbs the gap); a lone last tile stretches full width.
-  tile: { width: '45%', flexGrow: 1, minHeight: 124, borderRadius: Radius.xl, padding: Spacing.three, gap: 6 },
-  tileWide: { width: '100%' },
+  // When + What share a row (dates and category names are short words). Where and Why go full width,
+  // so long venue words ("Administrative") and sentences never have to break.
+  tile: { width: '45%', flexGrow: 1, minHeight: 112, borderRadius: Radius.xl, padding: Spacing.three, gap: 6 },
+  tileWide: { width: '100%', minHeight: 0 },
   tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tileLabel: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.85 },
   tileAction: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  tileTitle: { fontSize: 17, lineHeight: 22, fontWeight: 800, letterSpacing: -0.2 },
+  tileTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800, letterSpacing: -0.2 },
   tileDetail: { fontSize: 13, lineHeight: 18, fontWeight: 500, opacity: 0.85 },
   fact: { flexDirection: 'row', gap: Spacing.three, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.xl, padding: Spacing.three },
   factBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },

@@ -57,7 +57,7 @@ function RankRow({ event, rank }: { event: EventItem; rank: number }) {
     <Pressable
       onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.backgroundElement : 'transparent' }]}>
-      <ThemedText style={[styles.rank, { color: rank === 1 ? Brand.amber : top ? theme.tint : theme.textTertiary }]}>{rank}</ThemedText>
+      <ThemedText numberOfLines={1} style={[styles.rank, { color: rank === 1 ? Brand.amber : top ? theme.tint : theme.textTertiary }]}>{rank}</ThemedText>
       <EventArtwork event={event} style={styles.thumb} iconSize={22} />
       <View style={styles.body}>
         <ThemedText style={styles.title} numberOfLines={2}>
@@ -81,10 +81,10 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.three, paddingHorizontal: Spacing.three + 4 },
   toggle: { flexDirection: 'row', gap: Spacing.two },
   card: { borderRadius: Radius.xl, padding: Spacing.one },
-  divider: { height: StyleSheet.hairlineWidth, marginStart: 104 },
+  divider: { height: StyleSheet.hairlineWidth, marginStart: 114 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two + 2, borderRadius: Radius.lg },
-  // Fixed width keeps titles aligned from 1 to 10.
-  rank: { width: 30, fontSize: 30, lineHeight: 34, fontWeight: 900, letterSpacing: -1.5, textAlign: 'center' },
+  // Fixed width keeps titles aligned from 1 to 10; wide enough that "10" never splits.
+  rank: { width: 40, fontSize: 28, lineHeight: 34, fontWeight: 900, letterSpacing: -1, textAlign: 'center' },
   thumb: { width: 56, height: 56, borderRadius: Radius.md },
   body: { flex: 1, gap: 2 },
   title: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
