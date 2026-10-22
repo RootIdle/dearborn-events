@@ -10,6 +10,7 @@ import { priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
+import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
@@ -345,9 +346,12 @@ function Tile({
           </View>
         ) : null}
       </View>
-      <ThemedText style={[styles.tileTitle, { color: colors.fg }]} numberOfLines={3}>
-        {title}
-      </ThemedText>
+      {wide ? (
+        <ThemedText style={[styles.tileTitle, { color: colors.fg }]}>{title}</ThemedText>
+      ) : (
+        // Half-width tiles are narrow: break only between words ("Saturday," / "December 5").
+        <WholeWordLines text={title} maxLines={3} lineChars={13} style={[styles.tileTitle, { color: colors.fg }]} />
+      )}
       {detail ? (
         <ThemedText style={[styles.tileDetail, { color: colors.fg }]} numberOfLines={2}>
           {detail}

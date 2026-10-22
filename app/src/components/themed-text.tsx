@@ -30,7 +30,8 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
     if (!flat.textAlign && !I18nManager.isRTL) flat.textAlign = 'right';
   }
 
-  return <Text style={flat} {...rest} />;
+  // Larger iPhone text sizes still apply, up to 1.3x, so tight layouts (tiles, chips) never overflow.
+  return <Text maxFontSizeMultiplier={1.3} style={flat} {...rest} />;
 }
 
 const styles = StyleSheet.create({
