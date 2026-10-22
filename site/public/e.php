@@ -13,7 +13,7 @@ if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 
 $event = null;
 if ($cfg['supabaseUrl'] && $cfg['supabaseAnonKey']) {
-    $url = rtrim($cfg['supabaseUrl'], '/') . '/rest/v1/events?select=title,title_ar,description,starts_at,ends_at,all_day,location_text,image_url,status&id=eq.' . $id;
+    $url = rtrim($cfg['supabaseUrl'], '/') . '/rest/v1/events?select=title,title_ar,description,text_flags,starts_at,ends_at,all_day,location_text,image_url,status&id=eq.' . $id;
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
@@ -82,7 +82,8 @@ $self = $cfg['url'] . '/e/' . $id;
       <span class="btn ghost" aria-disabled="true">Coming soon to iPhone</span>
     <?php endif; ?>
   </div>
-  <?php if (!empty($event['description'])): ?><p><?= nl2br($h($event['description'])) ?></p><?php endif; ?>
+  <?php // Held back while the import's typo check has open questions. ?>
+  <?php if (!empty($event['description']) && empty($event['text_flags'])): ?><p><?= nl2br($h($event['description'])) ?></p><?php endif; ?>
 </main>
 <footer class="site-footer"><div class="wrap"><span>Explore Dearborn is independent and not affiliated with the City of Dearborn.</span></div></footer>
 </body>

@@ -139,6 +139,11 @@ export const ar: Dictionary = {
     showMeHint: 'عند الإيقاف: تُحتسب ضمن العدد، لكن يبقى اسمك وصورتك مخفيين.',
   },
   event: {
+    addedTitle: 'أُضيفت إلى تقويمك',
+    addedMsg: 'أصبحت {title} في تقويمك. نراك هناك!',
+    calendarDeniedTitle: 'الوصول إلى التقويم مغلق',
+    calendarDeniedMsg: 'لإضافة الفعاليات، اسمح لتطبيق Explore Dearborn بالإضافة إلى تقويمك من الإعدادات.',
+    openSettings: 'فتح الإعدادات',
     when: 'متى',
     what: 'ماذا',
     where: 'أين',

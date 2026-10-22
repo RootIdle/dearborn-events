@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { normalizeText } from './normalize.js';
 
-export type Field = 'location' | 'url' | 'image' | 'time';
+export type Field = 'location' | 'url' | 'image' | 'time' | 'text';
 
 export type Proposal = {
   source_id: number;
@@ -69,6 +69,8 @@ export async function applyCorrections(db: SupabaseClient): Promise<number> {
       patch = { image_url: v.image_url, image_source: 'city', image_origin_url: v.origin ?? null };
     } else if (c.field === 'time') {
       patch = { starts_at: v.starts_at, ends_at: v.ends_at ?? null, all_day: !!v.all_day };
+    } else {
+      continue; // 'text': approval OKs the flagged words; enrich.ts releases the description
     }
 
     const { error: upErr } = await db.from('events').update(patch).eq('id', ev.id);

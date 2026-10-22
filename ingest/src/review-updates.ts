@@ -33,6 +33,7 @@ function describe(p: Pending): string {
     p.field === 'location' ? `${v.name}, ${v.address}`
     : p.field === 'url' ? String(v.url)
     : p.field === 'image' ? String(v.image_url)
+    : p.field === 'text' ? `these words are correct as written: ${(v.words as string[]).join(', ')}`
     : `${when(String(v.starts_at))}${v.ends_at ? ` – ${when(String(v.ends_at))}` : ''}${v.all_day ? ' (all day)' : ''}`;
   return [
     `#${p.id}  ${p.field.toUpperCase()}  ·  ${p.event?.title ?? '(event no longer listed)'}${p.event ? `  ·  ${when(p.event.starts_at)}` : ''}`,
@@ -100,6 +101,7 @@ async function main() {
   await setStatus(approved, 'approved');
   await setStatus(rejected, 'rejected');
   const applied = approved.length ? await applyCorrections(db) : 0;
+  if (data.some((p) => p.field === 'text' && approved.includes(p.id))) console.log('Approved text is released on the next import (npm run ingest or npm run enrich).');
   console.log(`\nApproved ${approved.length}, rejected ${rejected.length}. ${applied} correction(s) now live in the app.`);
 }
 

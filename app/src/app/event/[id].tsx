@@ -77,6 +77,8 @@ export default function EventDetailScreen() {
   const host = event.organizer?.name ?? event.organizer_name ?? null;
   const price = priceOf(event);
   const text = eventText(event);
+  // Held back while the import's typo check has open questions (see ingest/src/enrich.ts).
+  const description = event.text_flags?.length ? null : text.description;
   const story = eventStory(event);
   const why = story.why ?? t(`why.${event.category?.slug ?? 'default'}` as TKey);
 
@@ -182,13 +184,13 @@ export default function EventDetailScreen() {
 
           {!cancelled ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
 
-          {text.description ? (
+          {description ? (
             <View style={styles.about}>
               <ThemedText style={styles.sectionTitle}>{t('event.about')}</ThemedText>
               <ThemedText style={styles.description} numberOfLines={expanded ? undefined : 6}>
-                {text.description}
+                {description}
               </ThemedText>
-              {text.description.length > 280 ? (
+              {description.length > 280 ? (
                 <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8}>
                   <ThemedText style={[styles.more, { color: theme.tint }]}>{expanded ? t('event.showLess') : t('event.readMore')}</ThemedText>
                 </Pressable>

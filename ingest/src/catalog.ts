@@ -269,6 +269,18 @@ export const CITY_PLACE_CODES: Record<string, { name: string; address: string } 
   'All Locations': null,
 };
 
+/**
+ * Verified fixes for mistakes in organizers' own text. Each one is checked against a reliable source
+ * before it goes here (noted below); the typo check holds back anything not yet fixed or reviewed.
+ */
+export const TEXT_FIXES: { match: RegExp; replace: string; source: string }[] = [
+  // The Guido Theater's listing for Forces of Nature (Dearborn Symphony) dropped two capital letters.
+  { match: /\bCreatures of rometheus\b/g, replace: 'Creatures of Prometheus', source: 'Beethoven, The Creatures of Prometheus, Op. 43' },
+  { match: /\barnival of the Animals\b/g, replace: 'Carnival of the Animals', source: 'Saint-Saëns, The Carnival of the Animals (1886)' },
+  // City calendar: "TRASH PICK UP DELAYED ONE DAT REST OF THE WEEK" (it's a one-day delay).
+  { match: /\bOne Dat\b/g, replace: 'One Day', source: 'The same notice elsewhere on the city calendar: "Trash Collection Delayed One Day Rest of Week"' },
+];
+
 /** Event series and days of the year that need no organizer. Matched against the title. */
 export const SERIES: Series[] = [
   {

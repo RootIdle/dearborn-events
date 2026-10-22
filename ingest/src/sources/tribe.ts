@@ -1,4 +1,5 @@
 import { categorize, dedupeHash, detroitWallTimeToUtc, isCancelledTitle, stripStatusPrefix } from '../lib/normalize.js';
+import { stripPageFurniture } from '../lib/clean-text.js';
 import type { NormalizedEvent } from './ical.js';
 
 /** A feed event plus the extras The Events Calendar sends (image, price, organizer). */
@@ -47,8 +48,7 @@ export function decodeEntities(s: string): string {
 
 function plainText(html: string): string | null {
   const text = decodeEntities(
-    html
-      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    stripPageFurniture(html)
       .replace(/<br\s*\/?>|<\/p>|<\/h\d>|<\/li>/gi, '\n')
       .replace(/<[^>]+>/g, ''),
   )

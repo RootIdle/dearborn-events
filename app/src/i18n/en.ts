@@ -127,6 +127,11 @@ export const en = {
     showMeHint: 'Off: you’re still counted, but your name and photo stay hidden.',
   },
   event: {
+    addedTitle: 'Added to your calendar',
+    addedMsg: '{title} is on your calendar. See you there!',
+    calendarDeniedTitle: 'Calendar access is off',
+    calendarDeniedMsg: 'To add events, allow Explore Dearborn to add to your calendar in Settings.',
+    openSettings: 'Open Settings',
     when: 'When',
     what: 'What',
     where: 'Where',

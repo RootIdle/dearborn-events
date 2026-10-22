@@ -1,52 +1,86 @@
-import { Linking, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Alert, Linking, Platform } from 'react-native';
 
+import { t } from '@/i18n';
 import { eventText, type EventItem } from '@/lib/api';
 
 type CalendarModule = typeof import('expo-calendar');
+type LegacyCalendarModule = typeof import('expo-calendar/legacy');
 
-/** expo-calendar is a native module that isn't in Expo Go; load it lazily so the app still runs there. */
-function loadCalendar(): CalendarModule | null {
+/** expo-calendar is native; load it lazily so a missing module never crashes the screen. */
+function load<T>(get: () => T): T | null {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('expo-calendar') as CalendarModule;
+    return get();
   } catch {
     return null;
   }
 }
 
+function details(e: EventItem) {
+  const start = new Date(e.starts_at);
+  return {
+    title: eventText(e).title,
+    startDate: start,
+    endDate: e.ends_at ? new Date(e.ends_at) : new Date(start.getTime() + 3_600_000),
+    allDay: e.all_day,
+    location: e.location_text ?? undefined,
+    url: e.url ?? undefined,
+    timeZone: 'America/Detroit',
+  };
+}
+
 function googleCalendarUrl(e: EventItem): string {
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const start = new Date(e.starts_at);
-  const end = e.ends_at ? new Date(e.ends_at) : new Date(start.getTime() + 3_600_000);
+  const d = details(e);
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: eventText(e).title,
-    dates: `${stamp(start)}/${stamp(end)}`,
-    details: eventText(e).description ?? '',
-    location: e.location_text ?? '',
+    text: d.title,
+    dates: `${stamp(d.startDate)}/${stamp(d.endDate)}`,
+    location: d.location ?? '',
     ctz: 'America/Detroit',
   });
   return `https://calendar.google.com/calendar/render?${params}`;
 }
 
-/** Opens the system "new event" sheet pre-filled; falls back to a Google Calendar link. */
-export async function addToCalendar(e: EventItem): Promise<void> {
-  const Calendar = Platform.OS === 'ios' ? loadCalendar() : null;
+/** Saves straight into the default calendar (write-only access: we never read the user's calendar). */
+async function saveToDefaultCalendar(e: EventItem): Promise<boolean> {
+  // App builds: the current API.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const Calendar = load(() => require('expo-calendar') as CalendarModule);
   if (Calendar) {
     try {
       const { granted } = await Calendar.requestCalendarPermissions(true);
-      if (granted) {
-        await Calendar.getDefaultCalendarSync().addEventWithForm({
-          title: eventText(e).title,
-          startDate: new Date(e.starts_at),
-          endDate: e.ends_at ? new Date(e.ends_at) : new Date(new Date(e.starts_at).getTime() + 3_600_000),
-          allDay: e.all_day,
-          location: e.location_text ?? undefined,
-          notes: eventText(e).description ?? undefined,
-          url: e.url ?? undefined,
-        });
+      if (!granted) return false;
+      await Calendar.getDefaultCalendarSync().createEvent(details(e));
+      return true;
+    } catch {
+      // Expo Go ships a stub of the current API; try the legacy one below.
+    }
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const Legacy = load(() => require('expo-calendar/legacy') as LegacyCalendarModule);
+  if (!Legacy) return false;
+  const { granted } = await Legacy.requestCalendarPermissionsAsync();
+  if (!granted) return false;
+  const calendar = await Legacy.getDefaultCalendarAsync();
+  await Legacy.createEventAsync(calendar.id, details(e));
+  return true;
+}
+
+/** One tap: the event lands in the phone's default calendar, with a short confirmation. */
+export async function addToCalendar(e: EventItem): Promise<void> {
+  if (Platform.OS === 'ios') {
+    try {
+      if (await saveToDefaultCalendar(e)) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        Alert.alert(t('event.addedTitle'), t('event.addedMsg', { title: eventText(e).title }));
         return;
       }
+      Alert.alert(t('event.calendarDeniedTitle'), t('event.calendarDeniedMsg'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('event.openSettings'), onPress: () => Linking.openSettings() },
+      ]);
+      return;
     } catch {
       // fall through to the web fallback
     }

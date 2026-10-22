@@ -1,0 +1,94 @@
+import words from 'an-array-of-english-words' with { type: 'json' };
+
+/**
+ * Venue websites wrap the description in page furniture. Strip it before it becomes text:
+ * The Events Calendar's date line (empty spans around an "@"), its "Add to calendar" export menu,
+ * and inline scripts or styles.
+ */
+export function stripPageFurniture(html: string): string {
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<div[^>]*class="[^"]*tribe-events-schedule[\s\S]*?<\/div>/gi, '')
+    .replace(/<div[^>]*class="[^"]*tribe-events-c-subscribe-dropdown[\s\S]*$/gi, '');
+}
+
+// Text that was UTF-8 but got decoded as Windows-1252 somewhere upstream.
+const MOJIBAKE: [RegExp, string][] = [
+  [/â€™/g, '’'], [/â€˜/g, '‘'], [/â€œ/g, '“'], [/â€\u009d|â€\x9d/g, '”'], [/â€“/g, '–'], [/â€”/g, '–'], [/â€¦/g, '…'],
+  [/Ã©/g, 'é'], [/Ã¨/g, 'è'], [/Ã¡/g, 'á'], [/Ã±/g, 'ñ'], [/Ã¶/g, 'ö'], [/Ã¼/g, 'ü'], [/Â /g, ' '], [/Â/g, ''],
+];
+
+/**
+ * Final tidy for any event text: fixes mis-decoded characters, drops invisible characters and lines that
+ * are only symbols (a lone "@", "|", "•"), cuts trailing "Add to calendar / Google Calendar / …" link lists,
+ * removes a first line that just repeats the venue, and collapses whitespace.
+ */
+export function tidyText(input: string | null, repeats: (string | null | undefined)[] = []): string | null {
+  if (!input) return null;
+  let s = input.normalize('NFC');
+  for (const [re, to] of MOJIBAKE) s = s.replace(re, to);
+  s = s.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').replace(/\u00A0/g, ' ');
+  s = s.replace(/\n\s*Add to calendar[\s\S]*$/i, '');
+
+  let lines = s.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim());
+  lines = lines.filter((l) => !l || /[\p{L}\p{N}]/u.test(l));
+  // A first line that only repeats the venue or host ("Michael A. Guido Theater") is already shown elsewhere.
+  const first = lines.findIndex(Boolean);
+  if (first >= 0 && repeats.some((r) => r && lines[first].toLowerCase() === r.toLowerCase())) lines.splice(first, 1);
+
+  const out = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return out || null;
+}
+
+// Kept in capitals when an ALL-CAPS title is converted to normal case.
+const ACRONYMS = new Set(['DPW', 'DISC', 'DAC', 'HFCL', 'DDA', 'FOLD', 'MI', 'USA', 'US', 'II', 'III', 'IV', 'DJ', 'ID', 'PM', 'AM', 'ACCESS', 'AANM', 'UM', 'HFC', 'YMCA', '5K', '10K']);
+const SMALL = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+
+/**
+ * Event titles as people expect to read them: no "(copy)" left by whoever made the listing,
+ * single spaces, "ENDS-  TUESDAY" → "Ends - Tuesday", and ALL-CAPS titles in normal case (acronyms stay).
+ */
+export function tidyTitle(title: string): string {
+  let t = title.normalize('NFC').replace(/\u00A0/g, ' ').replace(/\s*\((copy|draft)\)\s*$/i, '');
+  t = t.replace(/(\S)-\s+/g, '$1 - ').replace(/\s+/g, ' ').trim();
+  if (t === t.toUpperCase() && /[A-Z]{3}/.test(t)) {
+    t = t
+      .split(' ')
+      .map((w, i) => {
+        if (ACRONYMS.has(w.replace(/[^A-Z0-9]/g, ''))) return w;
+        const lower = w.toLowerCase();
+        return i > 0 && SMALL.has(lower) ? lower : lower.replace(/^(\W*)(\w)/, (_, p, c) => p + c.toUpperCase());
+      })
+      .join(' ');
+  }
+  // Shouted status words in otherwise normal titles: "The DISC OPEN" → "The DISC Open".
+  return t.replace(/\b(OPEN|CLOSED|CANCELL?ED|POSTPONED)\b/g, (w) => w.charAt(0) + w.slice(1).toLowerCase());
+}
+
+const DICTIONARY = new Set(words);
+// Everyday abbreviations event listings use.
+const ABBREVIATIONS = new Set(['dept', 'info', 'approx', 'appt', 'govt', 'intl', 'mins', 'hrs', 'yrs', 'admin', 'tbd', 'tba', 'rsvp', 'diy']);
+const CONTRACTION = /^([a-z]+)[’'](s|re|ll|ve|d|t|m)$/;
+
+/** A word counts as real if it, or a simple base form of it, is in the dictionary. */
+function isWord(w: string): boolean {
+  if (DICTIONARY.has(w) || ABBREVIATIONS.has(w)) return true;
+  const c = w.match(CONTRACTION);
+  if (c) return DICTIONARY.has(c[1]) || ['can', 'won', 'don', 'isn', 'aren', 'didn', 'doesn', 'wasn', 'weren', 'couldn', 'shouldn', 'wouldn'].includes(c[1]);
+  const bases = [w.replace(/(’s|'s)$/, ''), w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ed$/, ''), w.replace(/d$/, ''), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/ly$/, '')];
+  return bases.some((b) => b.length > 2 && DICTIONARY.has(b));
+}
+
+/**
+ * Lowercase words that aren't English words, e.g. "rometheus" (a dropped capital P). Capitalized words are
+ * skipped since names and places aren't in a dictionary. `allowed` holds words a reviewer has OK'd.
+ */
+export function suspiciousWords(text: string | null, allowed: Set<string> = new Set()): string[] {
+  if (!text) return [];
+  const found = new Set<string>();
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}@#/.-])([a-z][a-z’']{3,})(?![\p{L}\p{N}@/-])/gu)) {
+    const w = m[1].replace(/[’']$/, '');
+    if (!isWord(w) && !allowed.has(w)) found.add(w);
+  }
+  return [...found];
+}

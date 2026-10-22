@@ -14,8 +14,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-import { ORGANIZERS, PLACES, SERIES, type Story } from './catalog.js';
-import { applyCorrections } from './lib/corrections.js';
+import { ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { suspiciousWords, tidyText, tidyTitle } from './lib/clean-text.js';
+import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleSimilarity } from './lib/match.js';
 import { localDate } from './lib/normalize.js';
 
@@ -26,6 +27,11 @@ const SAME_TIME_MS = 20 * 60_000;
 
 type Row = {
   id: string;
+  source_id: number;
+  external_uid: string;
+  url: string | null;
+  description: string | null;
+  text_flags: string[] | null;
   title: string;
   starts_at: string;
   all_day: boolean;
@@ -36,7 +42,7 @@ type Row = {
   organizer_id: number | null;
   duplicate_of: string | null;
   category: { slug: string } | null;
-  source: { slug: string };
+  source: { slug: string; name: string };
   venue: { name: string; address: string | null } | null;
 };
 
@@ -122,7 +128,7 @@ export async function enrich(db: SupabaseClient) {
 
   const { data, error } = await db
     .from('events')
-    .select('id, title, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug), venue:venues(name, address), category:categories(slug)')
+    .select('id, source_id, external_uid, url, description, text_flags, title, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
     .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
     .order('starts_at')
     .returns<Row[]>();
@@ -153,6 +159,16 @@ export async function enrich(db: SupabaseClient) {
     }
   }
 
+  // Words a reviewer OK'd per event (approved 'text' proposals).
+  const { data: okd, error: okErr } = await db.from('event_corrections').select('source_id, external_uid, proposed_value').eq('field', 'text').eq('status', 'approved');
+  if (okErr) throw okErr;
+  const allowedFor = new Map<string, Set<string>>();
+  for (const c of okd) {
+    const key = `${c.source_id}|${c.external_uid}`;
+    allowedFor.set(key, new Set([...(allowedFor.get(key) ?? []), ...((c.proposed_value as { words: string[] }).words ?? [])]));
+  }
+  const textProposals: Proposal[] = [];
+
   // 3 + 4. Organizer, story, image
   const images = new Map<string, string | null>();
   let withStory = 0;
@@ -176,6 +192,25 @@ export async function enrich(db: SupabaseClient) {
     };
     if (organizer) patch.organizer_name = organizer.name;
 
+    // Titles: "(copy)", spacing, ALL CAPS, then verified fixes.
+    let title = tidyTitle(e.title);
+    for (const f of TEXT_FIXES) title = title.replace(f.match, f.replace);
+    if (title !== e.title) patch.title = title;
+
+    // Text: strip leftovers, apply verified fixes, and hold back anything with words that aren't words.
+    let description = tidyText(e.description, [e.venue?.name, organizer?.name, e.source.name]);
+    for (const f of TEXT_FIXES) if (description) description = description.replace(f.match, f.replace);
+    const flags = suspiciousWords(description, allowedFor.get(`${e.source_id}|${e.external_uid}`));
+    if (description !== e.description) patch.description = description;
+    patch.text_flags = flags.length ? flags : null;
+    if (flags.length) {
+      textProposals.push({
+        source_id: e.source_id, external_uid: e.external_uid, event_id: e.id, field: 'text',
+        current_value: description, proposed_value: { words: [...flags].sort() },
+        evidence_url: e.url, note: `Possible typos: ${flags.join(', ')}. The description stays hidden until these are fixed (TEXT_FIXES in catalog.ts) or approved as correct.`,
+      });
+    }
+
     // Instagram flyers and city banners are already ours; otherwise use the feed's image, then the catalog's.
     const origin = e.image_source === 'instagram' || e.image_source === 'city' ? null : (e.image_origin_url ?? image);
     if (origin && (e.image_source !== 'organizer' || !e.image_url || e.image_origin_url !== origin || !e.image_url.includes(BUCKET))) {
@@ -189,7 +224,8 @@ export async function enrich(db: SupabaseClient) {
     if (upErr) throw upErr;
   }
 
-  console.log(`  ${corrected} reviewed corrections applied`);
+  const held = await propose(db, textProposals);
+  console.log(`  ${corrected} reviewed corrections applied; ${textProposals.length} descriptions held for possible typos (${held} new for review)`);
   console.log(`  ${data.length} upcoming, ${dupOf.size} merged into a venue's listing (${hidden} new), ${withStory} with a story, ${withImage} with an image`);
 }
 

@@ -29,6 +29,8 @@ export type EventItem = {
   going: number;
   likes: number;
   created_at: string;
+  /** Possible typos found by the import's text check; the description stays hidden until reviewed. */
+  text_flags: string[] | null;
   category: Category | null;
   venue: { name: string; address: string | null; lat: number | null; lng: number | null } | null;
   source: { slug: string; name: string } | null;
@@ -67,7 +69,7 @@ export type Featured = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, ' +
+  'organizer_name, price_text, is_free, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
