@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvatarStack } from '@/components/avatar-stack';
 import { priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
+import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
 import { WholeWordLines } from '@/components/whole-word-lines';
@@ -218,6 +219,9 @@ export default function EventDetailScreen() {
       <View style={[styles.topBar, { top: insets.top + 6 }]}>
         <FloatingButton icon="chevron.backward" onPress={() => router.back()} />
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+          <View style={styles.likePill}>
+            <LikeButton eventId={event.id} count={event.likes} size={19} />
+          </View>
           <FloatingButton icon="square.and.arrow.up" onPress={() => shareEvent(event)} />
         </View>
       </View>
@@ -407,6 +411,7 @@ const styles = StyleSheet.create({
   linkText: { flex: 1, fontSize: 15, fontWeight: 600 },
   source: { fontSize: 12, lineHeight: 17 },
   topBar: { position: 'absolute', start: Spacing.three, end: Spacing.three, flexDirection: 'row', justifyContent: 'space-between' },
+  likePill: { height: 40, minWidth: 40, borderRadius: 20, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   floating: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   bottomBar: {
     position: 'absolute',

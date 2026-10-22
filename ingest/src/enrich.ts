@@ -122,6 +122,14 @@ export async function enrich(db: SupabaseClient) {
     .returns<Row[]>();
   if (error) throw error;
 
+  // City-calendar venues are often just a street address ("15801 Michigan Avenue"); name the ones we know.
+  const { data: venues, error: venueErr } = await db.from('venues').select('id, name, address');
+  if (venueErr) throw venueErr;
+  for (const v of venues) {
+    const place = PLACES.find((p) => p.match.test(`${v.name} ${v.address ?? ''}`));
+    if (place && /^\d/.test(v.name) && v.name !== place.name) await db.from('venues').update({ name: place.name }).eq('id', v.id);
+  }
+
   // 2. Duplicates (and moving anyone's saves over to the listing we keep)
   const dupOf = findDuplicates(data);
   let hidden = 0;

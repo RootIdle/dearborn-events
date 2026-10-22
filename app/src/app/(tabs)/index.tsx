@@ -1,28 +1,32 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/alert-banner';
-import { CategoryTiles } from '@/components/category-tiles';
-import { EventCardCompact } from '@/components/event-card';
 import { EventRail, SectionHeader } from '@/components/event-rail';
+import { FactOfDay, FeedCard, NextPlan, PickOfDay, StoriesRow, dayNumber, isNewEvent } from '@/components/feed';
 import { FeaturedCard } from '@/components/featured-card';
 import { TrendingChart } from '@/components/trending-chart';
 import { ThemedText } from '@/components/themed-text';
+import { WeatherChip } from '@/components/weather-chip';
 import { App } from '@/constants/app';
 import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { getActiveAlerts, getCategories, getEvents, getFeatured, getForYou, type EventItem } from '@/lib/api';
+import { getActiveAlerts, getEvents, getFeatured, getForYou, getSavedEvents, getTrending, type EventItem } from '@/lib/api';
 import { categoryName, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { greeting, startOfDay, weekendRange } from '@/lib/dates';
+import { greeting, startOfDay } from '@/lib/dates';
+import { useSaved } from '@/lib/saved';
 
-// Routine meetings and service notices would bury everything else; they stay in Explore and category pages.
-const HIDDEN_ON_DISCOVER = ['government', 'city-services'];
+// Routine meetings and notices would bury everything else; they stay in Explore and category pages.
+const NOT_FOR_FUN = ['government', 'city-services', 'elections', 'food-help'];
+
+/** "Festival of Trees", "Festival of Trees Opens" and "Festival of Trees Preview Party" are one series in the feed. */
+const seriesKey = (e: EventItem) => e.title.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
 
 /** "Because you love Festivals & Markets." when one category dominates, otherwise a general line. */
 function forYouSubtitle(events: EventItem[] | undefined): string {
@@ -41,25 +45,49 @@ function forYouSubtitle(events: EventItem[] | undefined): string {
 export default function DiscoverScreen() {
   const theme = useTheme();
   const { firstName, user } = useAuth();
+  const { version } = useSaved();
   // Bumped on pull-to-refresh so sections with their own data reload too.
   const [tick, setTick] = useState(0);
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
-    const categories = await getCategories();
-    const hidden = categories.filter((c) => HIDDEN_ON_DISCOVER.includes(c.slug)).map((c) => c.id);
-    const base = { excludeCategoryIds: hidden };
-    const [today, weekend, forYou, local, upcoming, featured, alerts] = await Promise.all([
-      getEvents({ ...base, from: now, to: startOfDay(now, 1), limit: 12 }),
-      getEvents({ ...base, ...weekendRange(now), limit: 12 }),
+    const [soon, feed, forYou, saved, featured, alerts] = await Promise.all([
+      getEvents({ from: now, to: startOfDay(now, 2), limit: 30 }),
+      getTrending({ from: now, to: startOfDay(now, 45) }, 40),
       user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
-      getEvents({ from: now, to: startOfDay(now, 60), sourceSlug: 'instagram', limit: 12 }),
-      getEvents({ ...base, from: startOfDay(now, 1), to: startOfDay(now, 21), limit: 8 }),
+      user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
       getFeatured().catch(() => null),
       getActiveAlerts().catch(() => []),
     ]);
-    return { categories, today, weekend, forYou, local, upcoming, featured, alerts };
-  }, [user?.id ?? null]);
+    const day = dayNumber(now);
+    // A new Pick of the day every day, from the top of the feed.
+    const pick = feed.length ? feed[day % Math.min(5, feed.length)] : undefined;
+    const withFacts = feed.filter((e) => e.fun_fact);
+    return {
+      stories: soon.filter((e) => !NOT_FOR_FUN.includes(e.category?.slug ?? '')).slice(0, 12),
+      pick,
+      // One card per series, so the feed doesn't repeat itself.
+      feed: feed.filter((e, i) => (!pick || seriesKey(e) !== seriesKey(pick)) && feed.findIndex((x) => seriesKey(x) === seriesKey(e)) === i),
+      fresh: new Set(feed.filter((e) => isNewEvent(e, now.getTime())).map((e) => e.id)),
+      fact: withFacts.length ? withFacts[(day * 7) % withFacts.length] : undefined,
+      nextPlan: saved.find((e) => new Date(e.ends_at ?? e.starts_at).getTime() > now.getTime()),
+      forYou,
+      featured,
+      alerts,
+    };
+  }, [user?.id ?? null, version]);
+
+  // Extras woven into the feed after the Nth card, so it reads like a feed instead of a directory.
+  const inserts: Record<number, ReactNode> = {
+    1: data?.featured ? (
+      <View style={styles.pad}>
+        <FeaturedCard featured={data.featured} />
+      </View>
+    ) : null,
+    2: <TrendingChart refreshKey={tick} />,
+    4: <FactOfDay event={data?.fact} />,
+    6: data?.forYou.length ? <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data.forYou)} events={data.forYou} /> : null,
+  };
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -75,12 +103,15 @@ export default function DiscoverScreen() {
             }}
           />
         }>
-        {/* Header */}
+        {/* Header: logo · title · live weather */}
         <View style={styles.header}>
+          <Image source={require('@/assets/images/logo-stacked.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
           <ThemedText style={styles.greeting}>
             {firstName ? t('discover.greeting', { greeting: greeting(), name: firstName }) : t('discover.title')}
           </ThemedText>
-          <Image source={require('@/assets/images/logo-stacked.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
+          <View style={styles.side}>
+            <WeatherChip refreshKey={tick} />
+          </View>
         </View>
 
         {/* Search pill + alerts */}
@@ -99,7 +130,7 @@ export default function DiscoverScreen() {
           </Pressable>
         </View>
 
-        {data ? <CategoryTiles categories={data.categories} /> : null}
+        <StoriesRow events={data?.stories} />
 
         {data?.alerts[0] ? (
           <View style={styles.pad}>
@@ -114,47 +145,30 @@ export default function DiscoverScreen() {
           </ThemedText>
         ) : null}
 
-        <EventRail title={t('discover.today')} events={data?.today} href={{ pathname: '/explore', params: { range: 'today' } }} />
+        <NextPlan event={data?.nextPlan} />
 
-        {data?.featured ? (
+        <PickOfDay event={data?.pick} />
+
+        {data?.feed.length ? (
           <View style={styles.pad}>
-            <FeaturedCard featured={data.featured} />
+            <SectionHeader title={t('discover.feed')} subtitle={t('discover.feedSub')} href={{ pathname: '/explore', params: { range: 'month' } }} />
           </View>
         ) : null}
 
-        <TrendingChart refreshKey={tick} />
-
-        <EventRail title={t('discover.weekend')} subtitle={t('discover.weekendSub')} events={data?.weekend} href={{ pathname: '/explore', params: { range: 'weekend' } }} />
-
-        <EventRail
-          title={t('discover.local')}
-          subtitle={t('discover.localSub')}
-          events={data?.local}
-        />
-
-        <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data?.forYou)} events={data?.forYou} />
-
-        {data?.upcoming.length ? (
-          <View style={[styles.pad, { gap: Spacing.three }]}>
-            <SectionHeader title={t('discover.comingUp')} subtitle={t('discover.comingUpSub')} href={{ pathname: '/explore', params: { range: 'month' } }} />
-            <View style={[styles.listCard, CardShadow, { backgroundColor: theme.surface }]}>
-              {data.upcoming.map((e, i) => (
-                <View key={e.id}>
-                  {i > 0 ? <View style={[styles.divider, { backgroundColor: theme.border }]} /> : null}
-                  <EventCardCompact event={e} />
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
+        {data?.feed.map((e, i) => (
+          <Fragment key={e.id}>
+            <FeedCard event={e} fresh={data.fresh.has(e.id)} />
+            {inserts[i + 1] ?? null}
+          </Fragment>
+        ))}
 
         <Pressable onPress={() => Linking.openURL(App.sponsorUrl)} style={[styles.advertise, { borderColor: theme.border }]}>
-            <SymbolView name="storefront" tintColor={theme.textSecondary} size={18} />
-            <ThemedText style={styles.advertiseText} themeColor="textSecondary">
-              {t('discover.advertise')}
-            </ThemedText>
-            <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
-          </Pressable>
+          <SymbolView name="storefront" tintColor={theme.textSecondary} size={18} />
+          <ThemedText style={styles.advertiseText} themeColor="textSecondary">
+            {t('discover.advertise')}
+          </ThemedText>
+          <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -162,12 +176,13 @@ export default function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { gap: Spacing.four + 4, paddingBottom: Spacing.six },
+  content: { gap: Spacing.four, paddingBottom: Spacing.six },
   pad: { paddingHorizontal: Spacing.three + 4 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
-  greeting: { flex: 1, fontSize: 32, lineHeight: 37, fontWeight: 800, letterSpacing: -0.8 },
-  // Stacked lockup (800×899), sized to match the two-line title.
-  logo: { width: 80, height: 90 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
+  // Logo and weather sit in equal side columns so the title stays truly centered.
+  logo: { width: 64, height: 72 },
+  side: { width: 64, alignItems: 'flex-end' },
+  greeting: { flex: 1, fontSize: 28, lineHeight: 33, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginHorizontal: Spacing.three + 4, marginTop: -Spacing.two },
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, end: 13, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
@@ -183,8 +198,6 @@ const styles = StyleSheet.create({
   },
   searchText: { fontSize: 16, fontWeight: 500 },
   error: { textAlign: 'center', paddingHorizontal: Spacing.four },
-  listCard: { borderRadius: Radius.xl, padding: Spacing.one },
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.three },
   advertise: {
     marginHorizontal: Spacing.three + 4,
     flexDirection: 'row',

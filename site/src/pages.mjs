@@ -194,12 +194,13 @@ export function privacyPage(cfg) {
 <tr><th>What</th><th>When</th><th>Why</th></tr>
 <tr><td><strong>Email address</strong></td><td>If you sign in with email, or with Apple or Google (Apple may give us a private relay address)</td><td>To sign you in and contact you about your account</td></tr>
 <tr><td><strong>Name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account</td><td>To show you as “First L.” on events you mark as Going, only if you leave “Show me on events I’m going to” on</td></tr>
-<tr><td><strong>Saved events and RSVPs</strong> (Interested / Going)</td><td>When you tap the heart or “I’m going”</td><td>To keep your list in sync across devices and to show event counts (counts never identify you)</td></tr>
-<tr><td><strong>Anonymous device ID</strong></td><td>When a featured-business card is shown or tapped</td><td>To count views and taps for that business’s report. It is a random ID created by the app, not linked to your account, name or email</td></tr>
+<tr><td><strong>Saved events and RSVPs</strong> (Interested / Going)</td><td>When you tap Save or “I’m going”</td><td>To keep your list in sync across devices and to show event counts (counts never identify you)</td></tr>
+<tr><td><strong>Likes</strong></td><td>When you tap the heart on an event</td><td>To show how many people like an event (counts never identify you) and to help rank what’s trending</td></tr>
+<tr><td><strong>Anonymous device ID</strong></td><td>When you like an event without an account, or when a featured-business card is shown or tapped</td><td>To remember your likes without an account, and to count views and taps for that business’s report. It is a random ID created by the app, not linked to your name or email</td></tr>
 <tr><td><strong>Push notification token</strong></td><td>Only if you allow notifications</td><td>To send city alerts and reminders you asked for</td></tr>
 <tr><td><strong>Waitlist email</strong></td><td>If you join the waitlist on our website</td><td>To email you once when the app launches</td></tr>
 </table>
-<p>Your <strong>language preference</strong> is stored only on your device. If you use “Add to calendar”, the app asks for permission to <strong>add</strong> that event to your calendar; we cannot read your calendar.</p>
+<p>Your <strong>language preference</strong> is stored only on your device. If you use “Add to calendar”, the app asks for permission to <strong>add</strong> that event to your calendar; we cannot read your calendar. The weather shown in the app comes from the U.S. National Weather Service; the app asks it for Dearborn’s forecast and sends nothing about you.</p>
 
 <h2>What we don’t collect</h2>
 <ul>

@@ -12,8 +12,8 @@ export function wordLines(text: string, maxLines = 2, lineChars = 12): string[] 
     .trim()
     .split(/\s+/)
     .reduce<string[]>((acc, w) => {
-      // "&" (or Arabic "و" written apart) never ends a line on its own.
-      if (acc.length && /^(&|و)$/.test(acc[acc.length - 1])) acc[acc.length - 1] += ` ${w}`;
+      // "&" (or Arabic "و" written apart) never ends a line on its own, and "7:00 PM" stays together.
+      if (acc.length && (/^(&|و)$/.test(acc[acc.length - 1]) || /^(AM|PM|ص|م)$/i.test(w))) acc[acc.length - 1] += ` ${w}`;
       else acc.push(w);
       return acc;
     }, []);

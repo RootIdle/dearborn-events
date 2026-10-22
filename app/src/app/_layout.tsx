@@ -11,6 +11,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { getLang, I18nProvider, t } from '@/i18n';
 import { AuthProvider } from '@/lib/auth';
+import { LikesProvider } from '@/lib/likes';
 import { SavedProvider } from '@/lib/saved';
 
 // Light theme only: also tell iOS/Android to draw system UI (tab bar, alerts, keyboard) in light style.
@@ -43,6 +44,7 @@ function AppNavigator() {
   return (
     <AuthProvider>
       <SavedProvider>
+        <LikesProvider>
         <ThemeProvider value={navTheme}>
           <View style={{ flex: 1 }}>
           <StatusBar style="dark" />
@@ -65,6 +67,7 @@ function AppNavigator() {
           <LaunchExperience />
           </View>
         </ThemeProvider>
+        </LikesProvider>
       </SavedProvider>
     </AuthProvider>
   );

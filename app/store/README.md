@@ -42,13 +42,14 @@ and clear anything the reviewer saved. If a reviewer deletes the account, just c
 |---|---|---|---|
 | Contact Info → **Email Address** | Yes | No | App Functionality |
 | Contact Info → **Name** | Yes | No | App Functionality |
-| User Content → **Other User Content** (saved events, Interested / Going) | Yes | No | App Functionality |
-| Identifiers → **Device ID** (random per-install ID for sponsor counts) | **No** | No | Analytics, Third-Party Advertising |
+| User Content → **Other User Content** (saved events, Interested / Going, likes) | Yes | No | App Functionality |
+| Identifiers → **Device ID** (random per-install ID: guest likes + sponsor counts) | **No** | No | App Functionality, Analytics, Third-Party Advertising |
 | Usage Data → **Advertising Data** (views/taps on featured business cards) | **No** | No | Analytics, Third-Party Advertising |
 
 Not collected: location, contacts, photos, browsing history, purchases, diagnostics/crash data,
 financial info, health. Calendar access is write-only (we never read it), so it isn't "collected".
-Language preference stays on the device.
+Language preference stays on the device. Weather comes from the National Weather Service for a fixed
+Dearborn location; nothing about the user is sent, so it isn't "collected".
 
 When we turn on **Google sign-in** (profile photo) add User Content → Photos, linked, App Functionality.
 When we add **push notifications**, nothing new to declare (a push token is not a listed data type).

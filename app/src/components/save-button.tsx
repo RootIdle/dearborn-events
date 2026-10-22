@@ -7,7 +7,7 @@ import { t } from '@/i18n';
 import { useSaved } from '@/lib/saved';
 
 /**
- * Heart toggle (Interested). Shows a check when the user is Going.
+ * Bookmark toggle (Interested). Shows a check when the user is Going. (The heart is for likes.)
  * `overlay` sits on top of artwork; `plain` sits on a regular surface.
  */
 export function SaveButton({
@@ -39,7 +39,7 @@ export function SaveButton({
             : { backgroundColor: theme.backgroundElement },
       ]}>
       <SymbolView
-        name={status === 'going' ? 'checkmark' : status ? 'heart.fill' : 'heart'}
+        name={status === 'going' ? 'checkmark' : status ? 'bookmark.fill' : 'bookmark'}
         tintColor={status === 'going' ? theme.onTint : status ? theme.tint : variant === 'overlay' ? Brand.ink : theme.text}
         size={size * 0.5}
         weight={status === 'going' ? 'bold' : undefined}
