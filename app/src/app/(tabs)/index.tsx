@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,48 +10,71 @@ import { CategoryTiles } from '@/components/category-tiles';
 import { EventCardCompact } from '@/components/event-card';
 import { EventRail, SectionHeader } from '@/components/event-rail';
 import { FeaturedCard } from '@/components/featured-card';
+import { TrendingChart } from '@/components/trending-chart';
 import { ThemedText } from '@/components/themed-text';
 import { App } from '@/constants/app';
 import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { getActiveAlerts, getCategories, getEvents, getFeatured } from '@/lib/api';
-import { t } from '@/i18n';
+import { getActiveAlerts, getCategories, getEvents, getFeatured, getForYou, type EventItem } from '@/lib/api';
+import { categoryName, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { greeting, startOfDay, weekendRange } from '@/lib/dates';
 
 // Routine meetings and service notices would bury everything else; they stay in Explore and category pages.
 const HIDDEN_ON_DISCOVER = ['government', 'city-services'];
 
+/** "Because you love Festivals & Markets." when one category dominates, otherwise a general line. */
+function forYouSubtitle(events: EventItem[] | undefined): string {
+  const counts = new Map<string, { n: number; category: EventItem['category'] }>();
+  for (const e of events ?? []) {
+    if (!e.category) continue;
+    const c = counts.get(e.category.slug) ?? { n: 0, category: e.category };
+    counts.set(e.category.slug, { ...c, n: c.n + 1 });
+  }
+  const top = [...counts.values()].sort((a, b) => b.n - a.n)[0];
+  return top && top.n * 2 >= (events?.length ?? 0)
+    ? t('discover.forYouSub', { category: categoryName(top.category) })
+    : t('discover.forYouSubMixed');
+}
+
 export default function DiscoverScreen() {
   const theme = useTheme();
-  const { firstName } = useAuth();
+  const { firstName, user } = useAuth();
+  // Bumped on pull-to-refresh so sections with their own data reload too.
+  const [tick, setTick] = useState(0);
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
     const categories = await getCategories();
     const hidden = categories.filter((c) => HIDDEN_ON_DISCOVER.includes(c.slug)).map((c) => c.id);
     const base = { excludeCategoryIds: hidden };
-    const [today, weekend, popular, local, upcoming, featured, alerts] = await Promise.all([
+    const [today, weekend, forYou, local, upcoming, featured, alerts] = await Promise.all([
       getEvents({ ...base, from: now, to: startOfDay(now, 1), limit: 12 }),
       getEvents({ ...base, ...weekendRange(now), limit: 12 }),
-      getEvents({ ...base, from: now, to: startOfDay(now, 30), orderBy: 'popular', limit: 10 }),
+      user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
       getEvents({ from: now, to: startOfDay(now, 60), sourceSlug: 'instagram', limit: 12 }),
       getEvents({ ...base, from: startOfDay(now, 1), to: startOfDay(now, 21), limit: 8 }),
       getFeatured().catch(() => null),
       getActiveAlerts().catch(() => []),
     ]);
-    return { categories, today, weekend, popular, local, upcoming, featured, alerts };
-  }, []);
-
-  const anyInterest = data?.popular.some((e) => e.interested + e.going > 0);
+    return { categories, today, weekend, forYou, local, upcoming, featured, alerts };
+  }, [user?.id ?? null]);
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setTick((n) => n + 1);
+              refresh();
+            }}
+          />
+        }>
         {/* Header */}
         <View style={styles.header}>
           <ThemedText style={styles.greeting}>
@@ -98,6 +122,8 @@ export default function DiscoverScreen() {
           </View>
         ) : null}
 
+        <TrendingChart refreshKey={tick} />
+
         <EventRail title={t('discover.weekend')} subtitle={t('discover.weekendSub')} events={data?.weekend} href={{ pathname: '/explore', params: { range: 'weekend' } }} />
 
         <EventRail
@@ -106,11 +132,7 @@ export default function DiscoverScreen() {
           events={data?.local}
         />
 
-        <EventRail
-          title={anyInterest ? t('discover.popular') : t('discover.dontMiss')}
-          subtitle={anyInterest ? t('discover.popularSub') : t('discover.dontMissSub')}
-          events={data?.popular}
-        />
+        <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data?.forYou)} events={data?.forYou} />
 
         {data?.upcoming.length ? (
           <View style={[styles.pad, { gap: Spacing.three }]}>

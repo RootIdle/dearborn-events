@@ -1,0 +1,184 @@
+/**
+ * Makes upcoming events richer, using catalog.ts:
+ *   1. Syncs organizers (name, website, Instagram) into the database.
+ *   2. Hides city-calendar copies of events a venue lists itself (same day, same place, same start time,
+ *      or the same title), so the venue's version with its real title, image and tickets wins.
+ *   3. Links events to their organizer, adds the "why go" line and fun fact.
+ *   4. Copies images from the organizer's own website into our storage (feed images first,
+ *      then the catalog's image for the organizer, series or place).
+ *
+ * Runs at the end of `npm run ingest`; `npm run enrich` runs it alone.
+ */
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+
+import { ORGANIZERS, PLACES, SERIES, type Story } from './catalog.js';
+import { titleSimilarity } from './lib/match.js';
+import { localDate } from './lib/normalize.js';
+
+const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
+const BUCKET = 'event-images';
+const CITY = 'dearborn-city-calendar';
+const SAME_TIME_MS = 20 * 60_000;
+
+type Row = {
+  id: string;
+  title: string;
+  starts_at: string;
+  all_day: boolean;
+  location_text: string | null;
+  image_url: string | null;
+  image_source: string | null;
+  image_origin_url: string | null;
+  organizer_id: number | null;
+  duplicate_of: string | null;
+  source: { slug: string };
+  venue: { name: string; address: string | null } | null;
+};
+
+const where = (e: Row) => [e.venue?.name, e.venue?.address, e.location_text].filter(Boolean).join(' ');
+const placeOf = (e: Row) => PLACES.findIndex((p) => p.match.test(where(e)));
+
+/** Copies a remote image into our bucket once (path derives from its URL) and returns the public URL. */
+async function storeImage(db: SupabaseClient, url: string, cache: Map<string, string | null>): Promise<string | null> {
+  if (cache.has(url)) return cache.get(url)!;
+  let stored: string | null = null;
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': UA } });
+    const type = res.headers.get('content-type') ?? '';
+    if (res.ok && type.startsWith('image/')) {
+      const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
+      const path = `organizer/${createHash('md5').update(url).digest('hex')}.${ext}`;
+      const { error } = await db.storage.from(BUCKET).upload(path, Buffer.from(await res.arrayBuffer()), { contentType: type, upsert: true });
+      if (!error) stored = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      else console.warn(`  image upload failed (${url}): ${error.message}`);
+    } else {
+      console.warn(`  image fetch failed (${url}): ${res.status} ${type}`);
+    }
+  } catch (err) {
+    console.warn(`  image fetch failed (${url}): ${String(err)}`);
+  }
+  cache.set(url, stored);
+  return stored;
+}
+
+/** Which listing to keep when two sources list the same event: anything beats the city calendar. */
+function findDuplicates(events: Row[]): Map<string, string> {
+  const dupOf = new Map<string, string>();
+  const byDay = new Map<string, Row[]>();
+  for (const e of events) byDay.set(localDate(new Date(e.starts_at)), [...(byDay.get(localDate(new Date(e.starts_at))) ?? []), e]);
+
+  for (const day of byDay.values()) {
+    const venueListed = day.filter((e) => e.source.slug !== CITY);
+    for (const city of day.filter((e) => e.source.slug === CITY)) {
+      const match = venueListed.find((v) => {
+        const samePlace = placeOf(v) >= 0 && placeOf(v) === placeOf(city);
+        const sameTime = !city.all_day && Math.abs(new Date(v.starts_at).getTime() - new Date(city.starts_at).getTime()) <= SAME_TIME_MS;
+        return (samePlace && sameTime) || titleSimilarity(v.title, city.title) >= 0.75;
+      });
+      if (match) dupOf.set(city.id, match.id);
+    }
+  }
+  return dupOf;
+}
+
+function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: string | null } {
+  const series = SERIES.find((s) => s.match.test(e.title));
+  const org = ORGANIZERS.find((o) => o.slug === organizerSlug);
+  const place = PLACES[placeOf(e)];
+  // Most specific first. Each line travels with its translation, so take the pair from one layer.
+  const layers = [series?.story, org?.story, place?.story];
+  const why = layers.find((l) => l?.why);
+  const fact = layers.find((l) => l?.fact);
+  return {
+    story: { why: why?.why, why_ar: why?.why_ar, fact: fact?.fact, fact_ar: fact?.fact_ar },
+    image: series?.image ?? org?.image ?? place?.image ?? null,
+  };
+}
+
+export async function enrich(db: SupabaseClient) {
+  console.log('[enrich]');
+
+  // 1. Organizers
+  const { data: orgRows, error: orgErr } = await db
+    .from('organizers')
+    .upsert(
+      ORGANIZERS.map((o) => ({
+        slug: o.slug, name: o.name, website: o.website ?? null, instagram: o.instagram ?? null,
+        facebook: o.facebook ?? null, events_url: o.events_url ?? null, updated_at: new Date().toISOString(),
+      })),
+      { onConflict: 'slug' },
+    )
+    .select('id, slug');
+  if (orgErr) throw orgErr;
+  const orgId = new Map(orgRows.map((o) => [o.slug, o.id as number]));
+
+  const { data, error } = await db
+    .from('events')
+    .select('id, title, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug), venue:venues(name, address)')
+    .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
+    .order('starts_at')
+    .returns<Row[]>();
+  if (error) throw error;
+
+  // 2. Duplicates (and moving anyone's saves over to the listing we keep)
+  const dupOf = findDuplicates(data);
+  let hidden = 0;
+  for (const e of data) {
+    const target = dupOf.get(e.id) ?? null;
+    if (target === e.duplicate_of) continue;
+    await db.from('events').update({ duplicate_of: target }).eq('id', e.id);
+    if (target) {
+      hidden++;
+      const { data: saves } = await db.from('saved_events').select('user_id, status').eq('event_id', e.id);
+      if (saves?.length) {
+        await db.from('saved_events').upsert(saves.map((s) => ({ ...s, event_id: target })), { onConflict: 'user_id,event_id', ignoreDuplicates: true });
+        await db.from('saved_events').delete().eq('event_id', e.id);
+      }
+    }
+  }
+
+  // 3 + 4. Organizer, story, image
+  const images = new Map<string, string | null>();
+  let withStory = 0;
+  let withImage = 0;
+  for (const e of data) {
+    if (dupOf.has(e.id)) continue;
+    // A series organizer (e.g. the Symphony) beats the venue whose feed listed it.
+    const organizer = ORGANIZERS.find((o) => o.match?.test(e.title)) ?? ORGANIZERS.find((o) => o.sources?.includes(e.source.slug)) ?? null;
+    const { story, image } = storyFor(e, organizer?.slug ?? null);
+
+    const patch: Record<string, unknown> = {
+      organizer_id: organizer ? orgId.get(organizer.slug) ?? null : null,
+      why: story.why ?? null,
+      why_ar: story.why_ar ?? null,
+      fun_fact: story.fact ?? null,
+      fun_fact_ar: story.fact_ar ?? null,
+    };
+    if (organizer) patch.organizer_name = organizer.name;
+
+    // Instagram flyers and city banners are already ours; otherwise use the feed's image, then the catalog's.
+    const origin = e.image_source === 'instagram' || e.image_source === 'city' ? null : (e.image_origin_url ?? image);
+    if (origin && (e.image_source !== 'organizer' || !e.image_url || e.image_origin_url !== origin || !e.image_url.includes(BUCKET))) {
+      const stored = await storeImage(db, origin, images);
+      if (stored) Object.assign(patch, { image_url: stored, image_source: 'organizer', image_origin_url: origin });
+    }
+    if (patch.why || patch.fun_fact) withStory++;
+    if (patch.image_url || (e.image_url && !dupOf.has(e.id))) withImage++;
+
+    const { error: upErr } = await db.from('events').update(patch).eq('id', e.id);
+    if (upErr) throw upErr;
+  }
+
+  console.log(`  ${data.length} upcoming, ${dupOf.size} merged into a venue's listing (${hidden} new), ${withStory} with a story, ${withImage} with an image`);
+}
+
+// `npm run enrich`
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  enrich(db).catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

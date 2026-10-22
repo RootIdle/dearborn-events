@@ -1,5 +1,6 @@
 /**
- * Pulls every active iCal source into Supabase.
+ * Pulls every active source (iCal feeds and venue websites' event calendars) into Supabase,
+ * then runs enrich.ts (organizers, images, stories, duplicate merging).
  *
  *   npm run ingest            # write to the database in .env
  *   npm run ingest -- --dry   # parse and print a summary only
@@ -7,16 +8,29 @@
 import { createClient } from '@supabase/supabase-js';
 
 import { alertRuleFor, normalizeText } from './lib/normalize.js';
+import { enrich } from './enrich.js';
 import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
+import { fetchTribeEvents, type TribeEvent } from './sources/tribe.js';
+
+type Source = { id: number; slug: string; kind: string; url: string; default_location: string | null };
 
 const DRY = process.argv.includes('--dry');
 const DAY = 86_400_000;
 const LOOKBACK_DAYS = 1;
 const HORIZON_DAYS = 180;
-const DEFAULT_SOURCES = [{
-  id: 0, slug: 'dearborn-city-calendar', kind: 'ical',
-  url: 'https://calendar.google.com/calendar/ical/websitecalendar%40dearborn.gov/public/basic.ics',
-}];
+const DEFAULT_SOURCES: Source[] = [
+  { id: 0, slug: 'dearborn-city-calendar', kind: 'ical', default_location: null,
+    url: 'https://calendar.google.com/calendar/ical/websitecalendar%40dearborn.gov/public/basic.ics' },
+  { id: 0, slug: 'ford-center-theater', kind: 'tribe', url: 'https://www.dearborntheater.com/wp-json/tribe/events/v1/events',
+    default_location: 'Ford Community & Performing Arts Center, 15801 Michigan Ave, Dearborn, MI 48126' },
+  { id: 0, slug: 'dearborn-chamber', kind: 'tribe', url: 'https://www.dearbornareachamber.org/wp-json/tribe/events/v1/events', default_location: null },
+];
+
+function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent)[]> {
+  return src.kind === 'tribe' ? fetchTribeEvents(src.url, window, src.default_location) : fetchIcalEvents(src.url, window);
+}
+
+const isTribe = (e: NormalizedEvent | TribeEvent): e is TribeEvent => 'organizer_name' in e;
 
 function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -49,7 +63,7 @@ async function main() {
   if (DRY) {
     for (const src of DEFAULT_SOURCES) {
       console.log(`[${src.slug}]`);
-      const events = dedupeWithinFeed(await fetchIcalEvents(src.url, window));
+      const events = dedupeWithinFeed(await fetchSource(src, window));
       summarize(events);
       for (const e of events.slice(0, 15)) {
         console.log(`    ${e.starts_at.toISOString()} ${e.all_day ? '(all day) ' : ''}[${e.category_slug}] ${e.status === 'cancelled' ? 'CANCELLED ' : ''}${e.title}`);
@@ -67,14 +81,15 @@ async function main() {
   if (catErr) throw catErr;
   const categoryId = new Map(categories.map((c) => [c.slug, c.id]));
 
-  const { data: sources, error: srcErr } = await db.from('sources').select('id, slug, kind, url').eq('active', true).eq('kind', 'ical');
+  const { data: sources, error: srcErr } = await db.from('sources')
+    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe']).returns<Source[]>();
   if (srcErr) throw srcErr;
 
   for (const src of sources) {
     console.log(`[${src.slug}]`);
     const runStartedAt = new Date().toISOString();
     try {
-      const events = dedupeWithinFeed(await fetchIcalEvents(src.url, window));
+      const events = dedupeWithinFeed(await fetchSource(src, window));
       summarize(events);
 
       // Venues: one per distinct location string (geocoding comes later).
@@ -111,7 +126,22 @@ async function main() {
         dedupe_hash: e.dedupe_hash,
         seen_at: runStartedAt,
         updated_at: runStartedAt,
+        // Feed images are copied into our storage by enrich.ts; only the origin is recorded here.
+        ...(isTribe(e)
+          ? { price_text: e.price_text, is_free: e.is_free, organizer_name: e.organizer_name, image_origin_url: e.image_url }
+          : {}),
       }));
+
+      // The feed re-issued an event under a new id: drop our stale copy so its dedupe hash is free again.
+      const { data: ours, error: oursErr } = await db.from('events').select('id, external_uid, dedupe_hash')
+        .eq('source_id', src.id).gte('starts_at', window.from.toISOString());
+      if (oursErr) throw oursErr;
+      const uidByHash = new Map(rows.map((r) => [r.dedupe_hash, r.external_uid]));
+      const stale = ours.filter((o) => uidByHash.has(o.dedupe_hash) && uidByHash.get(o.dedupe_hash) !== o.external_uid).map((o) => o.id);
+      for (const batch of chunk(stale, 200)) {
+        const { error } = await db.from('events').delete().in('id', batch);
+        if (error) throw error;
+      }
 
       const saved: { id: string; external_uid: string }[] = [];
       for (const batch of chunk(rows, 500)) {
@@ -154,6 +184,8 @@ async function main() {
       process.exitCode = 1;
     }
   }
+
+  await enrich(db);
 }
 
 main().catch((err) => {

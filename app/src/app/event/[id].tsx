@@ -10,12 +10,12 @@ import { priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { categoryName, t } from '@/i18n';
+import { categoryName, t, type TKey } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
-import { eventText, getAttendees, getEvent, type Attendee, type EventItem } from '@/lib/api';
+import { eventStory, eventText, getAttendees, getEvent, type Attendee, type EventItem } from '@/lib/api';
 import { formatEventWhen, formatLongDate } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
@@ -71,9 +71,11 @@ export default function EventDetailScreen() {
   const cancelled = event.status === 'cancelled';
   const address = event.venue?.address ?? event.location_text;
   const place = event.venue?.name ?? event.location_text?.split(',')[0];
-  const host = event.organizer_name ?? (event.source?.slug === 'instagram' ? null : event.source?.name) ?? null;
+  const host = event.organizer?.name ?? event.organizer_name ?? (event.source?.slug === 'instagram' ? null : event.source?.name) ?? null;
   const price = priceOf(event);
   const text = eventText(event);
+  const story = eventStory(event);
+  const why = story.why ?? t(`why.${event.category?.slug ?? 'default'}` as TKey);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -98,6 +100,50 @@ export default function EventDetailScreen() {
 
           <ThemedText style={styles.title}>{text.title}</ThemedText>
 
+          {/* When / What / Where / Why */}
+          <View style={styles.tiles}>
+            <Tile
+              label={t('event.when')}
+              icon="calendar"
+              title={formatLongDate(event.starts_at)}
+              detail={formatEventWhen(event)}
+              colors={{ bg: Brand.teal, fg: Brand.onBrand }}
+              onPress={!cancelled ? () => addToCalendar(event) : undefined}
+              actionIcon="plus"
+            />
+            <Tile
+              label={t('event.what')}
+              icon="sparkles"
+              title={categoryName(event.category) || t('why.default')}
+              detail={price ?? undefined}
+              colors={{ bg: Brand.amber, fg: Brand.ink }}
+            />
+            {address ? (
+              <Tile
+                label={t('event.where')}
+                icon="mappin.and.ellipse"
+                title={place ?? address}
+                detail={place && place !== address ? address : undefined}
+                colors={{ bg: theme.tintSoft, fg: theme.text }}
+                onPress={() => openMaps(event)}
+                actionIcon="arrow.triangle.turn.up.right.diamond.fill"
+              />
+            ) : null}
+            <Tile label={t('event.why')} icon="heart.fill" title={why} colors={{ bg: theme.featured, fg: theme.text }} wide={!address} />
+          </View>
+
+          {story.funFact ? (
+            <View style={[styles.fact, { backgroundColor: theme.surface, borderColor: Brand.amber }]}>
+              <View style={[styles.factBadge, { backgroundColor: Brand.amber }]}>
+                <SymbolView name="lightbulb.fill" tintColor={Brand.ink} size={16} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <ThemedText style={[styles.factLabel, { color: theme.tint }]}>{t('event.didYouKnow')}</ThemedText>
+                <ThemedText style={styles.factText}>{story.funFact}</ThemedText>
+              </View>
+            </View>
+          ) : null}
+
           {host ? (
             <View style={styles.host}>
               <View style={[styles.hostAvatar, { backgroundColor: theme.backgroundElement }]}>
@@ -109,38 +155,28 @@ export default function EventDetailScreen() {
                 </ThemedText>
                 <ThemedText style={styles.hostName}>{host}</ThemedText>
               </View>
+              {event.organizer?.instagram ? (
+                <Pressable
+                  onPress={() => Linking.openURL(`https://www.instagram.com/${event.organizer!.instagram}/`)}
+                  accessibilityLabel={t('event.followOrganizer', { name: host })}
+                  hitSlop={6}
+                  style={({ pressed }) => [styles.hostBtn, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+                  <SymbolView name="camera" tintColor={theme.text} size={15} />
+                </Pressable>
+              ) : null}
+              {event.organizer?.website ? (
+                <Pressable
+                  onPress={() => Linking.openURL(event.organizer!.website!)}
+                  accessibilityLabel={t('event.organizerSite')}
+                  hitSlop={6}
+                  style={({ pressed }) => [styles.hostBtn, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+                  <SymbolView name="globe" tintColor={theme.text} size={15} />
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
 
           {!cancelled ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
-
-          <View style={[styles.infoCard, CardShadow, { backgroundColor: theme.surface }]}>
-            <InfoRow
-              icon="calendar"
-              title={formatLongDate(event.starts_at)}
-              detail={formatEventWhen(event)}
-              actionLabel={!cancelled ? t('event.addToCalendar') : undefined}
-              onAction={() => addToCalendar(event)}
-            />
-            {address ? (
-              <>
-                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-                <InfoRow
-                  icon="mappin.and.ellipse"
-                  title={place ?? address}
-                  detail={place && place !== address ? address : undefined}
-                  actionLabel={t('event.getDirections')}
-                  onAction={() => openMaps(event)}
-                />
-              </>
-            ) : null}
-            {price ? (
-              <>
-                <View style={[styles.divider, { backgroundColor: theme.border }]} />
-                <InfoRow icon="ticket" title={price} detail={event.is_free ? t('event.noTicket') : t('event.checkTickets')} />
-              </>
-            ) : null}
-          </View>
 
           {text.description ? (
             <View style={styles.about}>
@@ -169,7 +205,9 @@ export default function EventDetailScreen() {
           <ThemedText style={styles.source} themeColor="textTertiary">
             {event.source?.slug === 'instagram'
               ? t('event.sourceInstagram')
-              : t('event.sourceCity')}
+              : event.source?.slug === 'dearborn-city-calendar'
+                ? t('event.sourceCity')
+                : t('event.sourceVenue', { name: event.source?.name ?? '' })}
           </ThemedText>
         </View>
       </ScrollView>
@@ -272,39 +310,49 @@ function FloatingButton({ icon, onPress, style }: { icon: SFSymbol; onPress: () 
   );
 }
 
-function InfoRow({
+/** A colorful square in the When / What / Where / Why grid. Tappable tiles show a small action badge. */
+function Tile({
+  label,
   icon,
   title,
   detail,
-  actionLabel,
-  onAction,
+  colors,
+  onPress,
+  actionIcon,
+  wide,
 }: {
+  label: string;
   icon: SFSymbol;
   title: string;
   detail?: string;
-  actionLabel?: string;
-  onAction?: () => void;
+  colors: { bg: string; fg: string };
+  onPress?: () => void;
+  actionIcon?: SFSymbol;
+  wide?: boolean;
 }) {
-  const theme = useTheme();
   return (
-    <View style={styles.infoRow}>
-      <View style={[styles.infoIcon, { backgroundColor: theme.tintSoft }]}>
-        <SymbolView name={icon} tintColor={theme.tint} size={19} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <ThemedText style={styles.infoTitle}>{title}</ThemedText>
-        {detail ? (
-          <ThemedText style={styles.infoDetail} themeColor="textSecondary">
-            {detail}
-          </ThemedText>
-        ) : null}
-        {actionLabel && onAction ? (
-          <Pressable onPress={onAction} hitSlop={8} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
-            <ThemedText style={[styles.infoAction, { color: theme.tint }]}>{actionLabel}</ThemedText>
-          </Pressable>
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, wide && styles.tileWide, { backgroundColor: colors.bg, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+      <View style={styles.tileTop}>
+        <SymbolView name={icon} tintColor={colors.fg} size={15} />
+        <ThemedText style={[styles.tileLabel, { color: colors.fg }]}>{label}</ThemedText>
+        {onPress && actionIcon ? (
+          <View style={styles.tileAction}>
+            <SymbolView name={actionIcon} tintColor={colors.fg} size={13} />
+          </View>
         ) : null}
       </View>
-    </View>
+      <ThemedText style={[styles.tileTitle, { color: colors.fg }]} numberOfLines={3}>
+        {title}
+      </ThemedText>
+      {detail ? (
+        <ThemedText style={[styles.tileDetail, { color: colors.fg }]} numberOfLines={2}>
+          {detail}
+        </ThemedText>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -331,13 +379,20 @@ const styles = StyleSheet.create({
   social: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: 12 },
   socialText: { fontSize: 15, lineHeight: 20, fontWeight: 600 },
   socialSub: { fontSize: 13, lineHeight: 18 },
-  infoCard: { borderRadius: Radius.xl, padding: Spacing.three },
-  infoRow: { flexDirection: 'row', gap: Spacing.three, paddingVertical: Spacing.two },
-  infoIcon: { width: 42, height: 42, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
-  infoTitle: { fontSize: 16, lineHeight: 21, fontWeight: 700 },
-  infoDetail: { fontSize: 14, lineHeight: 19 },
-  infoAction: { fontSize: 14, fontWeight: 700 },
-  divider: { height: StyleSheet.hairlineWidth, marginStart: 58, marginVertical: Spacing.one },
+  hostBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two + 2 },
+  // Two per row (flexGrow absorbs the gap); a lone last tile stretches full width.
+  tile: { width: '45%', flexGrow: 1, minHeight: 124, borderRadius: Radius.xl, padding: Spacing.three, gap: 6 },
+  tileWide: { width: '100%' },
+  tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tileLabel: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.85 },
+  tileAction: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  tileTitle: { fontSize: 17, lineHeight: 22, fontWeight: 800, letterSpacing: -0.2 },
+  tileDetail: { fontSize: 13, lineHeight: 18, fontWeight: 500, opacity: 0.85 },
+  fact: { flexDirection: 'row', gap: Spacing.three, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.xl, padding: Spacing.three },
+  factBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },
+  factLabel: { fontSize: 13, lineHeight: 17, fontWeight: 800, letterSpacing: 0.3 },
+  factText: { fontSize: 15, lineHeight: 22, fontWeight: 500 },
   about: { gap: Spacing.two },
   sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3 },
   description: { fontSize: 16, lineHeight: 24 },

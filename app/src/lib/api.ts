@@ -21,12 +21,19 @@ export type EventItem = {
   price_text: string | null;
   is_free: boolean | null;
   source_post_url: string | null;
+  why: string | null;
+  why_ar: string | null;
+  fun_fact: string | null;
+  fun_fact_ar: string | null;
   interested: number;
   going: number;
   category: Category | null;
   venue: { name: string; address: string | null; lat: number | null; lng: number | null } | null;
   source: { slug: string; name: string } | null;
+  organizer: Organizer | null;
 };
+
+export type Organizer = { name: string; website: string | null; instagram: string | null; events_url: string | null };
 
 export type Alert = {
   id: string;
@@ -58,8 +65,9 @@ export type Featured = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, source_post_url, interested, going, ' +
-  'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name)';
+  'organizer_name, price_text, is_free, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, ' +
+  'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
+  'organizer:organizers(name, website, instagram, events_url)';
 
 /** Event text in the current language, falling back to English until a translation exists. */
 export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar' | 'description_ar'>) {
@@ -68,6 +76,12 @@ export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar
     title: (ar && e.title_ar) || e.title,
     description: (ar && e.title_ar ? e.description_ar : null) ?? e.description,
   };
+}
+
+/** "Why go" and the fun fact, in the current language (English until translated). */
+export function eventStory(e: Pick<EventItem, 'why' | 'why_ar' | 'fun_fact' | 'fun_fact_ar'>) {
+  const ar = getLang() === 'ar';
+  return { why: (ar && e.why_ar) || e.why, funFact: (ar && e.fun_fact_ar) || e.fun_fact };
 }
 
 export function alertTitle(a: Alert): string {
@@ -103,7 +117,9 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
     .select(select)
     .lt('starts_at', opts.to.toISOString())
     .or(`starts_at.gte.${opts.from.toISOString()},ends_at.gt.${opts.from.toISOString()}`)
-    .eq('status', 'scheduled');
+    .eq('status', 'scheduled')
+    // Hidden copies of an event a venue lists itself (see ingest/src/enrich.ts).
+    .is('duplicate_of', null);
   if (opts.categoryIds?.length) q = q.in('category_id', opts.categoryIds);
   if (opts.excludeCategoryIds?.length) q = q.not('category_id', 'in', `(${opts.excludeCategoryIds.join(',')})`);
   if (opts.sourceSlug) q = q.eq('source.slug', opts.sourceSlug);
@@ -115,6 +131,26 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   q = q.order('starts_at').limit(opts.limit ?? 300);
 
   const { data, error } = await q.returns<EventItem[]>();
+  if (error) throw error;
+  return data;
+}
+
+/** The Top 10: what Dearborn is saving, nudged toward nights out (see trending_events in SQL). */
+export async function getTrending(range: { from: Date; to: Date }, limit = 10): Promise<EventItem[]> {
+  const { data, error } = await supabase
+    .rpc('trending_events', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit })
+    .select(EVENT_SELECT)
+    .returns<EventItem[]>();
+  if (error) throw error;
+  return data;
+}
+
+/** Upcoming events in the categories the signed-in user saves most. Empty for guests. */
+export async function getForYou(range: { from: Date; to: Date }, limit = 10): Promise<EventItem[]> {
+  const { data, error } = await supabase
+    .rpc('events_for_you', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit })
+    .select(EVENT_SELECT)
+    .returns<EventItem[]>();
   if (error) throw error;
   return data;
 }

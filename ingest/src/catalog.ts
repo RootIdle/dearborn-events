@@ -1,0 +1,315 @@
+/**
+ * Who runs Dearborn's events, where they happen, and the story we tell about each:
+ * a one-line "why go" and a fun fact, in English and Arabic.
+ *
+ * Reviewed by hand. Every fact here was checked against the organizer's own site or a
+ * reliable source (Oct 2026); keep it that way. Copy voice: short and playful, no em dashes.
+ * Images must come from the organizer's own website (never stock photos).
+ * Instagram handles are the ones linked from each organizer's own website.
+ *
+ * `npm run enrich` applies this to upcoming events (see enrich.ts).
+ */
+
+export type Story = { why?: string; why_ar?: string; fact?: string; fact_ar?: string };
+
+export type Organizer = {
+  slug: string;
+  name: string;
+  website?: string;
+  instagram?: string;
+  facebook?: string;
+  events_url?: string;
+  /** Event titles this organizer runs. */
+  match?: RegExp;
+  /** Feeds whose every event is theirs. */
+  sources?: string[];
+  /** Hero image for their events that have none (copied into our storage). */
+  image?: string;
+  story?: Story;
+};
+
+export type Place = { name: string; match: RegExp; image?: string; story: Story };
+
+export type Series = { match: RegExp; image?: string; story: Story };
+
+export const ORGANIZERS: Organizer[] = [
+  {
+    slug: 'ford-center-theater',
+    name: 'Michael A. Guido Theater',
+    website: 'https://www.dearborntheater.com',
+    instagram: 'dearbornparks',
+    facebook: 'https://www.facebook.com/DearbornParksandRec',
+    events_url: 'https://www.dearborntheater.com/events/',
+    sources: ['ford-center-theater'],
+  },
+  {
+    slug: 'dearborn-symphony',
+    name: 'Dearborn Symphony',
+    website: 'https://dearbornsymphony.org',
+    instagram: 'dearbornsymphony',
+    facebook: 'https://www.facebook.com/DearbornSymphony',
+    events_url: 'https://dearbornsymphony.org/wp/home-2/',
+    // The 2026-27 season at the Guido Theater, as titled on the theater's calendar.
+    match: /dearborn symphony|forces of nature|four seasons|interstellar incredibles|the planets|you asked for it/i,
+    story: {
+      why: 'A full orchestra, minutes from home.',
+      why_ar: 'أوركسترا كاملة على بُعد دقائق من بيتك.',
+      fact: 'The Dearborn Symphony played its first season in 1961, started by local musicians and music teachers.',
+      fact_ar: 'قدّمت أوركسترا ديربورن السيمفونية موسمها الأول عام 1961، وأسسها موسيقيون ومعلمو موسيقى من المدينة.',
+    },
+  },
+  {
+    slug: 'motor-city-brass-band',
+    name: 'Motor City Brass Band',
+    match: /motor city brass|horns after howls|sounds of the season/i,
+    story: {
+      why: 'Big brass. Bigger sound.',
+      why_ar: 'نحاسيات كبيرة وصوت أكبر.',
+      fact: 'It’s a British-style brass band: about 30 players, all brass and percussion, not a single woodwind.',
+      fact_ar: 'فرقة نحاسية على الطريقة البريطانية: نحو 30 عازفًا على آلات نحاسية وإيقاعية فقط، بلا أي آلة نفخ خشبية.',
+    },
+  },
+  {
+    slug: 'dearborn-youth-symphony',
+    name: 'Dearborn Youth Symphony',
+    website: 'https://dearbornyouthsymphony.org',
+    match: /youth symphony/i,
+    image: 'https://dearbornyouthsymphony.org/wp-content/uploads/2016/12/DYS_158-1024x683.jpg',
+    story: {
+      why: 'Cheer on Dearborn’s next big talents.',
+      why_ar: 'شجّع المواهب الصاعدة في ديربورن.',
+      fact: 'Players are ages 8 to 20, and every one of them auditioned for their seat.',
+      fact_ar: 'أعمار العازفين بين 8 و20 عامًا، وكل واحد منهم خاض اختبار أداء ليحصل على مقعده.',
+    },
+  },
+  {
+    slug: 'festival-of-trees',
+    name: 'Festival of Trees',
+    website: 'https://www.fot.org',
+    instagram: 'fotmichigan',
+    facebook: 'https://www.facebook.com/fotmichigan',
+    events_url: 'https://www.fot.org/event_information/',
+    match: /festival of trees/i,
+    image: 'https://www.fot.org/wp-content/uploads/2026-Star-Background-Version-4.png',
+    story: {
+      why: 'Rooms full of decorated trees, all for a good cause.',
+      why_ar: 'قاعات مليئة بأشجار مزيّنة، وكلها لقضية نبيلة.',
+      fact: 'This is the festival’s 42nd year. It raises money for children’s medical research at the Children’s Hospital of Michigan Foundation.',
+      fact_ar: 'هذا هو العام الثاني والأربعون للمهرجان، ويجمع التبرعات لأبحاث طب الأطفال لصالح مؤسسة مستشفى الأطفال في ميشيغان.',
+    },
+  },
+  {
+    slug: 'mi-bright-lights',
+    name: 'MI Bright Lights',
+    website: 'https://www.mibrightlights.com',
+    instagram: 'mibrightlights',
+    facebook: 'https://www.facebook.com/mibrightlights',
+    match: /bright lights/i,
+    image: 'https://www.mibrightlights.com/wp-content/uploads/2025/08/girls.png',
+    story: {
+      why: 'Holiday lights from the warmth of your car.',
+      why_ar: 'أضواء الأعياد وأنت في دفء سيارتك.',
+      fact: 'The drive-through trail runs about a mile and a half, with around a million lights.',
+      fact_ar: 'يمتد مسار القيادة نحو ميل ونصف، وفيه قرابة مليون مصباح.',
+    },
+  },
+  {
+    slug: 'camp-dearborn',
+    name: 'Camp Dearborn',
+    website: 'https://www.campdearborn.com',
+    instagram: 'dearbornparks',
+    facebook: 'https://www.facebook.com/CampDearborn',
+    events_url: 'https://www.campdearborn.com/events-activities/event-calendar',
+    match: /camp dearborn|seasonal camp|campground|temporary camping/i,
+    image: 'https://www.campdearborn.com/images/Homepage_Banner.jpg',
+  },
+  {
+    slug: 'dearborn-historical-museum',
+    name: 'Dearborn Historical Museum',
+    website: 'https://thedhm.org',
+    instagram: 'dearbornhistoricalmuseum',
+    facebook: 'https://www.facebook.com/dearbornhistoricalmuseum',
+    events_url: 'https://thedhm.org/events/',
+    match: /historical (society|museum)(?!.*commission)|victorian/i,
+    image: 'https://i0.wp.com/thedhm.org/wp-content/uploads/2026/07/commandants-quarters-2017-edited-1024x544.jpg',
+  },
+  {
+    slug: 'dearborn-public-library',
+    name: 'Dearborn Public Library',
+    website: 'https://dearbornlibrary.org',
+    instagram: 'dearbornlibrary',
+    match: /\bfold\b|friends of the library/i,
+    story: {
+      why: 'Cheap books, good cause. Bring a bag.',
+      why_ar: 'كتب بأسعار زهيدة لقضية جيدة. أحضر حقيبة.',
+      fact: 'Every FOLD sale helps pay for Dearborn Public Library programs.',
+      fact_ar: 'كل عملية بيع في سوق أصدقاء المكتبة تساعد في تمويل برامج مكتبة ديربورن العامة.',
+    },
+  },
+  {
+    slug: 'gleaners',
+    name: 'Gleaners Community Food Bank',
+    website: 'https://www.gleanerscfb.org',
+    match: /gleaners/i,
+    story: {
+      why: 'Free groceries for anyone who needs them. Pass it on.',
+      why_ar: 'بقالة مجانية لكل من يحتاجها. شارك الخبر.',
+      fact: 'Gleaners has been fighting hunger in Southeast Michigan since 1977.',
+      fact_ar: 'تكافح مؤسسة غلينرز الجوع في جنوب شرق ميشيغان منذ عام 1977.',
+    },
+  },
+  {
+    slug: 'dearborn-chamber',
+    name: 'Dearborn Area Chamber of Commerce',
+    website: 'https://www.dearbornareachamber.org',
+    facebook: 'https://www.facebook.com/DearbornAreaChamber',
+    events_url: 'https://www.dearbornareachamber.org/events/',
+    sources: ['dearborn-chamber'],
+    story: {
+      why: 'Coffee, handshakes and local business buzz.',
+      why_ar: 'قهوة ومصافحات وأخبار الأعمال المحلية.',
+    },
+  },
+];
+
+/** Matched against the venue name + address. First match wins. */
+export const PLACES: Place[] = [
+  {
+    name: 'Ford Community & Performing Arts Center',
+    match: /15801 michigan|ford community/i,
+    story: {
+      fact: 'The Center’s theater is named for Michael A. Guido, Dearborn’s mayor from 1986 to 2006.',
+      fact_ar: 'يحمل مسرح المركز اسم مايكل أ. غيدو، عمدة ديربورن من 1986 إلى 2006.',
+    },
+  },
+  {
+    name: 'Henry Ford Centennial Library',
+    match: /16301 michigan|centennial library/i,
+    story: {
+      fact: 'The library was built for Henry Ford’s 100th birthday with a $3 million gift from the Ford Foundation. It opened in 1969.',
+      fact_ar: 'بُنيت المكتبة احتفالًا بالذكرى المئوية لميلاد هنري فورد بمنحة قدرها 3 ملايين دولار من مؤسسة فورد، وافتُتحت عام 1969.',
+    },
+  },
+  {
+    name: 'Commandant’s Quarters',
+    match: /21950 michigan|commandant/i,
+    image: 'https://i0.wp.com/thedhm.org/wp-content/uploads/2026/05/CQ2026.jpg',
+    story: {
+      fact: 'This house was built in the 1830s for the U.S. Army’s Detroit Arsenal, and it has been a museum since 1950.',
+      fact_ar: 'بُني هذا المنزل في ثلاثينيات القرن التاسع عشر لمستودع أسلحة ديترويت التابع للجيش الأمريكي، وهو متحف منذ عام 1950.',
+    },
+  },
+  {
+    name: 'McFadden-Ross House',
+    match: /915 s\.? brady|mcfadden/i,
+    image: 'https://i0.wp.com/thedhm.org/wp-content/uploads/2026/04/20251013-Hilberg-2-2.jpeg',
+    story: {
+      fact: 'This building started life in 1839 as the Detroit Arsenal’s gunpowder storehouse.',
+      fact_ar: 'بدأ هذا المبنى حياته عام 1839 مخزنًا للبارود تابعًا لمستودع أسلحة ديترويت.',
+    },
+  },
+  {
+    name: 'Dearborn Ice Skating Center',
+    match: /14900 ford|ice skating center|\bdisc\b/i,
+    image: 'https://www.dearborniceskatingcenter.com/images/slideshows/DISC_slideshow11.jpg',
+    story: {
+      fact: 'DISC has two NHL-size rinks, and the main arena seats 1,500.',
+      fact_ar: 'في مركز ديربورن للتزلج حلبتان بالمقاس المعتمد في دوري NHL، وتتسع الصالة الرئيسية لـ1,500 متفرج.',
+    },
+  },
+  {
+    name: 'Camp Dearborn',
+    match: /camp dearborn|general motors rd/i,
+    story: {
+      why: 'Dearborn’s own getaway, under an hour north.',
+      why_ar: 'منتجع ديربورن الخاص، على بُعد أقل من ساعة شمالًا.',
+      fact: 'Camp Dearborn is a 626-acre park in Milford. The city opened it in 1948.',
+      fact_ar: 'كامب ديربورن متنزه مساحته 626 فدانًا في ميلفورد، افتتحته المدينة عام 1948.',
+    },
+  },
+];
+
+/** Event series and days of the year that need no organizer. Matched against the title. */
+export const SERIES: Series[] = [
+  {
+    match: /nutcracker/i,
+    story: {
+      why: 'Sugar Plum season is officially here.',
+      why_ar: 'موسم جنية السكر بدأ رسميًا.',
+      fact: 'Tchaikovsky’s Nutcracker premiered in St. Petersburg in 1892, and critics didn’t love it at first.',
+      fact_ar: 'عُرض باليه كسارة البندق لتشايكوفسكي لأول مرة في سانت بطرسبرغ عام 1892، ولم يُعجب النقاد في البداية.',
+    },
+  },
+  {
+    match: /hockey/i,
+    image: 'https://www.dearborniceskatingcenter.com/images/slideshows/DISC_slideshow11.jpg',
+    story: { why: 'Fast skates, loud fans, holiday hockey.', why_ar: 'تزلج سريع وجمهور صاخب وهوكي العيد.' },
+  },
+  {
+    match: /diwali/i,
+    story: {
+      fact: 'Diwali, the festival of lights, celebrates light winning over darkness.',
+      fact_ar: 'ديوالي، مهرجان الأنوار، احتفال بانتصار النور على الظلام.',
+    },
+  },
+  {
+    match: /hanukkah/i,
+    story: {
+      fact: 'Hanukkah lasts eight nights, with one more candle lit each night.',
+      fact_ar: 'يستمر عيد الحانوكا ثماني ليالٍ، وتُضاء شمعة إضافية كل ليلة.',
+    },
+  },
+  {
+    match: /kwanzaa/i,
+    story: {
+      fact: 'Kwanzaa was created in 1966 and runs seven days, one for each of its seven principles.',
+      fact_ar: 'أُطلق احتفال كوانزا عام 1966، ويستمر سبعة أيام، يومًا لكل مبدأ من مبادئه السبعة.',
+    },
+  },
+  {
+    match: /daylight saving/i,
+    story: {
+      why: 'An extra hour of sleep. You’re welcome.',
+      why_ar: 'ساعة نوم إضافية. على الرحب والسعة.',
+      fact: 'It’s also a good day to test your smoke alarm batteries.',
+      fact_ar: 'وهو يوم مناسب أيضًا لفحص بطاريات أجهزة إنذار الحريق.',
+    },
+  },
+  {
+    match: /winter begins/i,
+    story: {
+      fact: 'The first day of winter is the shortest day of the year. It’s all longer days from here.',
+      fact_ar: 'أول أيام الشتاء هو أقصر يوم في السنة، وبعده تبدأ الأيام بالطول.',
+    },
+  },
+  {
+    match: /veterans day/i,
+    story: {
+      fact: 'Veterans Day falls on November 11, the day World War I fighting ended in 1918.',
+      fact_ar: 'يوافق يوم المحاربين القدامى 11 نوفمبر، اليوم الذي توقف فيه القتال في الحرب العالمية الأولى عام 1918.',
+    },
+  },
+  {
+    match: /pearl harbor/i,
+    story: {
+      fact: 'The attack on Pearl Harbor on December 7, 1941 brought the U.S. into World War II.',
+      fact_ar: 'أدخل الهجوم على بيرل هاربر في 7 ديسمبر 1941 الولايات المتحدة الحرب العالمية الثانية.',
+    },
+  },
+  {
+    match: /small business saturday/i,
+    story: {
+      why: 'Shop local. Your favorite spots will feel it.',
+      why_ar: 'تسوّق محليًا، وستشعر محلاتك المفضلة بالفرق.',
+      fact: 'Small Business Saturday started in 2010, the Saturday after Thanksgiving.',
+      fact_ar: 'بدأ سبت الأعمال الصغيرة عام 2010، ويكون في السبت التالي لعيد الشكر.',
+    },
+  },
+  {
+    match: /early voting/i,
+    story: {
+      fact: 'Michigan voters approved nine days of early in-person voting in 2022.',
+      fact_ar: 'وافق ناخبو ميشيغان عام 2022 على تسعة أيام من التصويت الحضوري المبكر.',
+    },
+  },
+];

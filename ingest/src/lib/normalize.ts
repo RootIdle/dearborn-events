@@ -52,7 +52,7 @@ export function stripStatusPrefix(title: string): string {
 const CATEGORY_RULES: [RegExp, string][] = [
   [/\b(early voting|election|ballot|absentee|voter)\b/i, 'elections'],
   [/\b(food (distribution|pantry)|surplus food|nutrition distributed|gleaners|meal)\b/i, 'food-help'],
-  [/\b(closed|closure|siren|yard open|trash|recycl\w*|leaf|brush|snow|water main|hydrant|maintenance week)\b/i, 'city-services'],
+  [/\b(closed|closes|closure|siren|yard open|trash|recycl\w*|leaf|brush|snow|water main|hydrant|maintenance week)\b/i, 'city-services'],
   [/\b(council|commission|committee|board|authority|hearing|briefing|zoning|waiver|federation of neighborhood|dda)\b/i, 'government'],
   [/\b(concert|music|movie|film|comedy|theat(er|re)|show|performance|dance|dj|jazz)\b/i, 'entertainment'],
   [/\b(festival|fest|market|parade|fireworks|homecoming|festival of trees|holiday|halloween|haunted|trunk or treat)\b/i, 'festivals'],
