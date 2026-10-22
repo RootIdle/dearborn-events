@@ -23,6 +23,8 @@ export type Organizer = {
   match?: RegExp;
   /** Feeds whose every event is theirs. */
   sources?: string[];
+  /** Categories whose events they run when nothing more specific matches (city meetings → the City). */
+  categories?: string[];
   /** Hero image for their events that have none (copied into our storage). */
   image?: string;
   story?: Story;
@@ -159,6 +161,24 @@ export const ORGANIZERS: Organizer[] = [
     },
   },
   {
+    slug: 'dearborn-parks-rec',
+    name: 'Dearborn Parks & Recreation',
+    website: 'https://dearborn.gov/explore/parksandrec',
+    instagram: 'dearbornparks',
+    facebook: 'https://www.facebook.com/DearbornParksandRec',
+    // Dearborn Specials is Parks & Rec's program for adults with disabilities (dearborn.gov/Specials).
+    match: /dearborn specials|swim (lessons|night)|gym night|drop-in basketball|camp dearborn reservations|reservations open/i,
+  },
+  {
+    // City business: meetings, elections, closures and service notices are run by the City itself.
+    slug: 'city-of-dearborn',
+    name: 'City of Dearborn',
+    website: 'https://dearborn.gov',
+    instagram: 'dearborngov',
+    facebook: 'https://www.facebook.com/Dearborngov',
+    categories: ['government', 'elections', 'city-services'],
+  },
+  {
     slug: 'dearborn-chamber',
     name: 'Dearborn Area Chamber of Commerce',
     website: 'https://www.dearbornareachamber.org',
@@ -228,6 +248,26 @@ export const PLACES: Place[] = [
     },
   },
 ];
+
+/**
+ * Place codes dearborn.gov event pages use, e.g. "(The Center)". The city calendar feed often leaves the
+ * location empty, so the page check (city-pages.ts) proposes these, and nothing goes live until reviewed.
+ * Codes with no physical place ("N/A", "City Event", "All Locations") are skipped. Unknown codes are reported.
+ */
+export const CITY_PLACE_CODES: Record<string, { name: string; address: string } | null> = {
+  'The Center': { name: 'Ford Community & Performing Arts Center', address: '15801 Michigan Ave, Dearborn, MI 48126' },
+  DAC: { name: 'Dearborn Administrative Center', address: '16901 Michigan Ave, Dearborn, MI 48126' },
+  HFCL: { name: 'Henry Ford Centennial Library', address: '16301 Michigan Ave, Dearborn, MI 48126' },
+  'Henry Ford Centennial Library': { name: 'Henry Ford Centennial Library', address: '16301 Michigan Ave, Dearborn, MI 48126' },
+  DISC: { name: 'Dearborn Ice Skating Center', address: '14900 Ford Rd, Dearborn, MI 48126' },
+  MRH: { name: 'McFadden-Ross House', address: '915 S. Brady St, Dearborn, MI 48124' },
+  DPW: { name: 'Dearborn Department of Public Works', address: '2951 Greenfield Rd, Dearborn, MI' },
+  'Camp Dearborn': { name: 'Camp Dearborn', address: '1700 General Motors Rd, Milford, MI 48380' },
+  CD: { name: 'Camp Dearborn', address: '1700 General Motors Rd, Milford, MI 48380' },
+  'N/A': null,
+  'City Event': null,
+  'All Locations': null,
+};
 
 /** Event series and days of the year that need no organizer. Matched against the title. */
 export const SERIES: Series[] = [

@@ -1,5 +1,6 @@
 /**
  * Makes upcoming events richer, using catalog.ts:
+ *   0. Re-applies reviewed corrections (city-pages.ts proposes them, review-updates.ts approves them).
  *   1. Syncs organizers (name, website, Instagram) into the database.
  *   2. Hides city-calendar copies of events a venue lists itself (same day, same place, same start time,
  *      or the same title), so the venue's version with its real title, image and tickets wins.
@@ -14,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 import { ORGANIZERS, PLACES, SERIES, type Story } from './catalog.js';
+import { applyCorrections } from './lib/corrections.js';
 import { titleSimilarity } from './lib/match.js';
 import { localDate } from './lib/normalize.js';
 
@@ -33,6 +35,7 @@ type Row = {
   image_origin_url: string | null;
   organizer_id: number | null;
   duplicate_of: string | null;
+  category: { slug: string } | null;
   source: { slug: string };
   venue: { name: string; address: string | null } | null;
 };
@@ -100,6 +103,9 @@ function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: 
 export async function enrich(db: SupabaseClient) {
   console.log('[enrich]');
 
+  // 0. Reviewed corrections from event pages (the feed just put its own values back).
+  const corrected = await applyCorrections(db);
+
   // 1. Organizers
   const { data: orgRows, error: orgErr } = await db
     .from('organizers')
@@ -116,7 +122,7 @@ export async function enrich(db: SupabaseClient) {
 
   const { data, error } = await db
     .from('events')
-    .select('id, title, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug), venue:venues(name, address)')
+    .select('id, title, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug), venue:venues(name, address), category:categories(slug)')
     .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
     .order('starts_at')
     .returns<Row[]>();
@@ -154,7 +160,11 @@ export async function enrich(db: SupabaseClient) {
   for (const e of data) {
     if (dupOf.has(e.id)) continue;
     // A series organizer (e.g. the Symphony) beats the venue whose feed listed it.
-    const organizer = ORGANIZERS.find((o) => o.match?.test(e.title)) ?? ORGANIZERS.find((o) => o.sources?.includes(e.source.slug)) ?? null;
+    const organizer =
+      ORGANIZERS.find((o) => o.match?.test(e.title)) ??
+      ORGANIZERS.find((o) => o.sources?.includes(e.source.slug)) ??
+      ORGANIZERS.find((o) => e.category && o.categories?.includes(e.category.slug)) ??
+      null;
     const { story, image } = storyFor(e, organizer?.slug ?? null);
 
     const patch: Record<string, unknown> = {
@@ -179,6 +189,7 @@ export async function enrich(db: SupabaseClient) {
     if (upErr) throw upErr;
   }
 
+  console.log(`  ${corrected} reviewed corrections applied`);
   console.log(`  ${data.length} upcoming, ${dupOf.size} merged into a venue's listing (${hidden} new), ${withStory} with a story, ${withImage} with an image`);
 }
 

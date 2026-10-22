@@ -73,7 +73,8 @@ export default function EventDetailScreen() {
   const cancelled = event.status === 'cancelled';
   const address = event.venue?.address ?? event.location_text;
   const place = event.venue?.name ?? event.location_text?.split(',')[0];
-  const host = event.organizer?.name ?? event.organizer_name ?? (event.source?.slug === 'instagram' ? null : event.source?.name) ?? null;
+  // Only a real host: the calendar or feed an event came from lists it, it doesn't host it.
+  const host = event.organizer?.name ?? event.organizer_name ?? null;
   const price = priceOf(event);
   const text = eventText(event);
   const story = eventStory(event);

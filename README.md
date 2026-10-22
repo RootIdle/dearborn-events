@@ -99,7 +99,8 @@ npm run ingest:instagram -- --test "Live jazz this Friday 8pm at Café X, 13000 
 npm run ingest:instagram   # check all watched accounts; new event posts become drafts
 npm run review             # approve / reject drafts in the terminal
 npm run translate          # Arabic titles/descriptions for new or changed events
-npm run images:city        # link each event's dearborn.gov page; copy its banner if it has a real one
+npm run check:city         # check each city event's dearborn.gov page; queue location/time/link/image fixes
+npm run review:updates     # approve or reject those fixes (nothing goes live until approved)
 ```
 
 How it works: for each new post, Claude (claude-opus-5-5) reads the caption **and the flyer image** and returns structured fields (title, date/time, location, price, category, confidence). Non-events, past events, out-of-area events and duplicates of calendar events are filtered out. Flyers are copied to Supabase Storage because Instagram image links expire. Approving a draft (via `npm run review` or setting `status = 'approved'` in Studio) publishes it instantly through a database trigger.
@@ -107,7 +108,7 @@ How it works: for each new post, Claude (claude-opus-5-5) reads the caption **an
 ## Event images
 
 Order of preference, never overwritten by a lower source:
-1. **City website** — `npm run images:city` matches each calendar event to its `dearborn.gov/events/YYYY/MM/DD/slug` page (date + title), sets it as the event's "More info" link, and copies the banner into Storage. *As of 2026-10-19 every upcoming city page uses the default seal, so this mostly adds links; it re-checks weekly in case the city adds banners.*
+1. **City website**: `npm run check:city` matches each calendar event to its `dearborn.gov/events/YYYY/MM/DD/slug` page (date + title) and compares the page with the feed: the place code ("The Center", "HFCL", mapped to a full address in `CITY_PLACE_CODES`), the date and time, the "More info" link and a real banner. Differences are **proposals** in `event_corrections`; `npm run review:updates` approves or rejects them, and approved ones are re-applied after every import. *As of 2026-10-22 city pages mostly use the default seal, so images are rare; location codes are the main win.*
 2. **Instagram (@dearborn and other watched accounts)** — when a post matches a calendar event (same dates, ≥75% title overlap), its flyer is attached to every matching date instead of creating a duplicate. Needs the Meta setup above.
 3. **Fallback** — category artwork (gradient + icon) in the app.
 
