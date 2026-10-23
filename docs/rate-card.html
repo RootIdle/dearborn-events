@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Explore Dearborn · Event promotion rate card</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --brand-teal: #0e4a5c; --brand-amber: #f2b43c; --ink: #12232b; --ink-muted: #4f6670; --line: #e3ddd2; --card: #fffdf9;
+    --space-2: 8px; --space-4: 16px; --space-6: 24px; --radius-sm: 6px; --radius-md: 12px; --radius-full: 999px; --shadow: 0 8px 24px rgba(18,35,43,.12); }
+  @page { size: Letter; margin: 0.55in 0.6in; }
+  * { box-sizing: border-box; }
+  body { font-family: Outfit, system-ui, sans-serif; color: var(--ink); margin: 0; font-size: 11.5pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 30pt; line-height: 1.05; margin: 0 0 10px; letter-spacing: -0.5px; }
+  h2 { font-size: 17pt; margin: 26px 0 10px; color: var(--brand-teal); }
+  h3 { font-size: 13pt; margin: 0 0 4px; }
+  p { margin: 0 0 8px; }
+  .muted { color: var(--ink-muted); }
+  .eyebrow { text-transform: uppercase; letter-spacing: 1.2px; font-size: 9pt; font-weight: 600; color: var(--ink-muted); }
+  .cover { border-bottom: 4px solid var(--brand-amber); padding-bottom: 18px; margin-bottom: 8px; }
+  .page { break-after: page; }
+  figure, table, .box, .keep { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 16px; background: var(--card); }
+  .box.amber { border-top: 4px solid var(--brand-amber); }
+  .box.teal { border-top: 4px solid var(--brand-teal); }
+  ul { margin: 6px 0 0; padding-left: 18px; } li { margin-bottom: 3px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 10.5pt; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 9pt; text-transform: uppercase; letter-spacing: .6px; color: var(--ink-muted); }
+  tr.now td { background: #fdf1dc; font-weight: 600; }
+  .big { font-size: 22pt; font-weight: 700; }
+  .note { font-size: 9.5pt; color: var(--ink-muted); }
+  .mocks { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
+  .mocks figure { margin: 0; display: grid; gap: 10px; justify-items: center; text-align: center; }
+  .mocks figcaption { font-size: 10pt; color: var(--ink-muted); max-width: 20em; }
+  .legend { display: inline-block; width: 22px; height: 12px; border: 2.5px dashed #e0245e; border-radius: 4px; vertical-align: middle; margin-right: 6px; }
+  /* Phone mockups of the Discover page with the placement highlighted. */
+.pm { width: 250px; border-radius: 36px; padding: 10px; background: #12232b; box-shadow: var(--shadow); }
+.pm-screen { border-radius: 28px; background: #f7f4ee; padding: 16px 12px; display: grid; gap: 10px; min-height: 470px; align-content: start; overflow: hidden; }
+.pm-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pm-head strong { font-size: 13px; line-height: 1.15; text-align: center; color: #12232b; }
+.pm-logo { width: 26px; height: 30px; border-radius: 6px; background: var(--brand-teal); }
+.pm-wx { font-size: 10px; color: #12232b; background: #fff; border-radius: var(--radius-full); padding: 3px 7px; }
+.pm-search { height: 24px; border-radius: var(--radius-full); background: #fff; border: 1px solid #e3ddd2; }
+.pm-kicker { font-size: 9px; font-weight: 600; letter-spacing: 0.8px; color: #5c6f77; }
+.pm-bubbles { display: flex; gap: 9px; }
+.pm-bubble { display: grid; justify-items: center; gap: 3px; font-size: 8px; color: #12232b; }
+.pm-bubble i { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #f2b43c, #5fb3c4); border: 3px solid #f7f4ee; box-shadow: 0 0 0 2px #f2b43c; }
+.pm-bubble b { font-weight: 600; }
+.pm-card { display: flex; gap: 8px; background: #fff; border-radius: 12px; padding: 7px; }
+.pm-cimg { width: 54px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #0e4a5c, #5fb3c4); }
+.pm-ctext { display: grid; align-content: center; font-size: 10px; color: #12232b; }
+.pm-ctext small { color: #0e7a8c; font-weight: 600; }
+.pm-featured { background: #fff; border-radius: 14px; overflow: hidden; }
+.pm-fimg { height: 128px; padding: 9px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(160deg, #5fb3c4 0%, #0e4a5c 60%, #12232b 100%); }
+.pm-fimg small { color: #f2b43c; font-size: 9px; font-weight: 600; }
+.pm-fimg strong { display: block; font-size: 15px; }
+.pm-badge { align-self: flex-start; background: #f2b43c; color: #12232b; border-radius: var(--radius-full); font-size: 8px; font-weight: 600; letter-spacing: 0.6px; padding: 2px 8px; }
+.pm-actions { display: flex; gap: 6px; padding: 8px; }
+.pm-btn { font-size: 9px; font-weight: 600; padding: 5px 9px; border-radius: var(--radius-full); background: #eee8dd; color: #12232b; }
+.pm-btn.primary { background: #0e4a5c; color: #fff; }
+/* The placement being sold. */
+.pm-you { outline: 3px dashed #e0245e; outline-offset: 3px; border-radius: 14px; }
+.pm-bubble.pm-you { outline-offset: 2px; border-radius: 12px; padding: 2px; }
+
+
+  .pm { width: 250px; } .pm-screen { min-height: 470px; }
+  .mocks { margin-top: 24px; }
+</style></head><body>
+
+<section class="page">
+  <div class="cover">
+    <p class="eyebrow">Explore Dearborn · Event promotions</p>
+    <h1>Rate card</h1>
+    <p class="muted">Prices, placements and policies for promoting events in the Explore Dearborn app. Prepared October 23, 2026. Draft for review.</p>
+  </div>
+
+  <h2>Two ways to promote an event</h2>
+  <p>Listing an event is always free. Organizers who want more people to see it can Boost it or make it Featured. <b>Events only</b>: concerts, shows, festivals, markets, classes, fundraisers, sports and grand openings. We don’t run general business ads.</p>
+  <div class="two">
+    <div class="box teal">
+      <p class="eyebrow">More eyes, right away</p>
+      <h3>Boost</h3>
+      <p class="big">from $25</p>
+      <ul>
+        <li>First in <b>Happening soon</b>, the row of bubbles at the top of Discover (right after city reminders like Election Day)</li>
+        <li>Placed near the top of the Discover feed (second card)</li>
+        <li>Starts when approved, runs 7 or 14 days, ends with the event</li>
+        <li>Up to <b>6</b> boosted events at a time</li>
+        <li>Private results link: views, people reached, taps, ticket taps, saves</li>
+      </ul>
+    </div>
+    <div class="box amber">
+      <p class="eyebrow">The big spotlight</p>
+      <h3>Featured</h3>
+      <p class="big">from $79</p>
+      <ul>
+        <li>The large <b>Featured</b> card on Discover: event photo, date, title, place, and <b>See event</b> / <b>Get tickets</b> buttons</li>
+        <li>Everything in Boost</li>
+        <li>Up to <b>3</b> Featured events at a time, taking turns (each app open shows one)</li>
+        <li>Organizer picks the start date; runs 1 or 2 weeks, ends with the event</li>
+        <li>Labeled “Featured”</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <h2>Where each one shows</h2>
+  <p>Both placements are on <b>Discover</b>, the first screen people see when they open the app.</p>
+  <p class="note"><span class="legend"></span>The highlighted outline marks the paid placement.</p>
+  <div class="mocks">
+    <figure>
+  <div class="pm" dir="ltr" aria-hidden="true"><div class="pm-screen">
+    <div class="pm-head"><span class="pm-logo"></span><strong>Got plans?<br>Get some.</strong><span class="pm-wx">☀ 58°</span></div>
+    <div class="pm-search"></div>
+    <div class="pm-kicker">HAPPENING SOON</div>
+    <div class="pm-bubbles"><span class="pm-bubble pm-you"><i></i><b>Your event</b></span><span class="pm-bubble"><i></i><b>Sun</b></span><span class="pm-bubble"><i></i><b>Tue</b></span><span class="pm-bubble"><i></i><b>Fri</b></span></div>
+    <div class="pm-card"><div class="pm-cimg"></div><div class="pm-ctext"><small>Fri · 7:30 PM</small><strong>Symphony Night</strong></div></div><div class="pm-card pm-you"><div class="pm-cimg"></div><div class="pm-ctext"><small>Fri · 7:30 PM</small><strong>Your event</strong></div></div>
+  </div></div><figcaption><b>Boost.</b> The event’s bubble leads Happening soon, and its card sits near the top of the feed.</figcaption></figure>
+    <figure>
+  <div class="pm" dir="ltr" aria-hidden="true"><div class="pm-screen">
+    <div class="pm-head"><span class="pm-logo"></span><strong>Got plans?<br>Get some.</strong><span class="pm-wx">☀ 58°</span></div>
+    <div class="pm-search"></div>
+    <div class="pm-kicker">HAPPENING SOON</div>
+    <div class="pm-bubbles"><span class="pm-bubble"><i></i><b>Sat 7 PM</b></span><span class="pm-bubble"><i></i><b>Sun</b></span><span class="pm-bubble"><i></i><b>Tue</b></span><span class="pm-bubble"><i></i><b>Fri</b></span></div>
+    <div class="pm-card"><div class="pm-cimg"></div><div class="pm-ctext"><small>Fri · 7:30 PM</small><strong>Symphony Night</strong></div></div>
+    <div class="pm-featured pm-you">
+      <div class="pm-fimg"><span class="pm-badge">★ FEATURED</span>
+        <div><small>Sat, Nov 14 · 7 PM</small><strong>Your event</strong></div></div>
+      <div class="pm-actions"><span class="pm-btn primary">See event</span><span class="pm-btn">Get tickets</span></div>
+    </div>
+  </div></div><figcaption><b>Featured.</b> The big card on Discover, with Get tickets when the event sells tickets. Includes Boost.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Pricing: launch, then as the app grows</h2>
+  <p>Start low while the audience is small, and raise prices in steps as monthly active users grow (Admin → Insights). Moving up a stage: once monthly users stay above the next line for 60 days, announce new prices 30 days ahead. Bookings already made keep their price.</p>
+  <table>
+    <thead><tr><th>Stage</th><th>Monthly users</th><th>Boost 7 days</th><th>Boost 14 days</th><th>Featured 1 week</th><th>Featured 2 weeks</th><th>Est. Featured views / week</th></tr></thead>
+    <tbody>
+      <tr class="now"><td>Launch (now)</td><td>under 2,500</td><td>$25</td><td>$39</td><td>$79</td><td>$139</td><td>up to ~700</td></tr><tr><td>Growing</td><td>2,500 – 7,500</td><td>$35</td><td>$55</td><td>$119</td><td>$209</td><td>~700 – 2,100</td></tr><tr><td>Established</td><td>7,500 – 20,000</td><td>$49</td><td>$79</td><td>$179</td><td>$319</td><td>~2,100 – 5,600</td></tr><tr><td>Citywide</td><td>20,000+</td><td>$75</td><td>$119</td><td>$279</td><td>$499</td><td>5,600+</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Views estimate: about 40% of monthly users open the app in a given week, about 3 times; about 70% scroll past the first card; 3 Featured events share the card. So a Featured event gets roughly 0.28 × monthly users views per week, counted once per person per day. Boosted bubbles sit at the top of the screen, so most people who open the app that week see them.</p>
+
+  <h3>What you keep (after Stripe’s 2.9% + 30¢ per card payment)</h3>
+  <table>
+    <thead><tr><th>Stage</th><th>Boost 7 days</th><th>Boost 14 days</th><th>Featured 1 week</th><th>Featured 2 weeks</th></tr></thead>
+    <tbody>
+      <tr class="now"><td>Launch</td><td>$23.98</td><td>$37.57</td><td>$76.41</td><td>$134.67</td></tr><tr><td>Growing</td><td>$33.69</td><td>$53.11</td><td>$115.25</td><td>$202.64</td></tr><tr><td>Established</td><td>$47.28</td><td>$76.41</td><td>$173.51</td><td>$309.45</td></tr><tr><td>Citywide</td><td>$72.53</td><td>$115.25</td><td>$270.61</td><td>$484.23</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Refunds don’t return Stripe’s fee. A rejected promotion costs nothing: the card is only authorized at checkout, never charged.</p>
+
+  <h3>Capacity and what a full month could bring</h3>
+  <table>
+    <thead><tr><th>Stage</th><th>Max at once</th><th>If every spot sells (4 weeks, 1-week Featured + 7-day Boost)</th></tr></thead>
+    <tbody>
+      <tr class="now"><td>Launch</td><td>3 Featured · 6 Boost</td><td>$1,548 / month</td></tr><tr><td>Growing</td><td>3 Featured · 6 Boost</td><td>$2,268 / month</td></tr><tr><td>Established</td><td>3 Featured · 6 Boost</td><td>$3,324 / month</td></tr><tr><td>Citywide</td><td>3 Featured · 6 Boost</td><td>$5,148 / month</td></tr>
+    </tbody>
+  </table>
+  <p class="note">A ceiling, not a forecast: early on, expect a few promotions a month. The limits keep the app from feeling like an ad wall, which is what keeps people opening it.</p>
+
+  <div class="keep">
+  <h3>Later options (not built yet)</h3>
+  <ul>
+    <li><b>Season pass for venues</b> (Established stage): 6 Featured weeks across a season at 20% off.</li>
+    <li><b>Community rate</b>: 25% off for registered nonprofits, schools and places of worship (needs discount codes at checkout).</li>
+    <li><b>Founding partners</b>: until then, use “Add a free promotion” in the admin portal for the first organizers you bring on.</li>
+  </ul>
+  </div>
+</section>
+
+<section>
+  <h2>How it works for the organizer</h2>
+  <ol>
+    <li><b>Pick the event</b> at exploredearborn.com/promote, or submit a new event and choose a promotion in the same form.</li>
+    <li><b>Pay</b> on Stripe’s secure checkout: Apple Pay, Google Pay, or a debit or credit card. The card is <b>authorized, not charged</b>.</li>
+    <li><b>We review it</b> in the admin portal (Promotions → Review), usually within one business day. Approve charges the card; Reject releases the hold. Authorizations lapse after about 7 days, so review within a week.</li>
+    <li><b>It goes live</b>: Boost from the day it’s approved; Featured on the date they picked.</li>
+    <li><b>Results</b>: send them their private results link (Promotions → Results → Email it to them). It updates daily and saves as a PDF.</li>
+  </ol>
+
+  <h2>Rules and policies</h2>
+  <table>
+    <tbody>
+      <tr><td><b>What qualifies</b></td><td>Events people can attend in or near Dearborn. A grand opening, launch party, class or tasting is an event; a standing ad for a business, product or service is not.</td></tr>
+      <tr><td><b>Review</b></td><td>Every promotion is approved by an admin before it goes live. Event details stay accurate: paying doesn’t change names, dates, times or places.</td></tr>
+      <tr><td><b>Sold out or cancelled</b></td><td>Promotions step aside automatically when an event sells out or is cancelled (ticket status is checked every 2 hours from the venue’s own ticketing).</td></tr>
+      <tr><td><b>Refunds</b></td><td>Cancelled event: full refund if the promotion hasn’t started, unused days if it has (Promotions → Refund issues a full refund; partial refunds are done in the Stripe dashboard).</td></tr>
+      <tr><td><b>Dates</b></td><td>A promotion never runs past its event. Featured dates are held at checkout, so two organizers can’t book the same spot.</td></tr>
+      <tr><td><b>Results</b></td><td>Views are counted once per person per day. Taps are opens of the event; ticket taps are taps on Get tickets. Nothing identifies individual people.</td></tr>
+      <tr><td><b>Languages</b></td><td>Promotions show in both English and Arabic, like everything else in the app.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Before you launch it</h2>
+  <ul>
+    <li>Create a Stripe account for Spectecle LLC, then add the keys (setup steps are in the hand-off notes).</li>
+    <li>Confirm the refund policy above and the launch prices; prices can be changed anytime in Promotions → Prices.</li>
+    <li>Paid placements are labeled “Featured” only. Have the labeling reviewed against FTC guidance on paid placements before launch.</li>
+  </ul>
+</section>
+</body></html>
