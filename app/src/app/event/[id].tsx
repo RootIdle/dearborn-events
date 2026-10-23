@@ -19,7 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { categoryName, t, type TKey } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
-import { eventStory, eventText, getAttendees, getEvent, type Attendee, type EventItem } from '@/lib/api';
+import { eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
 import { formatEventWhen, formatLongDate } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
@@ -35,8 +35,10 @@ export default function EventDetailScreen() {
   // Refetch after an RSVP so counts and the attendee list stay in sync.
   const { data, loading, error } = useAsync(
     async () => {
-      const [event, attendees] = await Promise.all([getEvent(id), getAttendees(id, 8).catch(() => [])]);
-      return { event, attendees };
+      const [event, attendees, promotionId] = await Promise.all([getEvent(id), getAttendees(id, 8).catch(() => []), promotionFor(id)]);
+      // A promoted event: opening it counts as a tap in the organizer's report.
+      if (promotionId) logPromotion(promotionId, 'tap');
+      return { event, attendees, promotionId };
     },
     [id, version],
   );
@@ -211,7 +213,10 @@ export default function EventDetailScreen() {
             </View>
           ) : event.ticket_url && !cancelled ? (
             <Pressable
-              onPress={() => WebBrowser.openBrowserAsync(event.ticket_url!)}
+              onPress={() => {
+                if (data?.promotionId) logPromotion(data.promotionId, 'ticket');
+                WebBrowser.openBrowserAsync(event.ticket_url!);
+              }}
               style={({ pressed }) => [styles.tickets, { opacity: pressed ? 0.85 : 1 }]}>
               <SymbolView name="ticket.fill" tintColor={Brand.ink} size={18} />
               <ThemedText style={styles.ticketsText}>{/regist/i.test(event.price_text ?? '') ? t('event.register') : t('event.getTickets')}</ThemedText>

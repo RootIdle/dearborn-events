@@ -1,58 +1,78 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { errorText, fmtDate, supabase, uploadImage } from '../supabase';
+import { errorText, fmtDate, supabase } from '../supabase';
 
-type Business = {
+/**
+ * Paid event promotions (organizers buy them at exploredearborn.com/promote or on the submit form).
+ * The card is only authorized at checkout: Approve charges it, Reject releases the hold.
+ */
+type Promotion = {
   id: string;
-  name: string;
-  tagline: string | null;
-  tagline_ar: string | null;
-  description: string | null;
-  logo_url: string | null;
-  image_url: string | null;
-  website: string | null;
-  phone: string | null;
-  address: string | null;
-  category: string | null;
-  contact_email: string | null;
+  created_at: string;
+  kind: 'featured' | 'boost';
+  package: string | null;
+  price_cents: number;
+  status: 'awaiting_payment' | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+  payment_status: 'unpaid' | 'authorized' | 'captured' | 'released' | 'refunded' | 'failed' | 'comped';
+  event_id: string | null;
+  submission_id: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  contact_name: string;
+  contact_email: string;
+  organization: string | null;
+  report_token: string;
+  review_note: string | null;
+  event: { title: string; starts_at: string; status: string; sold_out: boolean } | null;
+  submission: { title: string; status: string } | null;
 };
 
-type Placement = {
-  id: string;
-  business_id: string;
-  slot: 'day' | 'week';
-  starts_on: string;
-  ends_on: string;
-  status: 'pending' | 'active' | 'cancelled';
-  headline: string | null;
-  headline_ar: string | null;
-  cta_label: string | null;
-  cta_url: string | null;
-  price_cents: number | null;
-  business: { name: string } | null;
+type Package = { code: string; kind: string; label: string; days: number; price_cents: number; active: boolean };
+type Report = {
+  kind: string; starts_on: string; ends_on: string;
+  event: { title: string } | null;
+  totals: { views: number; people: number; taps: number; tickets: number; saves: number; likes: number; going: number };
+  daily: { day: string; views: number; taps: number; tickets: number }[];
 };
+type Summary = { from: string; to: string; revenue_cents: number; promotions: (Report & { id: string; price_cents: number; contact_email: string; organization: string | null; payment_status: string })[] };
 
-type Stat = { placement_id: string; impressions: number; unique_viewers: number; taps: number };
+const VIEWS = { review: 'Review', live: 'Live & scheduled', past: 'Past', summary: 'Monthly summary' } as const;
+type View = keyof typeof VIEWS;
 
+const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Detroit' });
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const reportUrl = (p: Promotion) => `https://exploredearborn.com/report/?t=${p.report_token}`;
+
+const PAYMENT_TAG: Record<Promotion['payment_status'], string> = {
+  unpaid: 'tag', authorized: 'tag amber', captured: 'tag green', released: 'tag', refunded: 'tag red', failed: 'tag red', comped: 'tag green',
+};
+const PAYMENT_TEXT: Record<Promotion['payment_status'], string> = {
+  unpaid: 'not paid', authorized: 'card on hold', captured: 'charged', released: 'hold released', refunded: 'refunded', failed: 'failed', comped: 'free',
+};
 
 export function PromotionsPage() {
-  const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [placements, setPlacements] = useState<Placement[]>([]);
-  const [stats, setStats] = useState<Map<string, Stat>>(new Map());
-  const [editBiz, setEditBiz] = useState<Business | 'new' | null>(null);
-  const [editPl, setEditPl] = useState<Placement | 'new' | null>(null);
+  const [view, setView] = useState<View>('review');
+  const [rows, setRows] = useState<Promotion[] | null>(null);
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [report, setReport] = useState<Promotion | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [pricing, setPricing] = useState(false);
 
   const load = useCallback(async () => {
-    const [b, p, s] = await Promise.all([
-      supabase.from('businesses').select('*').order('name').returns<Business[]>(),
-      supabase.from('featured_placements').select('*, business:businesses(name)').order('starts_on', { ascending: false }).returns<Placement[]>(),
-      supabase.rpc('admin_placement_stats'),
+    const [p, k] = await Promise.all([
+      supabase
+        .from('promotions')
+        .select('*, event:events(title, starts_at, status, sold_out), submission:event_submissions(title, status)')
+        .neq('status', 'awaiting_payment')
+        .order('created_at', { ascending: false })
+        .limit(300)
+        .returns<Promotion[]>(),
+      supabase.from('promotion_packages').select('*').order('sort_order').returns<Package[]>(),
     ]);
-    setBusinesses(b.data ?? []);
-    setPlacements(p.data ?? []);
-    setStats(new Map(((s.data ?? []) as Stat[]).map((x) => [x.placement_id, x])));
+    setRows(p.data ?? []);
+    setPackages(k.data ?? []);
   }, []);
 
   useEffect(() => {
@@ -60,288 +80,325 @@ export function PromotionsPage() {
   }, [load]);
 
   const t = today();
+  const shown = (rows ?? []).filter((p) =>
+    view === 'review' ? p.status === 'pending'
+      : view === 'live' ? p.status === 'approved' && (p.ends_on ?? '') >= t
+        : view === 'past' ? !(p.status === 'pending' || (p.status === 'approved' && (p.ends_on ?? '') >= t))
+          : false,
+  );
+  const waiting = (rows ?? []).filter((p) => p.status === 'pending').length;
+
+  const act = async (p: Promotion, action: 'approve' | 'reject' | 'refund') => {
+    const label = action === 'approve' ? `Approve and charge ${money(p.price_cents)}?` : action === 'reject' ? 'Reject it and release the hold on their card?' : `Refund ${money(p.price_cents)} and take it down?`;
+    if (!confirm(label)) return;
+    const note = action === 'approve' ? '' : prompt('Note for the record (optional, private):') ?? '';
+    setMsg(null);
+    const { data, error } = await supabase.functions.invoke('promotion-review', { body: { promotion_id: p.id, action, note } });
+    if (error || data?.error) {
+      let text = data?.error ?? errorText(error);
+      try {
+        text = (await (error as { context?: Response }).context?.json())?.error ?? text;
+      } catch {
+        // keep the generic message
+      }
+      setMsg({ ok: false, text });
+    } else {
+      setMsg({ ok: true, text: action === 'approve' ? `Approved and charged. Live ${fmtDate(data.starts_on, false)} – ${fmtDate(data.ends_on, false)}. Send them the results link from the row.` : action === 'reject' ? 'Rejected. The hold on their card is released.' : 'Refunded and taken down.' });
+    }
+    load();
+  };
+
   return (
     <>
       <div className="head">
         <div>
           <h1>Promotions</h1>
-          <p className="muted">Featured businesses at the top of Discover. One Day and one Week spot at a time, always labeled Sponsored.</p>
+          <p className="muted">Featured (the big card on Discover, 3 at a time) and Boost (first in Happening soon, 6 at a time). Events only. Approving charges the card; rejecting releases it.</p>
         </div>
         <div className="row">
-          <button className="btn" onClick={() => setEditBiz('new')}>+ Business</button>
-          <button className="btn primary" disabled={!businesses.length} onClick={() => setEditPl('new')}>+ Placement</button>
+          <button className="btn" onClick={() => setPricing(true)}>Prices</button>
+          <button className="btn primary" onClick={() => setAdding(true)}>Add a free promotion</button>
         </div>
       </div>
 
-      <h2>Placements</h2>
-      {placements.length ? (
-        <table style={{ marginBottom: 28 }}>
+      <div className="row" style={{ marginBottom: 16 }}>
+        {(Object.keys(VIEWS) as View[]).map((v) => (
+          <button key={v} className={`btn${view === v ? ' primary' : ''}`} onClick={() => setView(v)}>
+            {VIEWS[v]}{v === 'review' && waiting ? ` (${waiting})` : ''}
+          </button>
+        ))}
+      </div>
+      {msg ? <div className={`notice ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div> : null}
+
+      {view === 'summary' ? (
+        <MonthlySummary />
+      ) : !rows ? (
+        <p className="muted">Loading…</p>
+      ) : !shown.length ? (
+        <div className="card empty">{view === 'review' ? 'Nothing waiting for review.' : view === 'live' ? 'No promotions running or scheduled.' : 'Nothing here yet.'}</div>
+      ) : (
+        <table>
           <thead>
-            <tr>
-              <th>Business</th>
-              <th>Spot</th>
-              <th>Dates</th>
-              <th>Status</th>
-              <th>Views</th>
-              <th>Unique</th>
-              <th>Taps</th>
-            </tr>
+            <tr><th>Event</th><th>Promotion</th><th>Dates</th><th>Organizer</th><th>Payment</th><th></th></tr>
           </thead>
           <tbody>
-            {placements.map((p) => {
-              const s = stats.get(p.id);
-              const live = p.status === 'active' && p.starts_on <= t && p.ends_on >= t;
+            {shown.map((p) => {
+              const title = p.event?.title ?? p.submission?.title ?? '(event removed)';
+              const needsEvent = !p.event_id && p.submission?.status === 'pending';
               return (
-                <tr key={p.id} className="click" onClick={() => setEditPl(p)}>
+                <tr key={p.id}>
                   <td>
-                    <b>{p.business?.name}</b>
-                    <div className="faint">{p.headline}</div>
+                    <b>{title}</b>
+                    <div className="faint">
+                      {p.event ? fmtDate(p.event.starts_at) : needsEvent ? 'New submission: approve it in Submissions first' : ''}
+                      {p.event?.sold_out ? ' · sold out' : ''}
+                      {p.event && p.event.status !== 'scheduled' ? ` · ${p.event.status}` : ''}
+                    </div>
                   </td>
-                  <td>Business of the {p.slot}</td>
                   <td>
-                    {fmtDate(p.starts_on, false)}
-                    {p.ends_on !== p.starts_on ? ` – ${fmtDate(p.ends_on, false)}` : ''}
+                    <span className={`tag${p.kind === 'featured' ? ' amber' : ''}`}>{p.kind === 'featured' ? 'Featured' : 'Boost'}</span>
+                    <div className="faint">{packages.find((k) => k.code === p.package)?.label ?? 'Free'} · {money(p.price_cents)}</div>
+                  </td>
+                  <td className="faint" style={{ whiteSpace: 'nowrap' }}>
+                    {p.status === 'pending' && p.kind === 'boost' ? 'Starts when approved' : `${fmtDate(p.starts_on, false)} –`}
+                    <br />
+                    {p.status === 'pending' && p.kind === 'boost' ? `up to ${fmtDate(p.ends_on, false)}` : fmtDate(p.ends_on, false)}
                   </td>
                   <td>
-                    {live ? <span className="tag green">Live now</span> : <span className={`tag ${p.status === 'cancelled' ? 'red' : p.status === 'pending' ? 'amber' : ''}`}>{p.status}</span>}
+                    {p.contact_name}
+                    <div className="faint">{p.organization ? `${p.organization} · ` : ''}<a href={`mailto:${p.contact_email}`}>{p.contact_email}</a></div>
                   </td>
-                  <td>{s?.impressions ?? 0}</td>
-                  <td>{s?.unique_viewers ?? 0}</td>
-                  <td>{s?.taps ?? 0}</td>
+                  <td>
+                    <span className={PAYMENT_TAG[p.payment_status]}>{PAYMENT_TEXT[p.payment_status]}</span>
+                    {p.status !== 'approved' && p.status !== 'pending' ? <div className="faint">{p.status}</div> : null}
+                    {p.review_note ? <div className="faint">{p.review_note}</div> : null}
+                  </td>
+                  <td>
+                    <div className="row">
+                      {p.status === 'pending' ? (
+                        <>
+                          <button className="btn ok small" disabled={!p.event_id} title={needsEvent ? 'Approve the event in Submissions first' : ''} onClick={() => act(p, 'approve')}>Approve & charge</button>
+                          <button className="btn danger small" onClick={() => act(p, 'reject')}>Reject</button>
+                        </>
+                      ) : null}
+                      {p.status === 'approved' ? <button className="btn small" onClick={() => setReport(p)}>Results</button> : null}
+                      {p.status === 'approved' && p.payment_status === 'captured' ? <button className="btn danger small" onClick={() => act(p, 'refund')}>Refund</button> : null}
+                    </div>
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      ) : (
-        <div className="card empty" style={{ marginBottom: 28 }}>No placements yet. Add a business, then book its first spot.</div>
       )}
 
-      <h2>Businesses</h2>
-      {businesses.length ? (
-        <table>
-          <thead>
-            <tr>
-              <th style={{ width: 64 }}></th>
-              <th>Name</th>
-              <th>Category</th>
-              <th>Contact</th>
-            </tr>
-          </thead>
-          <tbody>
-            {businesses.map((b) => (
-              <tr key={b.id} className="click" onClick={() => setEditBiz(b)}>
-                <td>{b.logo_url || b.image_url ? <img className="thumb" src={(b.logo_url ?? b.image_url)!} alt="" /> : <div className="thumb" />}</td>
-                <td>
-                  <b>{b.name}</b>
-                  <div className="faint">{b.tagline}</div>
-                </td>
-                <td>{b.category}</td>
-                <td className="faint">{[b.contact_email, b.phone].filter(Boolean).join(' · ')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className="card empty">No businesses yet.</div>
-      )}
-
-      {editBiz ? <BusinessEditor biz={editBiz === 'new' ? null : editBiz} onClose={() => setEditBiz(null)} onSaved={() => { setEditBiz(null); load(); }} /> : null}
-      {editPl ? (
-        <PlacementEditor placement={editPl === 'new' ? null : editPl} businesses={businesses} onClose={() => setEditPl(null)} onSaved={() => { setEditPl(null); load(); }} />
-      ) : null}
+      {report ? <ReportDrawer p={report} onClose={() => setReport(null)} /> : null}
+      {adding ? <AddFree packages={packages} onClose={(text) => { setAdding(false); if (text) { setMsg({ ok: true, text }); load(); } }} /> : null}
+      {pricing ? <PriceDrawer packages={packages} onClose={() => { setPricing(false); load(); }} /> : null}
     </>
   );
 }
 
-function useForm<T extends object>(initial: T) {
-  const [f, setF] = useState<T>(initial);
-  const set = (k: keyof T, v: unknown) => setF((p) => ({ ...p, [k]: v }));
-  return [f, set] as const;
-}
-
-const blankToNull = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' && !v.trim() ? null : typeof v === 'string' ? v.trim() : v])) as T;
-
-function BusinessEditor({ biz, onClose, onSaved }: { biz: Business | null; onClose: () => void; onSaved: () => void }) {
-  const [f, set] = useForm<Omit<Business, 'id'>>({
-    name: biz?.name ?? '', tagline: biz?.tagline ?? '', tagline_ar: biz?.tagline_ar ?? '', description: biz?.description ?? '', logo_url: biz?.logo_url ?? '',
-    image_url: biz?.image_url ?? '', website: biz?.website ?? '', phone: biz?.phone ?? '', address: biz?.address ?? '', category: biz?.category ?? '', contact_email: biz?.contact_email ?? '',
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    const row = blankToNull(f);
-    const { error } = biz ? await supabase.from('businesses').update(row).eq('id', biz.id) : await supabase.from('businesses').insert(row);
-    setBusy(false);
-    if (error) setError(errorText(error));
-    else onSaved();
-  };
-
-  const input = (k: keyof typeof f, label: string, full = false, dir?: 'rtl') => (
-    <div className={`field${full ? ' full' : ''}`}>
-      <label>{label}</label>
-      <input dir={dir} value={String(f[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
-    </div>
-  );
-  const upload = (k: 'logo_url' | 'image_url', label: string) => (
-    <div className="field">
-      <label>{label}</label>
-      {f[k] ? <img className="preview" style={{ maxHeight: 120 }} src={String(f[k])} alt="" /> : null}
-      <input
-        type="file"
-        accept="image/*"
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          setBusy(true);
-          try {
-            set(k, await uploadImage(file, 'businesses'));
-          } catch (err) {
-            setError(errorText(err));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-    </div>
-  );
-
+function Stats({ r }: { r: Report }) {
+  const t = r.totals;
+  const max = Math.max(1, ...r.daily.map((d) => d.views));
   return (
-    <Drawer title={biz ? 'Edit business' : 'Add business'} busy={busy} onClose={onClose} onSave={save} error={error}>
-      <div className="form">
-        {input('name', 'Name', true)}
-        {input('tagline', 'Tagline (shown on the card)', true)}
-        {input('tagline_ar', 'Tagline (Arabic)', true, 'rtl')}
-        <div className="field full">
-          <label>Description</label>
-          <textarea value={String(f.description ?? '')} onChange={(e) => set('description', e.target.value)} />
-        </div>
-        {upload('logo_url', 'Logo')}
-        {upload('image_url', 'Photo')}
-        {input('website', 'Website')}
-        {input('phone', 'Phone')}
-        {input('address', 'Address', true)}
-        {input('category', 'Category (e.g. restaurant, salon)')}
-        {input('contact_email', 'Contact email (private)')}
+    <>
+      <div className="grid stats" style={{ margin: '14px 0' }}>
+        <div className="card stat"><b>{t.views}</b>views</div>
+        <div className="card stat"><b>{t.people}</b>people reached</div>
+        <div className="card stat"><b>{t.taps}</b>taps</div>
+        <div className="card stat"><b>{t.tickets}</b>ticket taps</div>
+        <div className="card stat"><b>{t.saves}</b>saves</div>
+        <div className="card stat"><b>{t.likes}</b>likes</div>
       </div>
-    </Drawer>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 140 }}>
+        {r.daily.map((d) => (
+          <div key={d.day} title={`${d.day}: ${d.views} views, ${d.taps} taps`} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 3, fontSize: 11 }}>
+            <div style={{ width: '100%', minHeight: 2, height: `${(d.views / max) * 100}%`, background: 'var(--teal, #0e4a5c)', borderRadius: '4px 4px 0 0' }} />
+            <span className="faint">{d.day.slice(5)}</span>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
-function PlacementEditor({ placement, businesses, onClose, onSaved }: { placement: Placement | null; businesses: Business[]; onClose: () => void; onSaved: () => void }) {
-  const [f, set] = useForm({
-    business_id: placement?.business_id ?? businesses[0]?.id ?? '',
-    slot: placement?.slot ?? 'day',
-    starts_on: placement?.starts_on ?? today(),
-    ends_on: placement?.ends_on ?? today(),
-    status: placement?.status ?? 'active',
-    headline: placement?.headline ?? '',
-    headline_ar: placement?.headline_ar ?? '',
-    cta_label: placement?.cta_label ?? '',
-    cta_url: placement?.cta_url ?? '',
-    price: placement?.price_cents != null ? String(placement.price_cents / 100) : '',
-  });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const save = async () => {
-    setBusy(true);
-    setError(null);
-    const { price, ...rest } = blankToNull(f);
-    const row = { ...rest, price_cents: price ? Math.round(Number(price) * 100) : null };
-    const { error } = placement ? await supabase.from('featured_placements').update(row).eq('id', placement.id) : await supabase.from('featured_placements').insert(row);
-    setBusy(false);
-    if (error) setError(errorText(error));
-    else onSaved();
-  };
-
-  return (
-    <Drawer title={placement ? 'Edit placement' : 'Book a placement'} busy={busy} onClose={onClose} onSave={save} error={error}>
-      <div className="form">
-        <div className="field full">
-          <label>Business</label>
-          <select value={f.business_id} onChange={(e) => set('business_id', e.target.value)}>
-            {businesses.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label>Spot</label>
-          <select
-            value={f.slot}
-            onChange={(e) => {
-              set('slot', e.target.value);
-              set('ends_on', e.target.value === 'week' ? addDays(f.starts_on, 6) : f.starts_on);
-            }}>
-            <option value="day">Business of the Day</option>
-            <option value="week">Business of the Week</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>Status</label>
-          <select value={f.status} onChange={(e) => set('status', e.target.value)}>
-            <option value="active">Active (shows in the app on its dates)</option>
-            <option value="pending">Pending (booked, not shown)</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-        <div className="field">
-          <label>Starts</label>
-          <input
-            type="date"
-            value={f.starts_on}
-            onChange={(e) => {
-              set('starts_on', e.target.value);
-              set('ends_on', f.slot === 'week' ? addDays(e.target.value, 6) : e.target.value);
-            }}
-          />
-        </div>
-        <div className="field">
-          <label>Ends</label>
-          <input type="date" value={f.ends_on} onChange={(e) => set('ends_on', e.target.value)} />
-        </div>
-        <div className="field full">
-          <label>Headline (optional; defaults to the tagline)</label>
-          <input value={f.headline} onChange={(e) => set('headline', e.target.value)} />
-        </div>
-        <div className="field full">
-          <label>Headline (Arabic)</label>
-          <input dir="rtl" value={f.headline_ar} onChange={(e) => set('headline_ar', e.target.value)} />
-        </div>
-        <div className="field">
-          <label>Button label</label>
-          <input value={f.cta_label} placeholder="Order now" onChange={(e) => set('cta_label', e.target.value)} />
-        </div>
-        <div className="field">
-          <label>Button link</label>
-          <input value={f.cta_url} placeholder="https://" onChange={(e) => set('cta_url', e.target.value)} />
-        </div>
-        <div className="field">
-          <label>Price paid ($, private)</label>
-          <input inputMode="decimal" value={f.price} onChange={(e) => set('price', e.target.value)} />
-        </div>
-      </div>
-    </Drawer>
-  );
-}
-
-export function Drawer({ title, busy, error, onClose, onSave, children }: { title: string; busy: boolean; error: string | null; onClose: () => void; onSave: () => void; children: React.ReactNode }) {
+function ReportDrawer({ p, onClose }: { p: Promotion; onClose: () => void }) {
+  const [r, setR] = useState<Report | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    supabase.rpc('admin_promotion_report', { p_id: p.id }).then(({ data }) => setR(data as Report));
+  }, [p.id]);
   return (
     <div className="drawer-bg" onClick={onClose}>
       <div className="drawer" onClick={(e) => e.stopPropagation()}>
         <div className="bar">
-          <h1 style={{ fontSize: 22 }}>{title}</h1>
+          <h2 style={{ margin: 0 }}>{p.event?.title ?? 'Results'}</h2>
+          <button className="btn small" onClick={onClose}>Close</button>
+        </div>
+        <p className="muted">{p.kind === 'featured' ? 'Featured' : 'Boost'} · {fmtDate(p.starts_on, false)} – {fmtDate(p.ends_on, false)} · {p.contact_name} ({p.contact_email})</p>
+        <div className="card" style={{ marginBottom: 14 }}>
+          <b>Their results link</b>
+          <p className="faint" style={{ wordBreak: 'break-all' }}>{reportUrl(p)}</p>
           <div className="row">
-            <button className="btn" onClick={onClose}>Cancel</button>
-            <button className="btn primary" disabled={busy} onClick={onSave}>{busy ? 'Saving…' : 'Save'}</button>
+            <button className="btn small primary" onClick={() => navigator.clipboard.writeText(reportUrl(p)).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</button>
+            <a className="btn small" href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your Explore Dearborn results: ${p.event?.title ?? ''}`)}&body=${encodeURIComponent(`Hi ${p.contact_name},\n\nYour promotion is live. You can follow its results here (updated daily):\n${reportUrl(p)}\n\nThanks,\nExplore Dearborn`)}`}>Email it to them</a>
+            <a className="btn small" href={reportUrl(p)} target="_blank" rel="noreferrer noopener">Open</a>
           </div>
         </div>
-        {error ? <div className="notice err">{error}</div> : null}
-        {children}
+        {r ? <Stats r={r} /> : <p className="muted">Loading…</p>}
+        <p className="faint">Views count each person once a day. Taps are opens of the event; ticket taps are taps on Get tickets.</p>
+      </div>
+    </div>
+  );
+}
+
+function MonthlySummary() {
+  const [month, setMonth] = useState(today().slice(0, 7));
+  const [s, setS] = useState<Summary | null>(null);
+  useEffect(() => {
+    setS(null);
+    supabase.rpc('admin_promotion_summary', { p_month: `${month}-01` }).then(({ data }) => setS(data as Summary));
+  }, [month]);
+  const sum = (k: keyof Report['totals']) => (s?.promotions ?? []).reduce((a, p) => a + (p.totals?.[k] ?? 0), 0);
+  return (
+    <div className="summary">
+      <div className="toolbar no-print">
+        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} style={{ minWidth: 0 }} />
+        <button className="btn" onClick={() => print()}>Print or save as PDF</button>
+      </div>
+      {!s ? <p className="muted">Loading…</p> : (
+        <>
+          <h2>Explore Dearborn promotions · {new Date(`${month}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2>
+          <div className="grid stats" style={{ margin: '14px 0' }}>
+            <div className="card stat"><b>{s.promotions.length}</b>promotions</div>
+            <div className="card stat"><b>{sum('views')}</b>views</div>
+            <div className="card stat"><b>{sum('taps')}</b>taps</div>
+            <div className="card stat"><b>{sum('tickets')}</b>ticket taps</div>
+            <div className="card stat"><b>{money(s.revenue_cents)}</b>charged this month</div>
+          </div>
+          {s.promotions.length ? (
+            <table>
+              <thead><tr><th>Event</th><th>Type</th><th>Dates</th><th>Views</th><th>People</th><th>Taps</th><th>Ticket taps</th><th>Saves</th><th>Paid</th></tr></thead>
+              <tbody>
+                {s.promotions.map((p) => (
+                  <tr key={p.id}>
+                    <td><b>{p.event?.title}</b><div className="faint">{p.organization ?? p.contact_email}</div></td>
+                    <td>{p.kind === 'featured' ? 'Featured' : 'Boost'}</td>
+                    <td className="faint" style={{ whiteSpace: 'nowrap' }}>{fmtDate(p.starts_on, false)} – {fmtDate(p.ends_on, false)}</td>
+                    <td>{p.totals.views}</td><td>{p.totals.people}</td><td>{p.totals.taps}</td><td>{p.totals.tickets}</td><td>{p.totals.saves}</td>
+                    <td>{p.payment_status === 'comped' ? 'Free' : money(p.price_cents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <div className="card empty">No promotions ran this month.</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A promotion with no payment: founding partners, community groups, make-goods. */
+function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: string) => void }) {
+  const [q, setQ] = useState('');
+  const [options, setOptions] = useState<{ id: string; title: string; starts_at: string }[]>([]);
+  const [event, setEvent] = useState<{ id: string; title: string; starts_at: string } | null>(null);
+  const [pkg, setPkg] = useState(packages[0]?.code ?? '');
+  const [start, setStart] = useState(today());
+  const [f, setF] = useState({ contact_name: '', contact_email: '', organization: '' });
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    if (q.trim().length < 2 || event) return setOptions([]);
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('events').select('id, title, starts_at').ilike('title', `%${q.trim()}%`).eq('kind', 'event').is('duplicate_of', null).gte('starts_at', new Date().toISOString()).order('starts_at').limit(8);
+      setOptions(data ?? []);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q, event]);
+
+  const save = async () => {
+    const k = packages.find((x) => x.code === pkg);
+    if (!event || !k) return setErr('Pick an event and a promotion.');
+    const eventDay = new Date(event.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Detroit' });
+    const ends = [addDays(start, k.days - 1), eventDay].sort()[0];
+    if (ends < start) return setErr('That start date is after the event.');
+    const { error } = await supabase.from('promotions').insert({
+      kind: k.kind, package: k.code, price_cents: 0, status: 'approved', payment_status: 'comped', event_id: event.id,
+      starts_on: start, ends_on: ends, contact_name: f.contact_name.trim(), contact_email: f.contact_email.trim(), organization: f.organization.trim() || null,
+      reviewed_at: new Date().toISOString(), review_note: 'Free (added in the portal)',
+    });
+    if (error) return setErr(errorText(error));
+    onClose(`Added: ${k.label} for “${event.title}”, ${fmtDate(start, false)} – ${fmtDate(ends, false)}.`);
+  };
+
+  return (
+    <div className="drawer-bg" onClick={() => onClose()}>
+      <div className="drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="bar"><h2 style={{ margin: 0 }}>Add a free promotion</h2><button className="btn small" onClick={() => onClose()}>Close</button></div>
+        <p className="muted">No payment. For founding partners, community groups, or making up for a problem. It still counts toward the 3 Featured / 6 Boost limit.</p>
+        {err ? <div className="notice err">{err}</div> : null}
+        <div className="form">
+          <div className="field full">
+            <label>Event</label>
+            <input value={event ? event.title : q} onChange={(e) => { setEvent(null); setQ(e.target.value); }} placeholder="Search upcoming events" />
+            {options.length && !event ? (
+              <div className="card" style={{ padding: 6 }}>
+                {options.map((o) => <button key={o.id} className="btn small" style={{ margin: 3 }} onClick={() => setEvent(o)}>{o.title} · {fmtDate(o.starts_at, false)}</button>)}
+              </div>
+            ) : null}
+          </div>
+          <div className="field">
+            <label>Promotion</label>
+            <select value={pkg} onChange={(e) => setPkg(e.target.value)}>{packages.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}</select>
+          </div>
+          <div className="field">
+            <label>Starts</label>
+            <input type="date" value={start} min={today()} onChange={(e) => setStart(e.target.value)} />
+          </div>
+          <div className="field"><label>Contact name</label><input value={f.contact_name} onChange={(e) => setF({ ...f, contact_name: e.target.value })} /></div>
+          <div className="field"><label>Contact email</label><input type="email" value={f.contact_email} onChange={(e) => setF({ ...f, contact_email: e.target.value })} /></div>
+          <div className="field full"><label>Organization (optional)</label><input value={f.organization} onChange={(e) => setF({ ...f, organization: e.target.value })} /></div>
+        </div>
+        <button className="btn primary" style={{ marginTop: 12 }} disabled={!event || f.contact_name.trim().length < 2 || !f.contact_email.includes('@')} onClick={save}>Add promotion</button>
+      </div>
+    </div>
+  );
+}
+
+function PriceDrawer({ packages, onClose }: { packages: Package[]; onClose: () => void }) {
+  const [rows, setRows] = useState(packages.map((p) => ({ ...p, dollars: (p.price_cents / 100).toString() })));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async () => {
+    for (const r of rows) {
+      const cents = Math.round(Number(r.dollars) * 100);
+      if (!Number.isFinite(cents) || cents < 0) return setMsg({ ok: false, text: `Check the price for ${r.label}.` });
+      const { error } = await supabase.from('promotion_packages').update({ price_cents: cents, active: r.active }).eq('code', r.code);
+      if (error) return setMsg({ ok: false, text: errorText(error) });
+    }
+    setMsg({ ok: true, text: 'Saved. New checkouts use these prices right away; existing orders keep the price they paid.' });
+  };
+  return (
+    <div className="drawer-bg" onClick={onClose}>
+      <div className="drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="bar"><h2 style={{ margin: 0 }}>Prices</h2><button className="btn small" onClick={onClose}>Close</button></div>
+        {msg ? <div className={`notice ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div> : null}
+        <table>
+          <thead><tr><th>Promotion</th><th>Days</th><th>Price ($)</th><th>On sale</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.code}>
+                <td>{r.label}</td>
+                <td>{r.days}</td>
+                <td><input value={r.dollars} inputMode="decimal" style={{ width: 90 }} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, dollars: e.target.value } : x)))} /></td>
+                <td><input type="checkbox" checked={r.active} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, active: e.target.checked } : x)))} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button className="btn primary" style={{ marginTop: 12 }} onClick={save}>Save prices</button>
       </div>
     </div>
   );

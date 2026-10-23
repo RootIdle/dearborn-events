@@ -257,12 +257,8 @@ export const ar: Dictionary = {
     },
   },
   featured: {
-    today: 'مميز اليوم',
-    week: 'مميز هذا الأسبوع',
-    sponsored: 'إعلان',
-    visit: 'زيارة',
-    call: 'اتصال',
-    directions: 'الاتجاهات',
+    label: 'مميّز',
+    seeEvent: 'شاهد الفعالية',
   },
   alerts: {
     cityNotice: 'إشعار من المدينة',

@@ -58,22 +58,6 @@ export type Alert = {
   event: { title_ar: string | null } | null;
 };
 
-export type Featured = {
-  placement_id: string;
-  slot: 'day' | 'week';
-  name: string;
-  headline: string | null;
-  headline_ar: string | null;
-  description: string | null;
-  logo_url: string | null;
-  image_url: string | null;
-  cta_label: string | null;
-  cta_url: string | null;
-  phone: string | null;
-  address: string | null;
-  category: string | null;
-};
-
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
   'organizer_name, price_text, is_free, ticket_url, sold_out, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
@@ -97,10 +81,6 @@ export function eventStory(e: Pick<EventItem, 'why' | 'why_ar' | 'fun_fact' | 'f
 
 export function alertTitle(a: Alert): string {
   return (getLang() === 'ar' && a.event?.title_ar) || a.title;
-}
-
-export function featuredHeadline(f: Featured): string | null {
-  return (getLang() === 'ar' && f.headline_ar) || f.headline;
 }
 
 export async function getCategories(): Promise<Category[]> {
@@ -212,19 +192,43 @@ export async function getActiveAlerts(): Promise<Alert[]> {
   return data.sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 }
 
-/** Today's featured business: the daily slot wins over the weekly one. */
-export async function getFeatured(): Promise<Featured | null> {
-  const { data, error } = await supabase.from('current_featured').select('*').returns<Featured[]>();
+/** A paid promotion running today (organizers buy them at exploredearborn.com/promote). */
+export type Promoted = { promotionId: string; event: EventItem };
+
+/**
+ * Today's promotions: Featured (the Featured card; it includes everything Boost gets) and Boost (first in
+ * Happening soon, near the top of the feed). Events only; sold-out and past events are already left out.
+ */
+export async function getPromotions(): Promise<{ featured: Promoted[]; boosted: Promoted[] }> {
+  const { data: rows, error } = await supabase.rpc('live_promotions');
   if (error) throw error;
-  return data.find((f) => f.slot === 'day') ?? data[0] ?? null;
+  const data = (rows ?? []) as { promotion_id: string; kind: 'featured' | 'boost'; event_id: string }[];
+  if (!data.length) return { featured: [], boosted: [] };
+  const { data: events, error: evErr } = await supabase.from('events').select(EVENT_SELECT).in('id', [...new Set(data.map((p) => p.event_id))]).returns<EventItem[]>();
+  if (evErr) throw evErr;
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const list = data.flatMap((p) => (byId.has(p.event_id) ? [{ kind: p.kind, promotionId: p.promotion_id, event: byId.get(p.event_id)! }] : []));
+  const featured = list.filter((p) => p.kind === 'featured');
+  return {
+    featured,
+    // Featured includes Boost; one entry per event.
+    boosted: list.filter((p, i) => list.findIndex((x) => x.event.id === p.event.id) === i),
+  };
 }
 
-export type PlacementEventKind = 'impression' | 'tap' | 'call' | 'directions' | 'website';
+/** The promotion running for one event today, if any (for the event page's taps and ticket taps). */
+export async function promotionFor(eventId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('live_promotions');
+  if (error) return null;
+  return ((data ?? []) as { promotion_id: string; event_id: string }[]).find((p) => p.event_id === eventId)?.promotion_id ?? null;
+}
 
-/** Fire-and-forget; analytics must never break the UI. */
-export function logPlacementEvent(placementId: string, kind: PlacementEventKind) {
+export type PromotionEventKind = 'impression' | 'tap' | 'ticket';
+
+/** Counts toward the organizer's report (one per person per day). Fire-and-forget: never breaks the UI. */
+export function logPromotion(promotionId: string, kind: PromotionEventKind) {
   getDeviceId()
-    .then((device_id) => supabase.from('placement_events').insert({ placement_id: placementId, kind, device_id }))
-    .then((res) => res.error && console.warn('placement log failed', res.error.message))
+    .then((device_id) => supabase.rpc('log_promotion', { p_promotion: promotionId, p_kind: kind, p_device_id: device_id }))
+    .then((res) => res.error && console.warn('promotion log failed', res.error.message))
     .catch(() => {});
 }

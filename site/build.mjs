@@ -10,7 +10,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { advertisePage, homePage, notFoundPage, privacyPage, submitPage, supportPage, termsPage } from './src/pages.mjs';
+import { homePage, notFoundPage, privacyPage, submitPage, supportPage, termsPage } from './src/pages.mjs';
+import { promotePage, promoteThanksPage, reportPage } from './src/promote-pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
@@ -28,8 +29,16 @@ const write = (path, content) => {
 // Pages (clean URLs: /advertise/ → advertise/index.html)
 write('index.html', homePage('en', cfg));
 write('ar/index.html', homePage('ar', cfg));
-write('advertise/index.html', advertisePage('en', cfg));
-write('ar/advertise/index.html', advertisePage('ar', cfg));
+// Promotions (events only). /advertise/ was the old business page; it now shows the same page as /promote/.
+write('promote/index.html', promotePage('en', cfg));
+write('ar/promote/index.html', promotePage('ar', cfg));
+write('advertise/index.html', promotePage('en', cfg, 'advertise'));
+write('ar/advertise/index.html', promotePage('ar', cfg, 'advertise'));
+write('promote/thanks/index.html', promoteThanksPage('en', cfg));
+write('ar/promote/thanks/index.html', promoteThanksPage('ar', cfg));
+write('report/index.html', reportPage(cfg));
+write('assets/promote.js', readFileSync(join(here, 'src/promote.js')));
+write('assets/report.js', readFileSync(join(here, 'src/report.js')));
 write('submit/index.html', submitPage('en', cfg));
 write('ar/submit/index.html', submitPage('ar', cfg));
 write('assets/submit.js', readFileSync(join(here, 'src/submit.js')));
@@ -78,10 +87,10 @@ if (cfg.appleTeamId) {
   );
 }
 
-write('robots.txt', `User-agent: *\nDisallow: /e/\nDisallow: /admin/\nSitemap: ${cfg.url}/sitemap.xml\n`);
+write('robots.txt', `User-agent: *\nDisallow: /e/\nDisallow: /admin/\nDisallow: /report/\nDisallow: /promote/thanks/\nSitemap: ${cfg.url}/sitemap.xml\n`);
 write(
   'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/advertise/', '/ar/advertise/', '/privacy/', '/terms/', '/support/', '/submit/', '/ar/submit/']
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/promote/', '/ar/promote/', '/privacy/', '/terms/', '/support/', '/submit/', '/ar/submit/']
     .map((p) => `  <url><loc>${cfg.url}${p}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );

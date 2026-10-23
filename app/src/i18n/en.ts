@@ -210,12 +210,8 @@ export const en = {
     interested: { one: '{count} interested', other: '{count} interested' },
   },
   featured: {
-    today: 'FEATURED TODAY',
-    week: 'FEATURED THIS WEEK',
-    sponsored: 'SPONSORED',
-    visit: 'Visit',
-    call: 'Call',
-    directions: 'Directions',
+    label: 'FEATURED',
+    seeEvent: 'See event',
   },
   alerts: {
     cityNotice: 'City notice',

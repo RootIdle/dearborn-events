@@ -1,3 +1,5 @@
+import { promoteFieldset } from './promote-pages.mjs';
+import { promoteStrings } from './promote-strings.mjs';
 import { strings } from './strings.mjs';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -23,7 +25,7 @@ function altPath(lang, page) {
 export function layout({ lang = 'en', page, title, description, body, cfg, canonical, ogImage, noindex = false }) {
   const s = strings[lang];
   const href = (p) => (lang === 'ar' ? `/ar${p}` : p);
-  const hasAlt = ['home', 'advertise', 'submit'].includes(page);
+  const hasAlt = ['home', 'advertise', 'promote', 'submit'].includes(page);
   const url = cfg.url + (canonical ?? (page === 'home' ? href('/') : href(`/${page}/`)));
   return `<!doctype html>
 <html lang="${lang}" dir="${s.dir}" data-theme="light">
@@ -58,7 +60,7 @@ ${cfg.appleTeamId && cfg.appStoreId ? `<meta name="apple-itunes-app" content="ap
   <div class="wrap">
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="250" height="40"></a>
     <nav class="nav">
-      <a href="${href('/advertise/')}">${esc(s.nav.advertise)}</a>
+      <a href="${href('/promote/')}">${esc(s.nav.advertise)}</a>
       <a href="mailto:${cfg.contactEmail}">${esc(s.nav.contact)}</a>
       ${hasAlt ? `<a class="lang" href="${altPath(lang, page)}" hreflang="${lang === 'en' ? 'ar' : 'en'}">${esc(s.otherLang)}</a>` : ''}
     </nav>
@@ -74,7 +76,7 @@ ${body}
       <a href="/terms/">${esc(s.footer.terms)}</a>
       <a href="${href('/submit/')}">${esc(s.footer.submit)}</a>
       <a href="/support/">${esc(s.footer.support)}</a>
-      <a href="${href('/advertise/')}">${esc(s.footer.advertise)}</a>
+      <a href="${href('/promote/')}">${esc(s.footer.advertise)}</a>
       <a href="mailto:${cfg.contactEmail}">${esc(s.footer.contact)}</a>
     </nav>
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="200" height="32"></a>
@@ -110,7 +112,7 @@ function phoneMockup(lang) {
 export function homePage(lang, cfg) {
   const s = strings[lang];
   const h = s.home;
-  const advertise = lang === 'ar' ? '/ar/advertise/' : '/advertise/';
+  const advertise = lang === 'ar' ? '/ar/promote/' : '/promote/';
   const body = `
 <div class="hero"><div class="wrap">
   <div>
@@ -321,7 +323,8 @@ export function submitPage(lang, cfg) {
 <section><div class="wrap">
 <form id="submit-event" class="submit-form" novalidate
   data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}"
-  data-sending="${esc(f.sending)}" data-send="${esc(f.send)}" data-thanks="${esc(f.thanks)}" data-error="${esc(f.error)}" data-choose="${esc(f.chooseCategory)}" data-lang="${lang}">
+  data-sending="${esc(f.sending)}" data-send="${esc(f.send)}" data-thanks="${esc(f.thanks)}" data-error="${esc(f.error)}" data-choose="${esc(f.chooseCategory)}" data-lang="${lang}"
+  data-pay-label="${esc(promoteStrings[lang].submit.sendPay)}" data-paying="${esc(promoteStrings[lang].paying)}" data-pay-failed="${esc(promoteStrings[lang].submit.payFailed)}" data-pay-later="${esc(promoteStrings[lang].submit.payLater)}">
   <fieldset>
     <legend>${esc(f.you)}</legend>
     ${field('s-name', f.name, '<input id="s-name" name="submitter_name" required maxlength="80" autocomplete="name">')}
@@ -349,11 +352,13 @@ export function submitPage(lang, cfg) {
     <p class="hint">${esc(f.flyerHint)}</p>
     <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
   </fieldset>
+  ${promoteFieldset(lang)}
   <p class="hint">${esc(f.note)}</p>
   <p class="form-msg" role="status" aria-live="polite"></p>
   <button class="btn" type="submit">${esc(f.send)}</button>
 </form>
 </div></section>
+<script src="/assets/promote.js?v=${cfg.buildId}" defer></script>
 <script src="/assets/submit.js?v=${cfg.buildId}" defer></script>`;
   return layout({ lang, page: 'submit', title: f.title, description: f.description, body, cfg });
 }

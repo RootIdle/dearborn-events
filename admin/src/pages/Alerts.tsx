@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { errorText, fmtDate, fromLocalInput, supabase, toLocalInput } from '../supabase';
-import { Drawer } from './Promotions';
+import { Drawer } from './Drawer';
 
 export type Alert = {
   id: string;

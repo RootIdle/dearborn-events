@@ -8,6 +8,9 @@
   var button = form.querySelector('button[type=submit]');
   var headers = { apikey: d.key, Authorization: 'Bearer ' + d.key };
   var via = /[?&]via=app\b/.test(location.search) ? 'app' : 'web';
+  // The optional "Promote it" step (promote.js builds the choices from the database).
+  var promoBox = form.querySelector('.promo-options');
+  if (promoBox && window.EDPromote) window.EDPromote.buildOptions(promoBox, d);
 
   // Categories from the database, in the page's language where we know the Arabic name.
   var AR = { entertainment: 'ترفيه', festivals: 'مهرجانات وأسواق', 'arts-culture': 'فنون وثقافة', family: 'العائلة والأطفال', 'sports-rec': 'رياضة واستجمام', library: 'المكتبة', seniors: 'كبار السن', community: 'المجتمع' };
@@ -117,6 +120,25 @@
       })
       .then(function (r) {
         if (r.ok) {
+          var choice = form.querySelector('input[name=package]:checked');
+          if (choice && choice.value && window.EDPromote) {
+            // Promoted: the submission is saved; now pay for the promotion (Stripe Checkout).
+            return r.json().then(function (submissionId) {
+              button.textContent = d.paying;
+              return window.EDPromote.checkout(d, {
+                package: choice.value,
+                submission_id: submissionId,
+                starts_on: choice.dataset.kind === 'featured' ? form.elements.starts_on.value : undefined,
+                contact_name: v('submitter_name'),
+                contact_email: v('submitter_email'),
+                organization: v('organization'),
+              }).then(function (err) {
+                if (!err) return new Promise(function () {}); // leaving for Stripe; keep the button busy
+                form.reset();
+                show(d.payFailed + ' ' + (err === 'error' ? '' : err) + ' ' + d.payLater, false);
+              });
+            });
+          }
           form.reset();
           show(d.thanks, true);
           form.querySelector('fieldset').scrollIntoView({ behavior: 'smooth', block: 'start' });

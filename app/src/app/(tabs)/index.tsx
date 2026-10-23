@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView } from 'expo-symbols';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,7 +17,7 @@ import { App } from '@/constants/app';
 import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { getActiveAlerts, getEvents, getFeatured, getForYou, getSavedEvents, getTrending, type EventItem } from '@/lib/api';
+import { getActiveAlerts, getEvents, getForYou, getPromotions, getSavedEvents, getTrending, logPromotion, type EventItem } from '@/lib/api';
 import { categoryName, getLang, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { dayKey, greeting, startOfDay, weekendRange } from '@/lib/dates';
@@ -77,7 +77,7 @@ export default function DiscoverScreen() {
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
-    const [soon, reminders, feed, forYou, saved, featured, alerts, holidays] = await Promise.all([
+    const [soon, reminders, trending, forYou, saved, promos, alerts, holidays] = await Promise.all([
       // Stories: real events this month (at least the next week). Closures and trash pickup live in the City tab.
       getEvents({ from: now, to: startOfDay(now, Math.max(7, daysLeftInMonth(now))), kinds: ['event'], limit: 150 }),
       // Pinned first: seasons, clock changes, election day, early voting, school closures (next 30 days).
@@ -85,19 +85,24 @@ export default function DiscoverScreen() {
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
       user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
-      getFeatured().catch(() => null),
+      getPromotions().catch(() => ({ featured: [], boosted: [] })),
       getActiveAlerts().catch(() => []),
       // Holidays (U.S. holidays and days on the city calendar); their closure notices stay in the City tab.
       getEvents({ from: now, to: startOfDay(now, 60), kinds: ['observance'], limit: 8 }).catch(() => []),
     ]);
     const day = dayNumber(now);
-    const { pick, label: pickLabel } = choosePick(feed, now, day);
+    // Boosted events (paid; Featured includes Boost) go first: in Happening soon after the reminders, and in
+    // the feed right after the top card.
+    const boosted = promos.boosted.map((p) => p.event).filter((e) => !e.sold_out);
+    const boostedIds = new Set(boosted.map((e) => e.id));
+    const feed = [...trending.slice(0, 1).filter((e) => !boostedIds.has(e.id)), ...boosted, ...trending.slice(1).filter((e) => !boostedIds.has(e.id))];
+    const { pick, label: pickLabel } = choosePick(trending, now, day);
     // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
     // Sold-out shows aren't a plan anyone can make.
     const stories = soon.filter((e, i) => !e.sold_out && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
     const withFacts = feed.filter((e) => e.fun_fact);
     return {
-      stories: [...reminders, ...stories.slice(0, 20)],
+      stories: [...reminders, ...boosted, ...stories.filter((e) => !boostedIds.has(e.id)).slice(0, 20)],
       pick,
       pickLabel,
       // One card per series, so the feed doesn't repeat itself.
@@ -106,17 +111,24 @@ export default function DiscoverScreen() {
       fact: withFacts.length ? withFacts[(day * 7) % withFacts.length] : undefined,
       nextPlan: saved.find((e) => new Date(e.ends_at ?? e.starts_at).getTime() > now.getTime()),
       forYou,
-      featured,
+      // Up to three events share the Featured card; each app open shows one of them, so they get equal turns.
+      featured: promos.featured.length ? promos.featured[Math.floor(Math.random() * promos.featured.length)] : null,
+      boostedPromotions: promos.boosted.map((p) => p.promotionId),
       alerts,
       holidays,
     };
   }, [user?.id ?? null, version]);
 
+  // Boosted events lead Happening soon, at the top of the screen: each load counts as a view for their report.
+  useEffect(() => {
+    for (const id of data?.boostedPromotions ?? []) logPromotion(id, 'impression');
+  }, [data?.boostedPromotions]);
+
   // Extras woven into the feed after the Nth card, so it reads like a feed instead of a directory.
   const inserts: Record<number, ReactNode> = {
     1: data?.featured ? (
       <View style={styles.pad}>
-        <FeaturedCard featured={data.featured} />
+        <FeaturedCard promoted={data.featured} />
       </View>
     ) : null,
     2: <TrendingChart refreshKey={tick} />,
