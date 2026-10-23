@@ -31,7 +31,7 @@ export default function AttendeesScreen() {
           <ThemedText style={styles.header} themeColor="textSecondary">
             {t('event.goingHeadline', { count: data.going })}
           </ThemedText>
-        ) : null
+        ) : undefined
       }
       renderItem={({ item }) => (
         <View style={styles.row}>
@@ -40,13 +40,13 @@ export default function AttendeesScreen() {
         </View>
       )}
       ItemSeparatorComponent={() => <View style={[styles.sep, { backgroundColor: theme.border }]} />}
-      ListEmptyComponent={loading ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : null}
+      ListEmptyComponent={loading ? <ActivityIndicator style={{ marginTop: Spacing.five }} /> : undefined}
       ListFooterComponent={
         hidden > 0 ? (
           <ThemedText style={styles.footer} themeColor="textTertiary">
             {t('attendees.hidden', { count: hidden })}
           </ThemedText>
-        ) : null
+        ) : undefined
       }
     />
   );

@@ -13,7 +13,8 @@ export type ThemedTextProps = TextProps & {
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
   const { isRTL } = useI18n();
-  const flat: TextStyle = StyleSheet.flatten([{ color: theme[themeColor ?? 'text'] }, styles[type], style]);
+  // A mutable copy: React Native 0.88 types flattened styles as read-only.
+  const flat: { -readonly [K in keyof TextStyle]: TextStyle[K] } = { ...StyleSheet.flatten([{ color: theme[themeColor ?? 'text'] }, styles[type], style]) };
 
   // Brand fonts: Outfit (Latin) / IBM Plex Sans Arabic, chosen by weight. Code text keeps its mono font.
   if (type !== 'code' && !flat.fontFamily) {
