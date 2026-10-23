@@ -42,6 +42,7 @@ type Row = {
   organizer_id: number | null;
   duplicate_of: string | null;
   important: boolean;
+  ticket_url: string | null;
   kind: string;
   category: { slug: string } | null;
   source: { slug: string; name: string };
@@ -116,24 +117,52 @@ function importantIds(events: Row[], dupOf: Map<string, string>): Set<string> {
   return out;
 }
 
-/** Which listing to keep when two sources list the same event: anything beats the city calendar. */
-function findDuplicates(events: Row[]): Map<string, string> {
+/** Bands whose own schedule is imported: the official word on their concerts' names, dates and times. */
+const BAND_SOURCES = new Set(['dearborn-community-concert-band', 'motor-city-brass-band']);
+
+/** Which copy stays when sources overlap: a venue's feed, then a band's schedule, then the city calendar. */
+const rank = (e: Row) => (e.source.slug === CITY ? 0 : BAND_SOURCES.has(e.source.slug) ? 1 : 2);
+
+/** The performer or host, as enrich assigns it: a title match (a series) first, then the source. */
+const orgOf = (e: Row) => (ORGANIZERS.find((o) => o.match?.test(e.title)) ?? ORGANIZERS.find((o) => o.sources?.includes(e.source.slug)))?.slug ?? null;
+
+const startMs = (e: Row) => new Date(e.starts_at).getTime();
+const sameTime = (a: Row, b: Row) => !a.all_day && !b.all_day && Math.abs(startMs(a) - startMs(b)) <= SAME_TIME_MS;
+
+type Duplicates = { dupOf: Map<string, string>; notes: string[] };
+
+/**
+ * Which listing to keep when two sources list the same event. A band's own schedule settles its concerts:
+ * if a venue's feed has a band concert at a different time, the band's time wins, and a city listing of the
+ * band's concert that the band's schedule doesn't have is taken down (pointed at the band's nearest
+ * listing). `notes` says what happened, for the import log.
+ */
+function findDuplicates(events: Row[]): Duplicates {
   const dupOf = new Map<string, string>();
+  const notes: string[] = [];
   const byDay = new Map<string, Row[]>();
   for (const e of events) byDay.set(localDate(new Date(e.starts_at)), [...(byDay.get(localDate(new Date(e.starts_at))) ?? []), e]);
 
   for (const day of byDay.values()) {
     // Holidays never absorb city listings: "Christmas Day (DISC Closed)" is a notice, not a copy of Christmas Day.
-    const venueListed = day.filter((e) => e.source.slug !== CITY && e.source.slug !== 'us-holidays');
-    for (const city of day.filter((e) => e.source.slug === CITY)) {
-      const match = venueListed.find((v) => {
-        const samePlace = placeOf(v) >= 0 && placeOf(v) === placeOf(city);
-        const sameTime = !city.all_day && Math.abs(new Date(v.starts_at).getTime() - new Date(city.starts_at).getTime()) <= SAME_TIME_MS;
+    const listed = day.filter((e) => e.source.slug !== 'us-holidays');
+    for (const e of listed.filter((x) => rank(x) < 2)) {
+      const matches = listed.filter((v) => {
+        if (rank(v) <= rank(e)) return false;
+        const samePlace = placeOf(v) >= 0 && placeOf(v) === placeOf(e);
+        const sameOrg = !!orgOf(v) && orgOf(v) === orgOf(e);
         // Two-way title agreement, so a short title can't swallow a longer, different one.
-        return (samePlace && sameTime) || titleAgreement(v.title, city.title) >= 0.75;
+        return (samePlace && sameTime(v, e)) || (sameOrg && sameTime(v, e)) || titleAgreement(v.title, e.title) >= 0.75;
       });
-      if (match) dupOf.set(city.id, match.id);
+      const match = matches.sort((a, b) => rank(b) - rank(a))[0];
+      if (!match) continue;
+      if (BAND_SOURCES.has(e.source.slug) && !sameTime(match, e)) {
+        // Same concert, different time: the band's schedule wins.
+        dupOf.set(match.id, e.id);
+        notes.push(`time: “${match.title}” is ${match.starts_at} on ${match.source.slug}, the band says ${e.starts_at}; showing the band's`);
+      } else dupOf.set(e.id, match.id);
     }
+    // The city's "Winter Begins" is the same day as our computed "First Day of Winter".
     // The city's "Winter Begins" is the same day as our computed "First Day of Winter".
     for (const city of day.filter((e) => e.source.slug === CITY && SEASON_BEGINS.test(e.title))) {
       const season = city.title.toLowerCase().replace('autumn', 'fall').split(' ')[0];
@@ -141,7 +170,30 @@ function findDuplicates(events: Row[]): Map<string, string> {
       if (ours) dupOf.set(city.id, ours.id);
     }
   }
-  return dupOf;
+
+  // City listings of a band's concert that the band's schedule doesn't have (an old or wrong date).
+  for (const band of BAND_SOURCES) {
+    const official = events.filter((e) => e.source.slug === band);
+    if (!official.length) continue; // schedule not imported this run: nothing to check against
+    const org = orgOf(official[0]);
+    const lastDate = Math.max(...official.map(startMs));
+    const confirmed = events.filter((e) => e.source.slug !== CITY && orgOf(e) === org);
+    for (const city of events.filter((e) => e.source.slug === CITY && orgOf(e) === org && !dupOf.has(e.id) && startMs(e) <= lastDate)) {
+      const nearest = confirmed.filter((c) => !dupOf.has(c.id)).sort((a, b) => Math.abs(startMs(a) - startMs(city)) - Math.abs(startMs(b) - startMs(city)))[0];
+      if (!nearest) continue;
+      dupOf.set(city.id, nearest.id);
+      notes.push(`not on ${band}'s schedule: city's “${city.title}” ${city.starts_at}; hidden (nearest official: “${nearest.title}” ${nearest.starts_at})`);
+    }
+  }
+
+  // City → band → venue: point every copy at the listing that is actually shown.
+  for (const [id, target] of dupOf) {
+    let end = target;
+    for (let hops = 0; dupOf.has(end) && hops < 5; hops++) end = dupOf.get(end)!;
+    if (end !== id) dupOf.set(id, end);
+    else dupOf.delete(id);
+  }
+  return { dupOf, notes };
 }
 
 function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: string | null } {
@@ -180,7 +232,7 @@ export async function enrich(db: SupabaseClient) {
 
   const { data, error } = await db
     .from('events')
-    .select('id, source_id, external_uid, url, description, text_flags, title, kind, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, important, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
+    .select('id, source_id, external_uid, url, description, text_flags, title, kind, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, important, ticket_url, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
     .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
     .order('starts_at')
     .returns<Row[]>();
@@ -195,7 +247,18 @@ export async function enrich(db: SupabaseClient) {
   }
 
   // 2. Duplicates (and moving anyone's saves over to the listing we keep)
-  const dupOf = findDuplicates(data);
+  const { dupOf, notes: dupNotes } = findDuplicates(data);
+  for (const n of dupNotes) console.log(`  ${n}`);
+  // A band's ticket link goes to the listing that's shown (the venue's feed rarely has one).
+  const byId = new Map(data.map((e) => [e.id, e]));
+  for (const [id, target] of dupOf) {
+    const from = byId.get(id)!;
+    const to = byId.get(target)!;
+    if (from.ticket_url && !to.ticket_url) {
+      await db.from('events').update({ ticket_url: from.ticket_url }).eq('id', to.id);
+      to.ticket_url = from.ticket_url;
+    }
+  }
   let hidden = 0;
   for (const e of data) {
     const target = dupOf.get(e.id) ?? null;

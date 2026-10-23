@@ -73,12 +73,30 @@ export const ORGANIZERS: Organizer[] = [
   {
     slug: 'motor-city-brass-band',
     name: 'Motor City Brass Band',
+    website: 'https://www.mcbb.org',
+    instagram: 'motorcitybrass',
+    facebook: 'https://www.facebook.com/MotorCityBrassBand',
+    events_url: 'https://www.mcbb.org/about/performances.html',
     match: /motor city brass|horns after howls|sounds of the season/i,
+    sources: ['motor-city-brass-band'],
     story: {
       why: 'Big brass. Bigger sound.',
       why_ar: 'نحاسيات كبيرة وصوت أكبر.',
       fact: 'It’s a British-style brass band: about 30 players, all brass and percussion, not a single woodwind.',
       fact_ar: 'فرقة نحاسية على الطريقة البريطانية: نحو 30 عازفًا على آلات نحاسية وإيقاعية فقط، بلا أي آلة نفخ خشبية.',
+    },
+  },
+  {
+    slug: 'dearborn-community-concert-band',
+    name: 'Dearborn Community Concert Band',
+    website: 'https://dearborncommunityconcertband.behappyaboutit.com',
+    facebook: 'https://www.facebook.com/dearborncommunityconcertband/',
+    events_url: 'https://dearborncommunityconcertband.behappyaboutit.com/concerts.html',
+    match: /community concert band/i,
+    sources: ['dearborn-community-concert-band'],
+    story: {
+      why: 'Your neighbors, in full band mode. Free, every time.',
+      why_ar: 'جيرانك بكامل فرقتهم. مجانًا في كل مرة.',
     },
   },
   {
