@@ -86,7 +86,7 @@ export function parseCityPage(html: string): CityPage {
     endsAt: when?.endsAt ?? null,
     allDay: when?.allDay ?? false,
     inconsistent: when?.inconsistent ?? false,
-    cancelled: !!title && /^s*(canceled|cancelled|postponed)/i.test(text(title)),
+    cancelled: !!title && /^\s*(canceled|cancelled|postponed)\b/i.test(text(title)),
     banner,
   };
 }
