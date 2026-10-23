@@ -12,7 +12,8 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { getLang, I18nProvider, t } from '@/i18n';
 import { trackAppOpens } from '@/lib/activity';
-import { AuthProvider } from '@/lib/auth';
+import { refreshRegistration, startNotifications } from '@/lib/notifications';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { LikesProvider } from '@/lib/likes';
 import { SavedProvider } from '@/lib/saved';
 
@@ -38,6 +39,8 @@ export default function RootLayout() {
 function AppNavigator() {
   // Daily active-device count for the admin dashboard (anonymous; see lib/activity).
   useEffect(() => trackAppOpens(), []);
+  // Push: open the event when a notification is tapped; keep this device's registration fresh.
+  useEffect(() => startNotifications(), []);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -49,6 +52,7 @@ function AppNavigator() {
     <AuthProvider>
       <SavedProvider>
         <LikesProvider>
+        <PushAccountLink />
         <ThemeProvider value={navTheme}>
           <View style={{ flex: 1 }}>
           <StatusBar style="dark" />
@@ -62,6 +66,7 @@ function AppNavigator() {
             <Stack.Screen name="event/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="category/[slug]" options={{ title: '' }} />
             <Stack.Screen name="alerts" options={{ title: t('screens.cityAlerts') }} />
+            <Stack.Screen name="notifications" options={{ title: t('screens.notifications') }} />
             <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
             <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
             <Stack.Screen name="attendees/[id]" options={{ title: t('screens.whosGoing'), presentation: 'formSheet', sheetAllowedDetents: [0.6, 1], sheetGrabberVisible: true }} />
@@ -75,4 +80,12 @@ function AppNavigator() {
       </SavedProvider>
     </AuthProvider>
   );
+}
+
+/** When someone signs in or out, re-link this device's notifications to that account (for saves and RSVPs). */
+function PushAccountLink() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  useEffect(() => refreshRegistration(), [userId]);
+  return null;
 }

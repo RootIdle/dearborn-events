@@ -12,7 +12,8 @@
     "translate": "tsx --env-file-if-exists=.env src/translate.ts",
     "enrich": "tsx --env-file-if-exists=.env src/enrich.ts",
     "check:city": "tsx --env-file-if-exists=.env src/city-pages.ts",
-    "review:updates": "tsx --env-file-if-exists=.env src/review-updates.ts"
+    "review:updates": "tsx --env-file-if-exists=.env src/review-updates.ts",
+    "notify": "tsx --env-file-if-exists=.env src/notify.ts"
   },
   "keywords": [],
   "author": "",

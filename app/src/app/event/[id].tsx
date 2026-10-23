@@ -17,6 +17,7 @@ import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryName, t, type TKey } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
+import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventStory, eventText, getAttendees, getEvent, type Attendee, type EventItem } from '@/lib/api';
 import { formatEventWhen, formatLongDate } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
@@ -43,9 +44,13 @@ export default function EventDetailScreen() {
 
   const markGoing = async (e: EventItem) => {
     if (!(await setStatus(e.id, 'going'))) return;
-    Alert.alert(t('event.goingAlertTitle'), t('event.goingAlertMsg'), [
+    // Offer a reminder too, unless notifications are already on (or can't work in this build).
+    const notify = await getNotifyState();
+    const offerReminder = pushAvailable && !notify.enabled;
+    Alert.alert(t('event.goingAlertTitle'), offerReminder ? t('event.goingAlertMsgRemind') : t('event.goingAlertMsg'), [
       { text: t('event.notNow'), style: 'cancel' },
       { text: t('event.addToCalendar'), onPress: () => addToCalendar(e) },
+      ...(offerReminder ? [{ text: t('event.remindMe'), onPress: () => void enableNotifications() }] : []),
     ]);
   };
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertsPage } from './pages/Alerts';
 import { Dashboard } from './pages/Dashboard';
 import { InsightsPage } from './pages/Insights';
+import { NotificationsPage } from './pages/Notifications';
 import { SubmissionsPage } from './pages/Submissions';
 import { EventsPage } from './pages/Events';
 import { PromotionsPage } from './pages/Promotions';
@@ -11,7 +12,7 @@ import { ReviewPage } from './pages/Review';
 import { SettingsPage } from './pages/Settings';
 import { errorText, supabase } from './supabase';
 
-const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', settings: 'Settings' } as const;
+const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
 export type PageKey = keyof typeof PAGES;
 
 /** Signed out after this long without a click or key press. */
@@ -138,6 +139,7 @@ function Shell({ email }: { email: string }) {
         {page === 'events' && <EventsPage />}
         {page === 'promotions' && <PromotionsPage />}
         {page === 'alerts' && <AlertsPage />}
+        {page === 'notifications' && <NotificationsPage />}
         {page === 'settings' && <SettingsPage email={email} />}
       </main>
     </div>

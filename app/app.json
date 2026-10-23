@@ -70,6 +70,12 @@
             ]
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0e4a5c"
+        }
       ]
     ],
     "experiments": {

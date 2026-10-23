@@ -9,7 +9,7 @@ export const en = {
     loadEventsError: 'Couldn’t load events.',
   },
   tabs: { city: 'City', discover: 'Discover', explore: 'Explore', myEvents: 'My Events', profile: 'Profile' },
-  screens: { cityAlerts: 'City alerts', whosGoing: 'Who’s going', editProfile: 'Edit profile' },
+  screens: { notifications: 'Notifications', cityAlerts: 'City alerts', whosGoing: 'Who’s going', editProfile: 'Edit profile' },
   dates: {
     today: 'Today',
     tomorrow: 'Tomorrow',
@@ -75,6 +75,7 @@ export const en = {
     signIn: 'Sign in',
   },
   profile: {
+    notifications: 'Notifications',
     title: 'Profile',
     addName: 'Add your name',
     stats: 'Going to {going} · {interested} interested',
@@ -135,6 +136,8 @@ export const en = {
     showMeHint: 'Off: you’re still counted, but your name and photo stay hidden.',
   },
   event: {
+    goingAlertMsgRemind: 'Want it on your calendar, or a reminder the day before?',
+    remindMe: 'Remind me',
     addedTitle: 'Added to your calendar',
     addedMsg: '{title} is on your calendar. See you there!',
     calendarDeniedTitle: 'Calendar access is off',
@@ -252,6 +255,19 @@ export const en = {
     filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections' },
     emptyTitle: 'Nothing on the city calendar',
     emptyMsg: 'Try another filter.',
+  },
+  notifications: {
+    lead: 'Hear about changes to your plans, get a heads-up the day before, and see what’s new. You choose what comes through.',
+    allow: 'Allow notifications',
+    denied: 'Notifications are off for Explore Dearborn in your iPhone Settings. Tap here to open Settings.',
+    unavailable: 'Notifications arrive in the App Store version of Explore Dearborn. Your choices here are saved for then.',
+    error: 'That didn’t work. Check your connection and try again.',
+    on: 'Notifications are on.',
+    types: {
+      updates: { title: 'Updates to my events', sub: 'Time, place or cancellation changes to events you liked, saved or are going to.' },
+      reminders: { title: 'Reminders', sub: 'A heads-up the day before events you’re going to.' },
+      new_events: { title: 'New events', sub: 'A daily roundup when new events are added.' },
+    },
   },
   a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share' },
 };

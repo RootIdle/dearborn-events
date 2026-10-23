@@ -14,7 +14,7 @@ export const ar: Dictionary = {
     loadEventsError: 'تعذّر تحميل الفعاليات.',
   },
   tabs: { city: 'المدينة', discover: 'اكتشف', explore: 'استكشف', myEvents: 'فعالياتي', profile: 'حسابي' },
-  screens: { cityAlerts: 'تنبيهات المدينة', whosGoing: 'من سيحضر', editProfile: 'تعديل الملف الشخصي' },
+  screens: { notifications: 'الإشعارات', cityAlerts: 'تنبيهات المدينة', whosGoing: 'من سيحضر', editProfile: 'تعديل الملف الشخصي' },
   dates: {
     today: 'اليوم',
     tomorrow: 'غدًا',
@@ -87,6 +87,7 @@ export const ar: Dictionary = {
     signIn: 'تسجيل الدخول',
   },
   profile: {
+    notifications: 'الإشعارات',
     title: 'حسابي',
     addName: 'أضف اسمك',
     stats: 'سأحضر {going} · مهتم بـ {interested}',
@@ -147,6 +148,8 @@ export const ar: Dictionary = {
     showMeHint: 'عند الإيقاف: تُحتسب ضمن العدد، لكن يبقى اسمك وصورتك مخفيين.',
   },
   event: {
+    goingAlertMsgRemind: 'هل تريد إضافتها إلى تقويمك أو تذكيرًا قبلها بيوم؟',
+    remindMe: 'ذكّرني',
     addedTitle: 'أُضيفت إلى تقويمك',
     addedMsg: 'أصبحت {title} في تقويمك. نراك هناك!',
     calendarDeniedTitle: 'الوصول إلى التقويم مغلق',
@@ -309,6 +312,19 @@ export const ar: Dictionary = {
     filters: { all: 'الكل', meetings: 'اجتماعات', notices: 'إشعارات', elections: 'انتخابات' },
     emptyTitle: 'لا شيء في تقويم المدينة',
     emptyMsg: 'جرّب فلترًا آخر.',
+  },
+  notifications: {
+    lead: 'اعرف أي تغيير في خططك، وتلقَّ تذكيرًا قبل الموعد بيوم، وتابع كل جديد. أنت تختار ما يصلك.',
+    allow: 'السماح بالإشعارات',
+    denied: 'الإشعارات مغلقة لتطبيق Explore Dearborn في إعدادات الآيفون. اضغط هنا لفتح الإعدادات.',
+    unavailable: 'تصل الإشعارات في نسخة Explore Dearborn على متجر التطبيقات. ستُحفظ اختياراتك هنا لذلك الحين.',
+    error: 'لم تنجح العملية. تحقّق من اتصالك وحاول مرة أخرى.',
+    on: 'الإشعارات مفعّلة.',
+    types: {
+      updates: { title: 'تحديثات فعالياتي', sub: 'تغيّر الموعد أو المكان أو الإلغاء للفعاليات التي أعجبتك أو حفظتها أو ستحضرها.' },
+      reminders: { title: 'التذكيرات', sub: 'تنبيه قبل يوم من الفعاليات التي ستحضرها.' },
+      new_events: { title: 'فعاليات جديدة', sub: 'ملخّص يومي عند إضافة فعاليات جديدة.' },
+    },
   },
   a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة' },
 };
