@@ -15,9 +15,20 @@ function placeOf(e: EventItem) {
   return e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
 }
 
+/** Longest price that fits a pill or a card line. Longer pricing is a sentence; it shows in full on the event page. */
+export const SHORT_PRICE = 24;
+
+/** A short price for pills, cards and the event bar ("Free", "$28–$42", "Sold out"); null when there's only a sentence. */
 export function priceOf(e: Pick<EventItem, 'price_text' | 'is_free'>) {
   if (e.is_free || e.price_text?.trim().toLowerCase() === 'free') return t('common.free');
-  return e.price_text ?? null;
+  const p = e.price_text?.trim();
+  return p && p.length <= SHORT_PRICE ? p : null;
+}
+
+/** The full pricing line for the event page, however long. */
+export function priceDetailOf(e: Pick<EventItem, 'price_text' | 'is_free'>) {
+  const p = e.price_text?.trim();
+  return p && p.toLowerCase() !== 'free' && p.length > SHORT_PRICE ? p : priceOf(e);
 }
 
 /** Tall card for horizontal rails (Eventbrite-style). */
@@ -49,11 +60,11 @@ export function EventCardLarge({ event, width = 280 }: { event: EventItem; width
             <ThemedText style={[styles.when, { color: theme.tint }]} numberOfLines={1}>
               {formatCardWhen(event)}
             </ThemedText>
-            <ThemedText style={styles.largeTitle} numberOfLines={2}>
+            <ThemedText style={styles.largeTitle} numberOfLines={3}>
               {eventText(event).title}
             </ThemedText>
             {placeOf(event) ? (
-              <ThemedText style={styles.place} themeColor="textSecondary" numberOfLines={1}>
+              <ThemedText style={styles.place} themeColor="textSecondary" numberOfLines={2}>
                 {placeOf(event)}
               </ThemedText>
             ) : null}
@@ -77,11 +88,11 @@ export function EventCardCompact({ event }: { event: EventItem }) {
           <ThemedText style={[styles.when, { color: theme.tint }]} numberOfLines={1}>
             {formatCardWhen(event)}
           </ThemedText>
-          <ThemedText style={styles.compactTitle} numberOfLines={2}>
+          <ThemedText style={styles.compactTitle} numberOfLines={4}>
             {eventText(event).title}
           </ThemedText>
           {placeOf(event) ? (
-            <ThemedText style={styles.place} themeColor="textSecondary" numberOfLines={1}>
+            <ThemedText style={styles.place} themeColor="textSecondary" numberOfLines={2}>
               {placeOf(event)}
             </ThemedText>
           ) : null}

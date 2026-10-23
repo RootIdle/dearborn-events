@@ -24,7 +24,7 @@ export function AlertBanner({ alert, moreCount }: { alert: Alert; moreCount: num
           size={18}
         />
         <View style={styles.text}>
-          <ThemedText style={styles.title} numberOfLines={1}>
+          <ThemedText style={styles.title} numberOfLines={2}>
             {alertTitle(alert)}
           </ThemedText>
           <ThemedText style={styles.sub} themeColor="textSecondary">

@@ -96,6 +96,8 @@ function priceOf(item: Item): { price_text: string | null; is_free: boolean | nu
   if (!text) return { price_text: null, is_free: null };
   // "Free admission for active-duty military" is free for some, not everyone.
   const free = /^(this event is )?free (to the public|museum admission)|^free admission(?! for)|is free to the public/i.test(text);
+  // "Free for members or with museum admission." is what most museum days say: it comes with admission.
+  if (/^((free for members or )?with (museum )?admission|included with (museum )?admission)\.?$/i.test(text)) return { price_text: 'Included with admission', is_free: false };
   return { price_text: text.length > 90 ? `${text.slice(0, 87).replace(/\s+\S*$/, '')}…` : text, is_free: free ? true : /admission|\$\d/i.test(text) ? false : null };
 }
 
@@ -125,10 +127,12 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
     const page = `${SITE}${item.DetailUrl}`;
     const venue = item.Venues?.[0]?.Title?.trim();
     const spot = item.LocationInVenue?.trim();
-    const location = `${[spot, venue].filter(Boolean).join(' at ') || 'The Henry Ford'}, ${ADDRESS}`;
+    // The venue names the place on cards; the spot inside it ("Anderson Theater") opens the description.
+    const location = `${venue || 'The Henry Ford'}, ${ADDRESS}`;
     const times = item.TimeCopy ? decodeEntities(item.TimeCopy).trim() : '';
     const description = tidyText(
       [
+        spot ? `Where: ${spot}` : '',
         decodeEntities(item.CardSummary || item.OverviewText || '').trim(),
         /[&,]/.test(times) ? `Times: ${times}` : '',
         item.Content ? plainText(item.Content) : '',

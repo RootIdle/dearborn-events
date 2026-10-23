@@ -60,10 +60,10 @@ function RankRow({ event, rank }: { event: EventItem; rank: number }) {
       <ThemedText numberOfLines={1} style={[styles.rank, { color: rank === 1 ? Brand.amber : top ? theme.tint : theme.textTertiary }]}>{rank}</ThemedText>
       <EventArtwork event={event} style={styles.thumb} iconSize={22} />
       <View style={styles.body}>
-        <ThemedText style={styles.title} numberOfLines={2}>
+        <ThemedText style={styles.title} numberOfLines={3}>
           {eventText(event).title}
         </ThemedText>
-        <ThemedText style={styles.meta} themeColor="textSecondary" numberOfLines={1}>
+        <ThemedText style={styles.meta} themeColor="textSecondary" numberOfLines={2}>
           {[formatCardWhen(event), place].filter(Boolean).join(' · ')}
         </ThemedText>
       </View>

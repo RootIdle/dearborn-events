@@ -7,7 +7,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/avatar-stack';
-import { priceOf } from '@/components/event-card';
+import { priceDetailOf, priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
@@ -126,7 +126,7 @@ export default function EventDetailScreen() {
               label={t('event.what')}
               icon="sparkles"
               title={categoryName(event.category) || t('why.default')}
-              detail={price ?? undefined}
+              detail={priceDetailOf(event) ?? undefined}
               colors={{ bg: Brand.amber, fg: Brand.ink }}
             />
             {address ? (
@@ -376,7 +376,7 @@ function Tile({
         <WholeWordLines text={title} maxLines={3} lineChars={13} style={[styles.tileTitle, { color: colors.fg }]} />
       )}
       {detail ? (
-        <ThemedText style={[styles.tileDetail, { color: colors.fg }]} numberOfLines={2}>
+        <ThemedText style={[styles.tileDetail, { color: colors.fg }]}>
           {detail}
         </ThemedText>
       ) : null}

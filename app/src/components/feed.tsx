@@ -269,7 +269,9 @@ export function FeedCard({ event, fresh = false }: { event: EventItem; fresh?: b
           </View>
           {price ? (
             <View style={styles.pricePill}>
-              <ThemedText style={styles.priceText}>{price}</ThemedText>
+              <ThemedText style={styles.priceText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {price}
+              </ThemedText>
             </View>
           ) : null}
           <Animated.View pointerEvents="none" style={[styles.heartPop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
@@ -360,7 +362,7 @@ const styles = StyleSheet.create({
   dateBadge: { position: 'absolute', top: Spacing.three, start: Spacing.three, backgroundColor: '#fff', borderRadius: Radius.md, paddingHorizontal: 10, paddingVertical: 5, alignItems: 'center' },
   badgeMonth: { color: Brand.teal, fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.6 },
   badgeDay: { color: Brand.ink, fontSize: 20, lineHeight: 23, fontWeight: 800 },
-  pricePill: { position: 'absolute', bottom: Spacing.three, end: Spacing.three, backgroundColor: 'rgba(10,20,25,0.72)', borderRadius: Radius.pill, paddingHorizontal: 11, paddingVertical: 5 },
+  pricePill: { position: 'absolute', bottom: Spacing.three, end: Spacing.three, maxWidth: '60%', backgroundColor: 'rgba(10,20,25,0.72)', borderRadius: Radius.pill, paddingHorizontal: 11, paddingVertical: 5 },
   priceText: { color: '#fff', fontSize: 13, lineHeight: 17, fontWeight: 700 },
   heartPop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four - 4, paddingHorizontal: Spacing.three, paddingTop: Spacing.three - 4 },

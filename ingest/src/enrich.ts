@@ -74,7 +74,21 @@ async function storeImage(db: SupabaseClient, url: string, cache: Map<string, st
   return stored;
 }
 
-const SEASON_BEGINS = /^(spring|summer|fall|autumn|winter) begins$/i;
+/**
+ * Text longer than the app has room for: card titles get 3 lines (about 90 characters) and place names 2
+ * (about 48). Long pricing is fine; the app keeps it off cards and shows it in full on the event page.
+ */
+function tooLong(events: Row[]): string[] {
+  const place = (e: Row) => e.venue?.name ?? e.location_text?.split(',')[0] ?? '';
+  return [
+    ...new Set([
+      ...events.filter((e) => e.title.length > 90).map((e) => `title (${e.title.length}) ${e.title}`),
+      ...events.filter((e) => place(e).length > 48).map((e) => `place (${place(e).length}) ${place(e)}`),
+    ]),
+  ];
+}
+
+const SEASON_BEGINS =/^(spring|summer|fall|autumn|winter) begins$/i;
 
 /**
  * Reminders worth pinning at the front of Happening soon: the seasons, clock changes, election day, the
@@ -273,6 +287,7 @@ export async function enrich(db: SupabaseClient) {
   await applyCorrections(db);
   console.log(`  ${corrected} reviewed corrections applied; ${textProposals.length} descriptions held for possible typos (${held} new for review)`);
   console.log(`  ${data.length} upcoming, ${dupOf.size} merged into a venue's listing (${hidden} new), ${withStory} with a story, ${withImage} with an image`);
+  for (const line of tooLong(data.filter((e) => !dupOf.has(e.id)))) console.warn(`  won't fit: ${line}`);
 }
 
 // `npm run enrich`
