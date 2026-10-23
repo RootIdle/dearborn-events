@@ -223,9 +223,12 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: Spacing.three + 4 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
   // Logo and weather sit in equal side columns so the title stays truly centered.
-  logo: { width: 64, height: 72 },
+  // Drawn larger than its 64×72 slot (negative margins keep the slot), so nothing else moves. The image's
+  // own transparent border keeps the visible logo inside the header's top padding and off the search bar.
+  logo: { width: 84, height: 94, marginTop: -15, marginBottom: -7, marginEnd: -20 },
   side: { width: 64, alignItems: 'flex-end' },
-  greeting: { flex: 1, fontSize: 28, lineHeight: 33, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center' },
+  // Even side padding keeps the title centered and clear of the logo's overhang.
+  greeting: { flex: 1, fontSize: 28, lineHeight: 33, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center', paddingHorizontal: 14 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginHorizontal: Spacing.three + 4, marginTop: -Spacing.two },
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, end: 13, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
