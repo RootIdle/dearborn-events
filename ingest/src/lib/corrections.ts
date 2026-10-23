@@ -1,6 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type Field = 'location' | 'url' | 'image' | 'time' | 'text' | 'override';
+export type Field = 'location' | 'url' | 'image' | 'time' | 'text' | 'override' | 'status';
+
+/** JSON with sorted keys: the database stores jsonb keys in its own order, so compare this way. */
+export function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v as object).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v);
+}
 
 export type Proposal = {
   source_id: number;
@@ -24,7 +33,7 @@ export async function propose(db: SupabaseClient, proposals: Proposal[]): Promis
       .eq('external_uid', p.external_uid)
       .eq('field', p.field);
     if (error) throw error;
-    const same = existing.some((x) => JSON.stringify(x.proposed_value) === JSON.stringify(p.proposed_value));
+    const same = existing.some((x) => canonical(x.proposed_value) === canonical(p.proposed_value));
     if (same) continue;
     const { error: insErr } = await db.from('event_corrections').insert(p);
     if (insErr) throw insErr;

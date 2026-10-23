@@ -4,7 +4,7 @@ import { errorText, fmtDate, fromLocalInput, safeUrl, supabase, toLocalInput } f
 import { AlertEditor, type Alert } from './Alerts';
 import { EventEditor, loadEditorContext, loadEventForEdit, type Category, type EventRow } from './Events';
 
-type Field = 'location' | 'url' | 'image' | 'time' | 'text' | 'override';
+type Field = 'location' | 'url' | 'image' | 'time' | 'text' | 'override' | 'status';
 
 type Correction = {
   id: number;
@@ -30,11 +30,12 @@ type Extracted = {
 
 type Draft = { id: string; permalink: string | null; image_url: string | null; caption: string | null; extracted: Extracted | null; account: { username: string } | null };
 
-const LABEL: Record<Field, string> = { location: 'Location', time: 'Date & time', url: 'More info link', image: 'Image', text: 'Possible typos', override: 'Edit' };
+const LABEL: Record<Field, string> = { location: 'Location', time: 'Date & time', url: 'More info link', image: 'Image', text: 'Possible typos', override: 'Edit', status: 'Cancelled?' };
 
 function proposedText(c: Correction): string {
   const v = c.proposed_value;
   if (c.field === 'location') return `${v.name}, ${v.address}`;
+  if (c.field === 'status') return v.status === 'cancelled' ? 'Mark as cancelled (it stays listed with a Cancelled tag)' : 'Mark as scheduled';
   if (c.field === 'url') return String(v.url);
   if (c.field === 'text') return `These words are correct as written: ${(v.words as string[]).join(', ')}`;
   if (c.field === 'time') return `${fmtDate(String(v.starts_at), !v.all_day)}${v.ends_at ? ` – ${fmtDate(String(v.ends_at))}` : ''}${v.all_day ? ' (all day)' : ''}`;
@@ -253,6 +254,8 @@ function CorrectionCard({
   onEditEvent: (id: string) => void;
 }) {
   const editable = c.field === 'location' || c.field === 'url' || c.field === 'time';
+  // Two city sources disagree: no recommendation, just a choice.
+  const conflict = c.field === 'location' && !!c.proposed_value.conflict;
   const [editing, setEditing] = useState(false);
   const v = c.proposed_value;
   const [form, setForm] = useState({
@@ -276,18 +279,18 @@ function CorrectionCard({
     <div className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div>
-          <span className={`tag ${c.field === 'text' ? 'red' : c.field === 'location' || c.field === 'time' ? 'amber' : ''}`}>{LABEL[c.field]}</span>
+          <span className={`tag ${c.field === 'text' || c.field === 'status' || conflict ? 'red' : c.field === 'location' || c.field === 'time' ? 'amber' : ''}`}>{conflict ? 'Sources disagree' : LABEL[c.field]}</span>
           <b>{c.event?.title ?? '(event no longer listed)'}</b> <span className="faint">{c.event ? fmtDate(c.event.starts_at) : ''}</span>
         </div>
         <div className="row">
           {editing ? (
             <button className="btn ok small" disabled={busy} onClick={() => onDecide([c], 'approved', edited())}>Approve with edits</button>
           ) : (
-            <button className="btn ok small" disabled={busy} onClick={() => onDecide([c], 'approved')}>Approve</button>
+            <button className="btn ok small" disabled={busy} onClick={() => onDecide([c], 'approved')}>{conflict ? 'Use the page’s place' : 'Approve'}</button>
           )}
           {editable ? <button className="btn small" onClick={() => setEditing(!editing)}>{editing ? 'Cancel edit' : 'Edit'}</button> : null}
           {c.event ? <button className="btn small" onClick={() => onEditEvent(c.event!.id)}>Open event</button> : null}
-          <button className="btn danger small" disabled={busy} onClick={() => onDecide([c], 'rejected')}>Reject</button>
+          <button className="btn danger small" disabled={busy} onClick={() => onDecide([c], 'rejected')}>{conflict ? 'Keep the calendar’s' : 'Reject'}</button>
         </div>
       </div>
       <dl className="diff">

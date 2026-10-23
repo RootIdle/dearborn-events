@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { normalizeText } from './normalize.js';
 
-const STOP = new Set(['dearborn', 'city', 'of', 'and', 'event', 'events', 'annual', 'the', 'at', 'in', 'for', 'a', 'an', 'to', 'up', 'on', 'meeting', 'meets', 'begins', 'session']);
+const STOP = new Set(['dearborn', 'city', 'of', 'and', 'event', 'events', 'annual', 'the', 'at', 'in', 'for', 'a', 'an', 'to', 'up', 'on', 'meeting', 'meets', 'begins', 'session', 'am', 'pm', 'canceled', 'cancelled', 'postponed']);
 
 const MONTHS = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*$/;
 
@@ -14,6 +14,19 @@ function tokens(title: string): Set<string> {
       .filter((w) => w.length > 1 && !STOP.has(w) && !/^\d+(st|nd|rd|th)?$/.test(w) && !MONTHS.test(w))
       .map((w) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)),
   );
+}
+
+/**
+ * Two-way agreement, 0–1: the lower of "share of A's words in B" and "share of B's words in A".
+ * Stricter than titleSimilarity, so a generic page ("Christmas Eve") doesn't match a specific notice
+ * ("Christmas Eve (DISC Closed)"): 1.0 one way, 0.5 the other.
+ */
+export function titleAgreement(a: string, b: string): number {
+  const ta = tokens(a);
+  const tb = tokens(b);
+  if (!ta.size || !tb.size) return 0;
+  const share = (x: Set<string>, y: Set<string>) => [...x].filter((w) => y.has(w)).length / x.size;
+  return Math.min(share(ta, tb), share(tb, ta));
 }
 
 /**

@@ -257,6 +257,7 @@ export const PLACES: Place[] = [
 export const CITY_PLACE_CODES: Record<string, { name: string; address: string } | null> = {
   'The Center': { name: 'Ford Community & Performing Arts Center', address: '15801 Michigan Ave, Dearborn, MI 48126' },
   DAC: { name: 'Dearborn Administrative Center', address: '16901 Michigan Ave, Dearborn, MI 48126' },
+  'Dearborn Administrative Center, Conference Room 1D': { name: 'Dearborn Administrative Center (Conference Room 1D)', address: '16901 Michigan Ave, Dearborn, MI 48126' },
   HFCL: { name: 'Henry Ford Centennial Library', address: '16301 Michigan Ave, Dearborn, MI 48126' },
   'Henry Ford Centennial Library': { name: 'Henry Ford Centennial Library', address: '16301 Michigan Ave, Dearborn, MI 48126' },
   DISC: { name: 'Dearborn Ice Skating Center', address: '14900 Ford Rd, Dearborn, MI 48126' },

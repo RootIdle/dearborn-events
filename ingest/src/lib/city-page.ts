@@ -10,6 +10,10 @@ export type CityPage = {
   startsAt: Date | null;
   endsAt: Date | null;
   allDay: boolean;
+  /** The date line contradicts itself (ends before it starts): don't trust its times. */
+  inconsistent: boolean;
+  /** The page is titled "Canceled …" / "Postponed …". */
+  cancelled: boolean;
   /** Banner path under sites/default/files, or null when it's the default city seal. */
   banner: string | null;
 };
@@ -37,23 +41,29 @@ function to24(h: number, m: number, ap: string) {
 }
 
 /** "Friday, Oct 23, 2026 06:00pm - 08:00pm" → Detroit instants. 12:00am - 11:59pm means all day. */
-export function parseWhen(s: string): { startsAt: Date; endsAt: Date | null; allDay: boolean } | null {
-  const d = s.match(/([A-Za-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})/);
-  if (!d) return null;
-  const month = MONTHS[d[1].toLowerCase()];
-  const day = Number(d[2]);
-  const year = Number(d[3]);
+/**
+ * "Friday, Oct 23, 2026 06:00pm - 08:00pm" → Detroit instants. 12:00am - 11:59pm means all day.
+ * A second date ("… 10:15am - Wednesday, Oct 21, 2026 11:15am") is the end date; when it falls before
+ * the start, the page contradicts itself and `inconsistent` is set (the bot then trusts nothing from it).
+ */
+export function parseWhen(s: string): { startsAt: Date; endsAt: Date | null; allDay: boolean; inconsistent: boolean } | null {
+  const dates = [...s.matchAll(/([A-Za-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})/g)]
+    .map((d) => ({ month: MONTHS[d[1].toLowerCase()], day: Number(d[2]), year: Number(d[3]) }))
+    .filter((d) => d.month);
+  if (!dates.length) return null;
+  const [first, second] = [dates[0], dates[1] ?? dates[0]];
   const times = [...s.matchAll(/(\d{1,2}):(\d{2})\s*(am|pm)/gi)].map((t) => to24(Number(t[1]), Number(t[2]), t[3]));
-  if (!month) return null;
+  const backwards = Date.UTC(second.year, second.month - 1, second.day) < Date.UTC(first.year, first.month - 1, first.day);
+
   // Midnight to 11:59pm (or midnight to midnight, or no time at all) is how the city writes "all day".
   const midnightStart = times[0]?.h === 0 && times[0]?.m === 0;
   const endOfDay = !times[1] || (times[1].h === 23 && times[1].m === 59) || (times[1].h === 0 && times[1].m === 0);
   if (!times.length || (midnightStart && endOfDay)) {
-    return { startsAt: detroitWallTimeToUtc(year, month, day), endsAt: null, allDay: true };
+    return { startsAt: detroitWallTimeToUtc(first.year, first.month, first.day), endsAt: null, allDay: true, inconsistent: backwards };
   }
-  const start = detroitWallTimeToUtc(year, month, day, times[0].h, times[0].m);
-  const end = times[1] ? detroitWallTimeToUtc(year, month, day, times[1].h, times[1].m) : null;
-  return { startsAt: start, endsAt: end && end > start ? end : null, allDay: false };
+  const start = detroitWallTimeToUtc(first.year, first.month, first.day, times[0].h, times[0].m);
+  const end = times[1] ? detroitWallTimeToUtc(second.year, second.month, second.day, times[1].h, times[1].m) : null;
+  return { startsAt: start, endsAt: end && end > start ? end : null, allDay: false, inconsistent: backwards || (!!end && end <= start) };
 }
 
 export function parseCityPage(html: string): CityPage {
@@ -75,6 +85,8 @@ export function parseCityPage(html: string): CityPage {
     startsAt: when?.startsAt ?? null,
     endsAt: when?.endsAt ?? null,
     allDay: when?.allDay ?? false,
+    inconsistent: when?.inconsistent ?? false,
+    cancelled: !!title && /^s*(canceled|cancelled|postponed)/i.test(text(title)),
     banner,
   };
 }
