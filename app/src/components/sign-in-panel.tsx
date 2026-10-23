@@ -1,5 +1,6 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -236,7 +237,16 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
           {error ? <ThemedText style={[styles.error, { color: theme.danger }]}>{error}</ThemedText> : null}
 
           <ThemedText style={styles.legal} themeColor="textTertiary">
-            {t('signIn.legal', { app: App.name })}
+            {t('signIn.legalStart')}{' '}
+            <ThemedText style={[styles.legal, styles.legalLink]} themeColor="textSecondary" onPress={() => WebBrowser.openBrowserAsync(App.termsUrl)}>
+              {t('signIn.terms')}
+            </ThemedText>{' '}
+            {t('signIn.and')}{' '}
+            <ThemedText style={[styles.legal, styles.legalLink]} themeColor="textSecondary" onPress={() => WebBrowser.openBrowserAsync(App.privacyUrl)}>
+              {t('signIn.privacy')}
+            </ThemedText>
+            {'. '}
+            {t('signIn.collect')}
           </ThemedText>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -266,4 +276,5 @@ const styles = StyleSheet.create({
   link: { fontSize: 15, fontWeight: 700 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   legal: { fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: Spacing.three },
+  legalLink: { textDecorationLine: 'underline', marginTop: 0 },
 });

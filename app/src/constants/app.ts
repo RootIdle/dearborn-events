@@ -6,6 +6,8 @@ export const App = {
   /** Apple's demo account; signs in with a password instead of an emailed code (see lib/auth). */
   reviewEmail: 'appreview@exploredearborn.com',
   sponsorUrl: 'https://exploredearborn.com/advertise',
+  /** Organizers send events here; they wait in the admin portal until approved. */
+  submitUrl: 'https://exploredearborn.com/submit/?via=app',
   privacyUrl: 'https://exploredearborn.com/privacy',
   termsUrl: 'https://exploredearborn.com/terms',
   /** Website for shareable event links. Set to 'https://exploredearborn.com' once the site serves /e/<id> pages. */

@@ -14,7 +14,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-import { ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { suspiciousWords, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleSimilarity } from './lib/match.js';
@@ -41,6 +41,7 @@ type Row = {
   image_origin_url: string | null;
   organizer_id: number | null;
   duplicate_of: string | null;
+  kind: string;
   category: { slug: string } | null;
   source: { slug: string; name: string };
   venue: { name: string; address: string | null } | null;
@@ -128,7 +129,7 @@ export async function enrich(db: SupabaseClient) {
 
   const { data, error } = await db
     .from('events')
-    .select('id, source_id, external_uid, url, description, text_flags, title, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
+    .select('id, source_id, external_uid, url, description, text_flags, title, kind, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
     .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
     .order('starts_at')
     .returns<Row[]>();
@@ -175,6 +176,9 @@ export async function enrich(db: SupabaseClient) {
   let withImage = 0;
   for (const e of data) {
     if (dupOf.has(e.id)) continue;
+    // Where it shows: Discover (events) or only the City tab (notices, observances).
+    const kind = kindOf(e.title, e.category?.slug ?? null, e.source.slug);
+    if (e.source.slug === 'admin' || kind !== e.kind) await db.from('events').update({ kind }).eq('id', e.id);
     // Added in the admin portal: written by hand, so no catalog story or text cleanup.
     if (e.source.slug === 'admin') continue;
     // A series organizer (e.g. the Symphony) beats the venue whose feed listed it.

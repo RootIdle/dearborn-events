@@ -19,9 +19,14 @@ export default function TabLayout() {
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
       </NativeTabs.Trigger>
 
+      <NativeTabs.Trigger name="city">
+        <NativeTabs.Trigger.Label>{t('tabs.city')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'building.columns', selected: 'building.columns.fill' }} md="account_balance" />
+      </NativeTabs.Trigger>
+
       <NativeTabs.Trigger name="saved">
         <NativeTabs.Trigger.Label>{t('tabs.myEvents')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md="favorite" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'bookmark', selected: 'bookmark.fill' }} md="bookmark" />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="profile">

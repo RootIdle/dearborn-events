@@ -43,7 +43,8 @@ and clear anything the reviewer saved. If a reviewer deletes the account, just c
 | Contact Info → **Email Address** | Yes | No | App Functionality |
 | Contact Info → **Name** | Yes | No | App Functionality |
 | User Content → **Other User Content** (saved events, Interested / Going, likes) | Yes | No | App Functionality |
-| Identifiers → **Device ID** (random per-install ID: guest likes + sponsor counts) | **No** | No | App Functionality, Analytics, Third-Party Advertising |
+| Identifiers → **Device ID** (random per-install ID: guest likes, sponsor counts, daily active devices) | **No** | No | App Functionality, Analytics, Third-Party Advertising |
+| Usage Data → **Product Interaction** (last time a signed-in user opened the app) | Yes | No | Analytics |
 | Usage Data → **Advertising Data** (views/taps on featured business cards) | **No** | No | Analytics, Third-Party Advertising |
 
 Not collected: location, contacts, photos, browsing history, purchases, diagnostics/crash data,

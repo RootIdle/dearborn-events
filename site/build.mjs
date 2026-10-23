@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { advertisePage, homePage, notFoundPage, privacyPage, supportPage, termsPage } from './src/pages.mjs';
+import { advertisePage, homePage, notFoundPage, privacyPage, submitPage, supportPage, termsPage } from './src/pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
@@ -30,6 +30,9 @@ write('index.html', homePage('en', cfg));
 write('ar/index.html', homePage('ar', cfg));
 write('advertise/index.html', advertisePage('en', cfg));
 write('ar/advertise/index.html', advertisePage('ar', cfg));
+write('submit/index.html', submitPage('en', cfg));
+write('ar/submit/index.html', submitPage('ar', cfg));
+write('assets/submit.js', readFileSync(join(here, 'src/submit.js')));
 write('privacy/index.html', privacyPage(cfg));
 write('terms/index.html', termsPage(cfg));
 write('support/index.html', supportPage(cfg));
@@ -78,7 +81,7 @@ if (cfg.appleTeamId) {
 write('robots.txt', `User-agent: *\nDisallow: /e/\nDisallow: /admin/\nSitemap: ${cfg.url}/sitemap.xml\n`);
 write(
   'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/advertise/', '/ar/advertise/', '/privacy/', '/terms/', '/support/']
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/advertise/', '/ar/advertise/', '/privacy/', '/terms/', '/support/', '/submit/', '/ar/submit/']
     .map((p) => `  <url><loc>${cfg.url}${p}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );

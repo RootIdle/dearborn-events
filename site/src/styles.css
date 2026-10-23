@@ -168,3 +168,20 @@ section { padding: 56px 0; }
   .phone { animation: float 7s ease-in-out infinite; }
   @keyframes float { 50% { translate: 0 -10px; } }
 }
+
+/* Event submission form */
+.submit-form { max-width: 720px; display: grid; gap: var(--space-6); }
+.submit-form fieldset { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); padding: var(--space-6); margin: 0; display: grid; gap: var(--space-4); }
+.submit-form legend { font-weight: 600; font-size: 18px; padding: 0 8px; }
+.submit-form .f { display: grid; gap: 6px; }
+.submit-form .f span { font-size: 14px; font-weight: 600; color: var(--muted, #4f6670); }
+.submit-form input:not([type=checkbox]), .submit-form select, .submit-form textarea { font: inherit; font-size: 16px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--line); background: #fff; color: var(--ink); width: 100%; }
+.submit-form input:focus, .submit-form select:focus, .submit-form textarea:focus { outline: 3px solid var(--surface-tint); border-color: var(--brand-teal); }
+.submit-form .row2, .submit-form .row3 { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.submit-form .check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.submit-form .hint { font-size: 14px; color: var(--muted, #4f6670); margin: 0; }
+.submit-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-msg { margin: 0; font-weight: 600; }
+.form-msg.ok { color: #1f7a55; }
+.form-msg.err { color: #b3261e; }
+.submit-form .btn { justify-self: start; }

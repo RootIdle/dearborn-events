@@ -282,6 +282,30 @@ export const TEXT_FIXES: { match: RegExp; replace: string; source: string }[] = 
   { match: /\bOne Dat\b/g, replace: 'One Day', source: 'The same notice elsewhere on the city calendar: "Trash Collection Delayed One Day Rest of Week"' },
 ];
 
+/**
+ * What a listing is, which decides where it shows: Discover shows only 'event'; the City tab shows the
+ * whole city calendar. Venue feeds (theater, chamber) and portal events are always events.
+ */
+export type Kind = 'event' | 'notice' | 'observance';
+
+// Things to attend, even on a holiday ("Veterans Day Ceremony", "Thanksgiving Hockey Tournament").
+const ATTENDABLE = /\b(ceremony|tournament|concert|festival|fest|parade|celebration|market|party|show|run|walk|5k|fair|dinner|breakfast|lunch|lecture|class|workshop|open house|craft|dance|bingo|tree lighting|performance)\b/i;
+const HOLIDAY = /\b(diwali|hanukkah|kwanzaa|christmas (eve|day)|new year'?s (eve|day)|thanksgiving|veterans day|memorial day|labor day|independence day|juneteenth|pearl harbor|(winter|spring|summer|fall) begins|daylight saving|national day of giving|small business saturday|mother'?s day|father'?s day|easter|eid|ramadan|rosh hashanah|yom kippur|lunar new year|halloween)\b/i;
+// City business that isn't something to go to.
+const NOTICE = /\b(closed|closes|closure|hours|trash|recycl\w*|leaf|yard waste|collection|pick ?up|deadline|due|bills? issued|tax(es)?|last day|reservations?|siren|nominations|ballots?|registration|distribution|distributed|food pantry)\b/i;
+// "Open" is only a notice when a facility is named ("DISC Open", "The Center Open"), not "Holiday Market Opens".
+const FACILITY_OPEN = /\b(disc|center|dac|courts?|librar(y|ies)|yard|park)\b[^]*\bopen\b|\bopen\b[^]*\b(disc|center|dac|courts?|librar(y|ies)|yard)\b/i;
+const CIVIC_CATEGORIES = ['government', 'city-services', 'elections', 'food-help'];
+
+export function kindOf(title: string, categorySlug: string | null, sourceSlug: string): Kind {
+  if (sourceSlug !== 'dearborn-city-calendar') return 'event';
+  if (CIVIC_CATEGORIES.includes(categorySlug ?? '')) return 'notice';
+  if (NOTICE.test(title) || FACILITY_OPEN.test(title)) return 'notice';
+  // A holiday starting or ending ("Hanukkah Festival of Lights (Begins at Sundown)") is the day itself.
+  if (HOLIDAY.test(title) && (/\b(begins|ends|sundown)\b/i.test(title) || !ATTENDABLE.test(title))) return 'observance';
+  return 'event';
+}
+
 /** Event series and days of the year that need no organizer. Matched against the title. */
 export const SERIES: Series[] = [
   {

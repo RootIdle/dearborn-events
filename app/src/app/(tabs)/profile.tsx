@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { App } from '@/constants/app';
 import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { t, useI18n, type Lang } from '@/i18n';
+import { getLang, t, useI18n, type Lang } from '@/i18n';
 import { deleteAccount, signOut, useAuth } from '@/lib/auth';
 import { useSaved } from '@/lib/saved';
 
@@ -78,7 +79,7 @@ export default function ProfileScreen() {
 
         <Group>
           <Row icon="bell.badge" label={t('profile.cityAlerts')} onPress={() => router.push('/alerts')} />
-          <Row icon="plus.bubble" label={t('profile.suggestEvent')} onPress={() => Linking.openURL(`mailto:${App.contactEmail}?subject=Event%20suggestion`)} />
+          <Row icon="plus.bubble" label={t('profile.suggestEvent')} onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.submitUrl.replace('/submit/', '/ar/submit/') : App.submitUrl)} />
           <Row icon="storefront" label={t('profile.featureBusiness')} onPress={() => Linking.openURL(App.sponsorUrl)} />
         </Group>
 

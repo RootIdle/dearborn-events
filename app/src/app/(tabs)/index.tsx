@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { SymbolView } from 'expo-symbols';
 import { Fragment, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -17,7 +18,7 @@ import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { getActiveAlerts, getEvents, getFeatured, getForYou, getSavedEvents, getTrending, type EventItem } from '@/lib/api';
-import { categoryName, t } from '@/i18n';
+import { categoryName, getLang, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { greeting, startOfDay } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
@@ -52,7 +53,8 @@ export default function DiscoverScreen() {
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
     const [soon, feed, forYou, saved, featured, alerts] = await Promise.all([
-      getEvents({ from: now, to: startOfDay(now, 2), limit: 30 }),
+      // Stories: real events only (no closures, trash pickup or holidays; those live in the City tab).
+      getEvents({ from: now, to: startOfDay(now, 2), kinds: ['event'], limit: 30 }),
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
       user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
@@ -161,6 +163,14 @@ export default function DiscoverScreen() {
             {inserts[i + 1] ?? null}
           </Fragment>
         ))}
+
+        <Pressable onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.submitUrl.replace('/submit/', '/ar/submit/') : App.submitUrl)} style={[styles.advertise, { borderColor: theme.border }]}>
+          <SymbolView name="plus.bubble" tintColor={theme.textSecondary} size={18} />
+          <ThemedText style={styles.advertiseText} themeColor="textSecondary">
+            {t('discover.submit')}
+          </ThemedText>
+          <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
+        </Pressable>
 
         <Pressable onPress={() => Linking.openURL(App.sponsorUrl)} style={[styles.advertise, { borderColor: theme.border }]}>
           <SymbolView name="storefront" tintColor={theme.textSecondary} size={18} />

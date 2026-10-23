@@ -29,6 +29,8 @@ export type EventItem = {
   going: number;
   likes: number;
   created_at: string;
+  /** event = something to go to (Discover); notice / observance = city business and holidays (City tab). */
+  kind: 'event' | 'notice' | 'observance';
   /** Possible typos found by the import's text check; the description stays hidden until reviewed. */
   text_flags: string[] | null;
   category: Category | null;
@@ -69,7 +71,7 @@ export type Featured = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, ' +
+  'organizer_name, price_text, is_free, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
@@ -108,6 +110,7 @@ export type EventQuery = {
   categoryIds?: number[];
   excludeCategoryIds?: number[];
   sourceSlug?: string;
+  kinds?: EventItem['kind'][];
   search?: string;
   orderBy?: 'soonest' | 'popular';
   limit?: number;
@@ -128,6 +131,7 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   if (opts.categoryIds?.length) q = q.in('category_id', opts.categoryIds);
   if (opts.excludeCategoryIds?.length) q = q.not('category_id', 'in', `(${opts.excludeCategoryIds.join(',')})`);
   if (opts.sourceSlug) q = q.eq('source.slug', opts.sourceSlug);
+  if (opts.kinds?.length) q = q.in('kind', opts.kinds);
   if (opts.search?.trim()) {
     const term = opts.search.trim().replace(/[%_,()]/g, ' ');
     q = q.or(`title.ilike.%${term}%,title_ar.ilike.%${term}%,location_text.ilike.%${term}%,organizer_name.ilike.%${term}%`);

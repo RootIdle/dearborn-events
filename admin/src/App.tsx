@@ -3,13 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AlertsPage } from './pages/Alerts';
 import { Dashboard } from './pages/Dashboard';
+import { InsightsPage } from './pages/Insights';
+import { SubmissionsPage } from './pages/Submissions';
 import { EventsPage } from './pages/Events';
 import { PromotionsPage } from './pages/Promotions';
 import { ReviewPage } from './pages/Review';
 import { SettingsPage } from './pages/Settings';
 import { errorText, supabase } from './supabase';
 
-const PAGES = { dashboard: 'Dashboard', review: 'Review queue', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', settings: 'Settings' } as const;
+const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', settings: 'Settings' } as const;
 export type PageKey = keyof typeof PAGES;
 
 /** Signed out after this long without a click or key press. */
@@ -68,6 +70,7 @@ function Shell({ email }: { email: string }) {
   const initial = location.hash.slice(1);
   const [page, setPage] = useState<PageKey>(initial in PAGES ? (initial as PageKey) : 'dashboard');
   const [pending, setPending] = useState(0);
+  const [submitted, setSubmitted] = useState(0);
 
   const go = (p: PageKey) => {
     location.hash = p;
@@ -81,6 +84,8 @@ function Shell({ email }: { email: string }) {
       supabase.from('alerts').select('id', { count: 'exact', head: true }).is('reviewed_at', null).gte('expires_at', new Date().toISOString()),
     ]);
     setPending((a.count ?? 0) + (b.count ?? 0) + (c.count ?? 0));
+    const s = await supabase.from('event_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    setSubmitted(s.count ?? 0);
   }, []);
 
   useEffect(() => {
@@ -116,6 +121,7 @@ function Shell({ email }: { email: string }) {
           <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}>
             {PAGES[k]}
             {k === 'review' && pending > 0 ? <span className="count">{pending}</span> : null}
+            {k === 'submissions' && submitted > 0 ? <span className="count">{submitted}</span> : null}
           </button>
         ))}
         <div className="foot">
@@ -126,7 +132,9 @@ function Shell({ email }: { email: string }) {
       </nav>
       <main className="main">
         {page === 'dashboard' && <Dashboard go={go} />}
+        {page === 'insights' && <InsightsPage />}
         {page === 'review' && <ReviewPage onChange={refreshPending} />}
+        {page === 'submissions' && <SubmissionsPage onChange={refreshPending} />}
         {page === 'events' && <EventsPage />}
         {page === 'promotions' && <PromotionsPage />}
         {page === 'alerts' && <AlertsPage />}

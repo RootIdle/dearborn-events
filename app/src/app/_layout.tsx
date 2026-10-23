@@ -2,6 +2,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { Appearance, Platform, View } from 'react-native';
 
 import { LaunchExperience } from '@/components/launch-experience';
@@ -10,6 +11,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 import { Colors } from '@/constants/theme';
 import { getLang, I18nProvider, t } from '@/i18n';
+import { trackAppOpens } from '@/lib/activity';
 import { AuthProvider } from '@/lib/auth';
 import { LikesProvider } from '@/lib/likes';
 import { SavedProvider } from '@/lib/saved';
@@ -34,6 +36,8 @@ export default function RootLayout() {
 }
 
 function AppNavigator() {
+  // Daily active-device count for the admin dashboard (anonymous; see lib/activity).
+  useEffect(() => trackAppOpens(), []);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {

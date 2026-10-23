@@ -32,6 +32,9 @@ export function SettingsPage({ email }: { email: string }) {
 type User = {
   id: string;
   email: string;
+  first_name: string | null;
+  last_name: string | null;
+  last_active_at: string | null;
   display_name: string | null;
   show_attendance: boolean | null;
   created_at: string;
@@ -86,9 +89,10 @@ function Users() {
           <thead>
             <tr>
               <th>Account</th>
-              <th>Public name</th>
+              <th>First name</th>
+              <th>Last name</th>
               <th>Joined</th>
-              <th>Last sign in</th>
+              <th>Last active</th>
               <th>Saves / Likes</th>
               <th></th>
             </tr>
@@ -104,9 +108,10 @@ function Users() {
                     {u.show_attendance === false ? <span className="tag amber">Hidden from attendee lists</span> : null}
                   </div>
                 </td>
-                <td>{u.display_name ?? <span className="faint">(none)</span>}</td>
+                <td>{u.first_name ?? <span className="faint">–</span>}</td>
+                <td>{u.last_name ?? <span className="faint">–</span>}</td>
                 <td>{fmtDate(u.created_at, false)}</td>
-                <td>{u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : <span className="faint">never</span>}</td>
+                <td>{u.last_active_at ? fmtDate(u.last_active_at) : u.last_sign_in_at ? <span className="faint">signed in {fmtDate(u.last_sign_in_at, false)}</span> : <span className="faint">never</span>}</td>
                 <td>{u.saves} / {u.likes}</td>
                 <td>
                   <button className="btn small" onClick={() => setEditing(u)}>Manage</button>

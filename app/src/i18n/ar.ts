@@ -13,7 +13,7 @@ export const ar: Dictionary = {
     saving: 'جارٍ الحفظ…',
     loadEventsError: 'تعذّر تحميل الفعاليات.',
   },
-  tabs: { discover: 'اكتشف', explore: 'استكشف', myEvents: 'فعالياتي', profile: 'حسابي' },
+  tabs: { city: 'المدينة', discover: 'اكتشف', explore: 'استكشف', myEvents: 'فعالياتي', profile: 'حسابي' },
   screens: { cityAlerts: 'تنبيهات المدينة', whosGoing: 'من سيحضر', editProfile: 'تعديل الملف الشخصي' },
   dates: {
     today: 'اليوم',
@@ -27,6 +27,7 @@ export const ar: Dictionary = {
     goodEvening: 'مساء الخير',
   },
   discover: {
+    submit: 'تنظّم فعالية؟ أرسلها إلينا',
     stories: 'قريبًا جدًا',
     now: 'الآن',
     pickOfDay: 'اختيار اليوم',
@@ -92,7 +93,7 @@ export const ar: Dictionary = {
     editProfile: 'تعديل الملف الشخصي',
     language: 'اللغة',
     cityAlerts: 'تنبيهات المدينة',
-    suggestEvent: 'اقترح فعالية',
+    suggestEvent: 'أرسل فعالية',
     featureBusiness: 'اعرض عملك التجاري',
     contact: 'تواصل معنا',
     privacy: 'سياسة الخصوصية',
@@ -114,6 +115,11 @@ export const ar: Dictionary = {
     guest: 'تصفّح كضيف',
   },
   signIn: {
+    legalStart: 'بالمتابعة، أنت توافق على',
+    terms: 'الشروط',
+    and: 'و',
+    privacy: 'سياسة الخصوصية',
+    collect: 'نستخدم بريدك الإلكتروني لتسجيل الدخول فقط. يظهر اسمك بصيغة «الاسم الأول وحرف من العائلة» في الفعاليات التي ستحضرها، ويمكنك إخفاؤه.',
     title: 'لا تفوّت أي شيء يحدث في ديربورن',
     subtitle: 'سجّل الدخول لحفظ الفعاليات والاحتفاظ بقائمتك على كل أجهزتك.',
     or: 'أو',
@@ -130,7 +136,6 @@ export const ar: Dictionary = {
     lastName: 'اسم العائلة',
     continue: 'متابعة',
     skip: 'تخطٍّ الآن',
-    legal: 'بالمتابعة، أنت توافق على شروط {app} وسياسة الخصوصية.',
   },
   editProfile: {
     nameLabel: 'الاسم',
@@ -294,6 +299,13 @@ export const ar: Dictionary = {
     'city-services': 'من الجيد أن تعرف قبل أن يفاجئك.',
     government: 'شارك في إدارة ديربورن.',
     default: 'شيء تفعله وأناس تلتقيهم.',
+  },
+  city: {
+    title: 'المدينة',
+    sub: 'الاجتماعات والإغلاقات وجمع النفايات والانتخابات، من التقويم العام للمدينة مباشرة. تطبيق Explore Dearborn غير تابع للمدينة.',
+    filters: { all: 'الكل', meetings: 'اجتماعات', notices: 'إشعارات', elections: 'انتخابات', holidays: 'مناسبات', events: 'فعاليات المدينة' },
+    emptyTitle: 'لا شيء في تقويم المدينة',
+    emptyMsg: 'جرّب فلترًا آخر.',
   },
   a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة' },
 };

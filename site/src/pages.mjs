@@ -23,7 +23,7 @@ function altPath(lang, page) {
 export function layout({ lang = 'en', page, title, description, body, cfg, canonical, ogImage, noindex = false }) {
   const s = strings[lang];
   const href = (p) => (lang === 'ar' ? `/ar${p}` : p);
-  const hasAlt = ['home', 'advertise'].includes(page);
+  const hasAlt = ['home', 'advertise', 'submit'].includes(page);
   const url = cfg.url + (canonical ?? (page === 'home' ? href('/') : href(`/${page}/`)));
   return `<!doctype html>
 <html lang="${lang}" dir="${s.dir}" data-theme="light">
@@ -72,6 +72,7 @@ ${body}
     <nav>
       <a href="/privacy/">${esc(s.footer.privacy)}</a>
       <a href="/terms/">${esc(s.footer.terms)}</a>
+      <a href="${href('/submit/')}">${esc(s.footer.submit)}</a>
       <a href="/support/">${esc(s.footer.support)}</a>
       <a href="${href('/advertise/')}">${esc(s.footer.advertise)}</a>
       <a href="mailto:${cfg.contactEmail}">${esc(s.footer.contact)}</a>
@@ -193,11 +194,13 @@ export function privacyPage(cfg) {
 <table>
 <tr><th>What</th><th>When</th><th>Why</th></tr>
 <tr><td><strong>Email address</strong></td><td>If you sign in with email, or with Apple or Google (Apple may give us a private relay address)</td><td>To sign you in and contact you about your account</td></tr>
-<tr><td><strong>Name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account</td><td>To show you as “First L.” on events you mark as Going, only if you leave “Show me on events I’m going to” on</td></tr>
+<tr><td><strong>First and last name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account (the name step is optional)</td><td>To show you as “First L.” on events you mark as Going, only if you leave “Show me on events I’m going to” on. Your full name and email are never shown to other users</td></tr>
+<tr><td><strong>When you last used the app</strong></td><td>When you open the app while signed in</td><td>To understand how many people use Explore Dearborn and keep the service running well</td></tr>
 <tr><td><strong>Saved events and RSVPs</strong> (Interested / Going)</td><td>When you tap Save or “I’m going”</td><td>To keep your list in sync across devices and to show event counts (counts never identify you)</td></tr>
 <tr><td><strong>Likes</strong></td><td>When you tap the heart on an event</td><td>To show how many people like an event (counts never identify you) and to help rank what’s trending</td></tr>
-<tr><td><strong>Anonymous device ID</strong></td><td>When you like an event without an account, or when a featured-business card is shown or tapped</td><td>To remember your likes without an account, and to count views and taps for that business’s report. It is a random ID created by the app, not linked to your name or email</td></tr>
+<tr><td><strong>Anonymous device ID</strong></td><td>When you like an event without an account, or when a featured-business card is shown or tapped</td><td>To remember your likes without an account, to count views and taps for that business’s report, and to count how many devices use the app each day. It is a random ID created by the app, not linked to your name or email</td></tr>
 <tr><td><strong>Push notification token</strong></td><td>Only if you allow notifications</td><td>To send city alerts and reminders you asked for</td></tr>
+<tr><td><strong>Event submissions</strong>: your name, email, organization, the event details and any flyer you upload</td><td>When you submit an event through our form</td><td>To review the event and contact you about it. Only the event details are published (if approved); your name and email are not</td></tr>
 <tr><td><strong>Waitlist email</strong></td><td>If you join the waitlist on our website</td><td>To email you once when the app launches</td></tr>
 </table>
 <p>Your <strong>language preference</strong> is stored only on your device. If you use “Add to calendar”, the app asks for permission to <strong>add</strong> that event to your calendar; we cannot read your calendar. The weather shown in the app comes from the U.S. National Weather Service; the app asks it for Dearborn’s forecast and sends nothing about you.</p>
@@ -223,7 +226,7 @@ export function privacyPage(cfg) {
 <p>We may disclose information if required by law or to protect the safety of our users.</p>
 
 <h2>Keeping and deleting your information</h2>
-<p>We keep your account information until you delete your account. You can delete it at any time in the app under <strong>Profile → Delete account</strong>; this permanently removes your account, profile and saved events. You can also email us at ${mail}. Waitlist emails are deleted after we send the launch announcement, or sooner on request.</p>
+<p>We keep your account information until you delete your account. You can delete it at any time in the app under <strong>Profile → Delete account</strong>; this permanently removes your account, profile and saved events. You can also email us at ${mail}. Waitlist emails are deleted after we send the launch announcement, or sooner on request. Event submissions are kept while we review them and for up to 12 months after, then deleted; email us to remove one sooner. Daily usage counts are kept as totals.</p>
 
 <h2>Your choices</h2>
 <ul>
@@ -302,6 +305,57 @@ export function termsPage(cfg) {
 <p>${co} · <a href="${esc(cfg.operatorUrl)}">${esc(cfg.operatorUrl.replace(/^https?:\/\//, ''))}</a><br>${mail}</p>
 </article>`;
   return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
+}
+
+/** Event submissions: posted straight to Supabase (submit_event, validated and rate-limited there). */
+export function submitPage(lang, cfg) {
+  const f = strings[lang].submit;
+  const field = (id, label, input) => `<label class="f" for="${id}"><span>${esc(label)}</span>${input}</label>`;
+  const body = `
+<div class="hero"><div class="wrap" style="grid-template-columns:1fr">
+  <div>
+    <h1>${esc(f.h1)}</h1>
+    <p class="lead">${esc(f.lead)}</p>
+  </div>
+</div></div>
+<section><div class="wrap">
+<form id="submit-event" class="submit-form" novalidate
+  data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}"
+  data-sending="${esc(f.sending)}" data-send="${esc(f.send)}" data-thanks="${esc(f.thanks)}" data-error="${esc(f.error)}" data-choose="${esc(f.chooseCategory)}" data-lang="${lang}">
+  <fieldset>
+    <legend>${esc(f.you)}</legend>
+    ${field('s-name', f.name, '<input id="s-name" name="submitter_name" required maxlength="80" autocomplete="name">')}
+    ${field('s-email', f.email, '<input id="s-email" name="submitter_email" type="email" required maxlength="254" autocomplete="email" dir="ltr">')}
+    ${field('s-org', f.org, '<input id="s-org" name="organization" maxlength="140" autocomplete="organization">')}
+  </fieldset>
+  <fieldset>
+    <legend>${esc(f.event)}</legend>
+    ${field('s-title', f.eventTitle, '<input id="s-title" name="title" required minlength="3" maxlength="140">')}
+    <div class="row3">
+      ${field('s-date', f.date, '<input id="s-date" name="date" type="date" required>')}
+      ${field('s-start', f.start, '<input id="s-start" name="start" type="time">')}
+      ${field('s-end', f.end, '<input id="s-end" name="end" type="time">')}
+    </div>
+    <label class="check"><input type="checkbox" name="all_day" id="s-allday"> ${esc(f.allDay)}</label>
+    ${field('s-venue', f.venue, '<input id="s-venue" name="venue_name" required maxlength="140">')}
+    ${field('s-address', f.address, '<input id="s-address" name="address" maxlength="200" autocomplete="street-address">')}
+    <div class="row2">
+      ${field('s-cat', f.category, '<select id="s-cat" name="category_id"></select>')}
+      ${field('s-price', f.price, '<input id="s-price" name="price_text" maxlength="60">')}
+    </div>
+    ${field('s-url', f.link, '<input id="s-url" name="url" type="url" maxlength="500" placeholder="https://" dir="ltr">')}
+    ${field('s-desc', f.details, '<textarea id="s-desc" name="description" maxlength="4000" rows="5"></textarea>')}
+    ${field('s-flyer', f.flyer, '<input id="s-flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp">')}
+    <p class="hint">${esc(f.flyerHint)}</p>
+    <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  </fieldset>
+  <p class="hint">${esc(f.note)}</p>
+  <p class="form-msg" role="status" aria-live="polite"></p>
+  <button class="btn" type="submit">${esc(f.send)}</button>
+</form>
+</div></section>
+<script src="/assets/submit.js?v=${cfg.buildId}" defer></script>`;
+  return layout({ lang, page: 'submit', title: f.title, description: f.description, body, cfg });
 }
 
 export function supportPage(cfg) {

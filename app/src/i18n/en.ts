@@ -8,7 +8,7 @@ export const en = {
     saving: 'Saving…',
     loadEventsError: 'Couldn’t load events.',
   },
-  tabs: { discover: 'Discover', explore: 'Explore', myEvents: 'My Events', profile: 'Profile' },
+  tabs: { city: 'City', discover: 'Discover', explore: 'Explore', myEvents: 'My Events', profile: 'Profile' },
   screens: { cityAlerts: 'City alerts', whosGoing: 'Who’s going', editProfile: 'Edit profile' },
   dates: {
     today: 'Today',
@@ -22,6 +22,7 @@ export const en = {
     goodEvening: 'Good evening',
   },
   discover: {
+    submit: 'Hosting something? Submit your event',
     stories: 'Happening soon',
     now: 'Now',
     pickOfDay: 'Pick of the day',
@@ -80,7 +81,7 @@ export const en = {
     editProfile: 'Edit profile',
     language: 'Language',
     cityAlerts: 'City alerts',
-    suggestEvent: 'Suggest an event',
+    suggestEvent: 'Submit an event',
     featureBusiness: 'Feature your business',
     contact: 'Contact us',
     privacy: 'Privacy policy',
@@ -102,6 +103,11 @@ export const en = {
     guest: 'Explore as guest',
   },
   signIn: {
+    legalStart: 'By continuing you agree to our',
+    terms: 'Terms',
+    and: 'and',
+    privacy: 'Privacy Policy',
+    collect: 'We use your email only to sign you in. Your name shows as “First L.” on events you’re going to, and you can hide it.',
     title: 'Never miss what’s happening in Dearborn',
     subtitle: 'Sign in to save events and keep your list on every device.',
     or: 'or',
@@ -118,7 +124,6 @@ export const en = {
     lastName: 'Last name',
     continue: 'Continue',
     skip: 'Skip for now',
-    legal: 'By continuing you agree to the {app} Terms and Privacy Policy.',
   },
   editProfile: {
     nameLabel: 'NAME',
@@ -237,6 +242,13 @@ export const en = {
     'city-services': 'Good to know before it sneaks up on you.',
     government: 'Have your say in how Dearborn runs.',
     default: 'Something to do. Someone to see.',
+  },
+  city: {
+    title: 'City',
+    sub: 'Meetings, closures, pickups and elections, straight from the city’s public calendar. Explore Dearborn isn’t affiliated with the City.',
+    filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections', holidays: 'Holidays', events: 'City events' },
+    emptyTitle: 'Nothing on the city calendar',
+    emptyMsg: 'Try another filter.',
   },
   a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share' },
 };
