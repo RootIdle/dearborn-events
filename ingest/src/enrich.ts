@@ -151,8 +151,11 @@ function findDuplicates(events: Row[]): Duplicates {
         if (rank(v) <= rank(e)) return false;
         const samePlace = placeOf(v) >= 0 && placeOf(v) === placeOf(e);
         const sameOrg = !!orgOf(v) && orgOf(v) === orgOf(e);
+        // A venue's listing that names the band in its program ("…performances by the Dearborn Community Concert Band").
+        const band = BAND_SOURCES.has(e.source.slug) ? ORGANIZERS.find((o) => o.sources?.includes(e.source.slug))?.name : undefined;
+        const namesBand = !!band && !!v.description?.toLowerCase().includes(band.toLowerCase());
         // Two-way title agreement, so a short title can't swallow a longer, different one.
-        return (samePlace && sameTime(v, e)) || (sameOrg && sameTime(v, e)) || titleAgreement(v.title, e.title) >= 0.75;
+        return ((samePlace || sameOrg || namesBand) && sameTime(v, e)) || titleAgreement(v.title, e.title) >= 0.75;
       });
       const match = matches.sort((a, b) => rank(b) - rank(a))[0];
       if (!match) continue;
@@ -179,7 +182,8 @@ function findDuplicates(events: Row[]): Duplicates {
     const lastDate = Math.max(...official.map(startMs));
     const confirmed = events.filter((e) => e.source.slug !== CITY && orgOf(e) === org);
     for (const city of events.filter((e) => e.source.slug === CITY && orgOf(e) === org && !dupOf.has(e.id) && startMs(e) <= lastDate)) {
-      const nearest = confirmed.filter((c) => !dupOf.has(c.id)).sort((a, b) => Math.abs(startMs(a) - startMs(city)) - Math.abs(startMs(b) - startMs(city)))[0];
+      // Merged copies count too: the chain step below lands on the listing that's shown.
+      const nearest = [...confirmed].sort((a, b) => Math.abs(startMs(a) - startMs(city)) - Math.abs(startMs(b) - startMs(city)))[0];
       if (!nearest) continue;
       dupOf.set(city.id, nearest.id);
       notes.push(`not on ${band}'s schedule: city's “${city.title}” ${city.starts_at}; hidden (nearest official: “${nearest.title}” ${nearest.starts_at})`);

@@ -62,7 +62,7 @@ export const ORGANIZERS: Organizer[] = [
     facebook: 'https://www.facebook.com/DearbornSymphony',
     events_url: 'https://dearbornsymphony.org/wp/home-2/',
     // The 2026-27 season at the Guido Theater, as titled on the theater's calendar.
-    match: /dearborn symphony|forces of nature|four seasons|interstellar incredibles|the planets|you asked for it/i,
+    match: /dearborn symphony|forces of nature|four seasons|interstellar incredibles|the planets/i,
     story: {
       why: 'A full orchestra, minutes from home.',
       why_ar: 'أوركسترا كاملة على بُعد دقائق من بيتك.',
@@ -77,7 +77,7 @@ export const ORGANIZERS: Organizer[] = [
     instagram: 'motorcitybrass',
     facebook: 'https://www.facebook.com/MotorCityBrassBand',
     events_url: 'https://www.mcbb.org/about/performances.html',
-    match: /motor city brass|horns after howls|sounds of the season/i,
+    match: /motor city brass|horns after howls|sounds of the season|you asked for it/i,
     sources: ['motor-city-brass-band'],
     story: {
       why: 'Big brass. Bigger sound.',
