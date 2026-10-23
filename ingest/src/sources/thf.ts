@@ -11,7 +11,7 @@ import { decodeEntities, plainText, type TribeEvent } from './tribe.js';
  * Only Events and Exhibits come in: daily activities, films and tours are attractions, not events.
  * Members-only events and permanent exhibits ("Now Open") are left out.
  */
-export type HenryFordEvent = TribeEvent & { ticket_url: string | null };
+export type HenryFordEvent = TribeEvent & { ticket_url: string | null; sold_out?: boolean };
 
 const SITE = 'https://www.thehenryford.org';
 const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
@@ -101,14 +101,22 @@ function priceOf(item: Item): { price_text: string | null; is_free: boolean | nu
   return { price_text: text.length > 90 ? `${text.slice(0, 87).replace(/\s+\S*$/, '')}…` : text, is_free: free ? true : /admission|\$\d/i.test(text) ? false : null };
 }
 
-export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Promise<HenryFordEvent[]> {
+/** The event's own id: the listing's Id is "<event>_<version>", and the version part changes. */
+export const henryFordId = (item: { Id: string }) => item.Id.split('_')[0];
+
+/** The site's own event search: everything on the calendar, with current pricing ("Sold Out" included). */
+export async function henryFordListing(): Promise<(Item & { soldOut: boolean })[]> {
   const res = await fetch(`${SITE}/api/event-search`, {
     method: 'POST',
     headers: { 'User-Agent': UA, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ PageSize: 200, Page: 1, DetailPageUrl: '/visit/things-to-do/calendar' }),
   });
   if (!res.ok) throw new Error(`event-search ${res.status}`);
-  const items = ((await res.json()) as { data: Item[] }).data;
+  return ((await res.json()) as { data: Item[] }).data.map((item) => ({ ...item, soldOut: priceOf(item).price_text === 'Sold out' }));
+}
+
+export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Promise<HenryFordEvent[]> {
+  const items = await henryFordListing();
 
   const out: HenryFordEvent[] = [];
   for (const item of items) {
@@ -151,6 +159,7 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
       image_url: item.CardImage?.Url ?? null,
       organizer_name: 'The Henry Ford',
       ticket_url: page,
+      sold_out: item.soldOut,
       ...priceOf(item),
     };
 
@@ -173,7 +182,7 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
       if (o.start > window.to || (o.end ?? o.start) < window.from) continue;
       out.push({
         ...base,
-        external_uid: `thf:${item.Id}:${o.key}`,
+        external_uid: `thf:${henryFordId(item)}:${o.key}`,
         starts_at: o.start,
         ends_at: o.end,
         all_day: o.allDay,

@@ -178,6 +178,7 @@ export const ar: Dictionary = {
     followOrganizer: 'تابع {name}',
     organizerSite: 'الموقع',
     cancelled: 'ملغاة',
+    soldOut: 'نفدت التذاكر',
     hostedBy: 'المنظّم',
     beFirst: 'كن أول من يعلن حضوره',
     goingHeadline: {

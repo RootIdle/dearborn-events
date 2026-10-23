@@ -190,6 +190,8 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
       .eq('kind', 'event')
       .eq('hidden', false)
       .is('duplicate_of', null)
+      // Nothing to buy: sold-out events aren't news.
+      .eq('sold_out', false)
       .gt('created_at', new Date(last).toISOString())
       .gte('starts_at', new Date(now).toISOString())
       .order('starts_at')

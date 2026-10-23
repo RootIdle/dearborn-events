@@ -166,6 +166,7 @@ export const en = {
     followOrganizer: 'Follow {name}',
     organizerSite: 'Website',
     cancelled: 'Cancelled',
+    soldOut: 'Sold out',
     hostedBy: 'Hosted by',
     beFirst: 'Be the first to say you’re going',
     goingHeadline: { one: '{count} person going', other: '{count} people going' },

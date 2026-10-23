@@ -22,6 +22,8 @@ export type EventItem = {
   is_free: boolean | null;
   /** Where tickets or registration are sold (the venue's own event page). */
   ticket_url: string | null;
+  /** Kept current from the venue's ticketing (ingest/src/tickets.ts). */
+  sold_out: boolean;
   important: boolean;
   source_post_url: string | null;
   why: string | null;
@@ -74,7 +76,7 @@ export type Featured = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 

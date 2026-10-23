@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { alertRuleFor, normalizeText } from './lib/normalize.js';
 import { enrich } from './enrich.js';
+import { checkTickets } from './tickets.js';
 import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
 import { holidayEvents } from './sources/holidays.js';
 import { fetchHenryFordEvents, type HenryFordEvent } from './sources/thf.js';
@@ -143,12 +144,17 @@ async function main() {
           ? { price_text: e.price_text, is_free: e.is_free, organizer_name: e.organizer_name, image_origin_url: e.image_url }
           : {}),
         ...('ticket_url' in e ? { ticket_url: e.ticket_url } : {}),
+        ...('sold_out' in e && e.sold_out !== undefined ? { sold_out: e.sold_out, sold_out_checked_at: runStartedAt } : {}),
       }));
 
       // The feed re-issued an event under a new id: drop our stale copy so its dedupe hash is free again.
-      const { data: ours, error: oursErr } = await db.from('events').select('id, external_uid, dedupe_hash')
-        .eq('source_id', src.id).gte('starts_at', window.from.toISOString());
-      if (oursErr) throw oursErr;
+      // Looked up by hash, whatever its date (yesterday's copy of a show still holds the hash).
+      const ours: { id: string; external_uid: string; dedupe_hash: string }[] = [];
+      for (const batch of chunk(rows.map((r) => r.dedupe_hash), 200)) {
+        const { data, error: oursErr } = await db.from('events').select('id, external_uid, dedupe_hash').eq('source_id', src.id).in('dedupe_hash', batch);
+        if (oursErr) throw oursErr;
+        ours.push(...data);
+      }
       const uidByHash = new Map(rows.map((r) => [r.dedupe_hash, r.external_uid]));
       const stale = ours.filter((o) => uidByHash.has(o.dedupe_hash) && uidByHash.get(o.dedupe_hash) !== o.external_uid).map((o) => o.id);
       for (const batch of chunk(stale, 200)) {
@@ -199,6 +205,7 @@ async function main() {
   }
 
   await enrich(db);
+  await checkTickets(db);
 }
 
 main().catch((err) => {

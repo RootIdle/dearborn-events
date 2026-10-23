@@ -42,9 +42,9 @@ function choosePick(feed: EventItem[], now: Date, day: number): { pick?: EventIt
   const soonEnd = startOfDay(now, 3).getTime();
   // Time-bound events beat month-long runs, which are on any day.
   const isRun = (e: EventItem) => !!e.ends_at && new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime() > 2 * 86_400_000;
-  const soon = feed.filter((e) => e.image_url && !isRun(e) && new Date(e.starts_at).getTime() < soonEnd);
-  const pool = soon.length ? soon.slice(0, 5) : feed.filter((e) => e.image_url).slice(0, 5);
-  const list = pool.length ? pool : feed.slice(0, 5);
+  const soon = feed.filter((e) => e.image_url && !e.sold_out && !isRun(e) && new Date(e.starts_at).getTime() < soonEnd);
+  const pool = soon.length ? soon.slice(0, 5) : feed.filter((e) => e.image_url && !e.sold_out).slice(0, 5);
+  const list = pool.length ? pool : feed.filter((e) => !e.sold_out).slice(0, 5);
   const pick = list.length ? list[day % list.length] : undefined;
   if (!pick) return { label: 'pickOfDay' };
   const starts = new Date(pick.starts_at);
@@ -93,7 +93,8 @@ export default function DiscoverScreen() {
     const day = dayNumber(now);
     const { pick, label: pickLabel } = choosePick(feed, now, day);
     // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
-    const stories = soon.filter((e, i) => !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
+    // Sold-out shows aren't a plan anyone can make.
+    const stories = soon.filter((e, i) => !e.sold_out && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
     const withFacts = feed.filter((e) => e.fun_fact);
     return {
       stories: [...reminders, ...stories.slice(0, 20)],

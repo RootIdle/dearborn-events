@@ -1,0 +1,32 @@
+name: Check tickets
+
+# Sold-out status from the venues' own ticketing (ingest/src/tickets.ts): two requests per run, so it can run
+# often. The full import (ingest.yml) runs the same check after each import.
+on:
+  schedule:
+    - cron: '45 */2 * * *' # every 2 hours
+  workflow_dispatch:
+
+concurrency:
+  group: tickets
+  cancel-in-progress: false
+
+jobs:
+  tickets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ingest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ingest/package-lock.json
+      - run: npm ci
+      - run: npm run check:tickets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

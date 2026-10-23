@@ -204,7 +204,12 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
-          {event.ticket_url && !cancelled ? (
+          {event.ticket_url && !cancelled && event.sold_out ? (
+            <View style={[styles.tickets, { backgroundColor: theme.backgroundElement }]}>
+              <SymbolView name="ticket" tintColor={theme.textSecondary} size={18} />
+              <ThemedText style={[styles.ticketsText, { color: theme.textSecondary }]}>{t('event.soldOut')}</ThemedText>
+            </View>
+          ) : event.ticket_url && !cancelled ? (
             <Pressable
               onPress={() => WebBrowser.openBrowserAsync(event.ticket_url!)}
               style={({ pressed }) => [styles.tickets, { opacity: pressed ? 0.85 : 1 }]}>
