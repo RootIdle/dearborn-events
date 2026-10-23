@@ -246,7 +246,7 @@ export const en = {
   city: {
     title: 'City',
     sub: 'Meetings, closures, pickups and elections, straight from the city’s public calendar. Explore Dearborn isn’t affiliated with the City.',
-    filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections', holidays: 'Holidays', events: 'City events' },
+    filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections', holidays: 'Holidays' },
     emptyTitle: 'Nothing on the city calendar',
     emptyMsg: 'Try another filter.',
   },

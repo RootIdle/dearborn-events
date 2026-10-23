@@ -303,7 +303,7 @@ export const ar: Dictionary = {
   city: {
     title: 'المدينة',
     sub: 'الاجتماعات والإغلاقات وجمع النفايات والانتخابات، من التقويم العام للمدينة مباشرة. تطبيق Explore Dearborn غير تابع للمدينة.',
-    filters: { all: 'الكل', meetings: 'اجتماعات', notices: 'إشعارات', elections: 'انتخابات', holidays: 'مناسبات', events: 'فعاليات المدينة' },
+    filters: { all: 'الكل', meetings: 'اجتماعات', notices: 'إشعارات', elections: 'انتخابات', holidays: 'مناسبات' },
     emptyTitle: 'لا شيء في تقويم المدينة',
     emptyMsg: 'جرّب فلترًا آخر.',
   },
