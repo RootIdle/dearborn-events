@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { suspiciousWords, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
-import { titleSimilarity } from './lib/match.js';
+import { titleAgreement } from './lib/match.js';
 import { localDate } from './lib/normalize.js';
 
 const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
@@ -80,12 +80,14 @@ function findDuplicates(events: Row[]): Map<string, string> {
   for (const e of events) byDay.set(localDate(new Date(e.starts_at)), [...(byDay.get(localDate(new Date(e.starts_at))) ?? []), e]);
 
   for (const day of byDay.values()) {
-    const venueListed = day.filter((e) => e.source.slug !== CITY);
+    // Holidays never absorb city listings: "Christmas Day (DISC Closed)" is a notice, not a copy of Christmas Day.
+    const venueListed = day.filter((e) => e.source.slug !== CITY && e.source.slug !== 'us-holidays');
     for (const city of day.filter((e) => e.source.slug === CITY)) {
       const match = venueListed.find((v) => {
         const samePlace = placeOf(v) >= 0 && placeOf(v) === placeOf(city);
         const sameTime = !city.all_day && Math.abs(new Date(v.starts_at).getTime() - new Date(city.starts_at).getTime()) <= SAME_TIME_MS;
-        return (samePlace && sameTime) || titleSimilarity(v.title, city.title) >= 0.75;
+        // Two-way title agreement, so a short title can't swallow a longer, different one.
+        return (samePlace && sameTime) || titleAgreement(v.title, city.title) >= 0.75;
       });
       if (match) dupOf.set(city.id, match.id);
     }

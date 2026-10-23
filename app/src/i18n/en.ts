@@ -22,6 +22,8 @@ export const en = {
     goodEvening: 'Good evening',
   },
   discover: {
+    holidays: 'Holidays coming up',
+    holidaysSub: 'Days worth marking on the calendar.',
     submit: 'Hosting something? Submit your event',
     stories: 'Happening soon',
     now: 'Now',
@@ -52,6 +54,7 @@ export const en = {
     title: 'Explore',
     ranges: { today: 'Today', tomorrow: 'Tomorrow', weekend: 'This weekend', week: 'Next 7 days', month: 'Next 30 days' },
     allCategories: 'All categories',
+    holidays: 'Holidays',
     count: { one: '{count} event', other: '{count} events' },
     emptyTitle: 'Nothing here yet',
     emptySearch: 'No upcoming events match “{q}”.',
@@ -246,7 +249,7 @@ export const en = {
   city: {
     title: 'City',
     sub: 'Meetings, closures, pickups and elections, straight from the city’s public calendar. Explore Dearborn isn’t affiliated with the City.',
-    filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections', holidays: 'Holidays' },
+    filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections' },
     emptyTitle: 'Nothing on the city calendar',
     emptyMsg: 'Try another filter.',
   },

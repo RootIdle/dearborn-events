@@ -22,14 +22,13 @@ const FILTERS: Record<string, (e: EventItem) => boolean> = {
   meetings: (e) => e.category?.slug === 'government',
   notices: (e) => e.kind === 'notice' && !['government', 'elections'].includes(e.category?.slug ?? ''),
   elections: (e) => e.category?.slug === 'elections',
-  holidays: (e) => e.kind === 'observance',
 };
 type FilterKey = keyof typeof FILTERS;
 
 /**
- * City business from the city's public calendar: meetings, elections, closures, trash and leaf pickup,
- * deadlines and holidays. Fun events the city hosts (Festival of Trees, Dearborn Specials, concerts) are
- * 'event' kind and live in Discover, not here.
+ * City business from the city's public calendar: meetings, elections, closures, trash and leaf pickup and
+ * deadlines. Holidays and fun events the city hosts (Festival of Trees, Dearborn Specials, concerts) live in
+ * Discover and Explore; a holiday's closure notice ("Christmas Day (DISC Closed)") stays here.
  */
 export default function CityScreen() {
   const theme = useTheme();
@@ -37,7 +36,7 @@ export default function CityScreen() {
   const { data, loading, refreshing, refresh, error } = useAsync(async () => {
     const now = new Date();
     const [events, alerts] = await Promise.all([
-      getEvents({ from: now, to: startOfDay(now, 45), sourceSlug: CITY, kinds: ['notice', 'observance'], limit: 400 }),
+      getEvents({ from: now, to: startOfDay(now, 45), sourceSlug: CITY, kinds: ['notice'], limit: 400 }),
       getActiveAlerts().catch(() => []),
     ]);
     return { events, alerts };

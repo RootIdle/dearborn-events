@@ -24,11 +24,16 @@ const RANGES = {
 } as const;
 type RangeKey = keyof typeof RANGES;
 
+const HOLIDAYS = -1;
+// City business has its own tab.
+const CIVIC = ['government', 'city-services', 'elections', 'food-help'];
+
 export default function ExploreScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ range?: RangeKey; focus?: string }>();
   const [range, setRange] = useState<RangeKey>(params.range && params.range in RANGES ? params.range : 'week');
   const [seenRangeParam, setSeenRangeParam] = useState(params.range);
+  // A category id, HOLIDAYS, or null for everything.
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -57,7 +62,9 @@ export default function ExploreScreen() {
     () =>
       getEvents({
         ...(search ? { from: new Date(), to: startOfDay(new Date(), 90) } : RANGES[range].get()),
-        categoryIds: categoryId ? [categoryId] : undefined,
+        categoryIds: categoryId && categoryId > 0 ? [categoryId] : undefined,
+        // Browsing shows events and holidays; city notices live in the City tab. A search finds everything.
+        kinds: search ? undefined : categoryId === HOLIDAYS ? ['observance'] : ['event', 'observance'],
         search,
       }),
     [range, categoryId, search],
@@ -93,7 +100,8 @@ export default function ExploreScreen() {
       ) : null}
       <ScrollView horizontal style={hScrollStyles().scroller} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Chip label={t('explore.allCategories')} selected={categoryId === null} onPress={() => setCategoryId(null)} />
-        {categories.data?.map((c) => (
+        <Chip label={t('explore.holidays')} selected={categoryId === HOLIDAYS} onPress={() => setCategoryId(HOLIDAYS)} />
+        {categories.data?.filter((c) => !CIVIC.includes(c.slug)).map((c) => (
           <Chip key={c.id} label={categoryName(c)} selected={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
         ))}
       </ScrollView>

@@ -27,6 +27,8 @@ export const ar: Dictionary = {
     goodEvening: 'مساء الخير',
   },
   discover: {
+    holidays: 'مناسبات قادمة',
+    holidaysSub: 'أيام تستحق أن تضعها في تقويمك.',
     submit: 'تنظّم فعالية؟ أرسلها إلينا',
     stories: 'قريبًا جدًا',
     now: 'الآن',
@@ -57,6 +59,7 @@ export const ar: Dictionary = {
     title: 'استكشف',
     ranges: { today: 'اليوم', tomorrow: 'غدًا', weekend: 'نهاية الأسبوع', week: 'الأيام السبعة القادمة', month: 'الثلاثون يومًا القادمة' },
     allCategories: 'كل الفئات',
+    holidays: 'المناسبات',
     count: {
       zero: 'لا فعاليات',
       one: 'فعالية واحدة',
@@ -303,7 +306,7 @@ export const ar: Dictionary = {
   city: {
     title: 'المدينة',
     sub: 'الاجتماعات والإغلاقات وجمع النفايات والانتخابات، من التقويم العام للمدينة مباشرة. تطبيق Explore Dearborn غير تابع للمدينة.',
-    filters: { all: 'الكل', meetings: 'اجتماعات', notices: 'إشعارات', elections: 'انتخابات', holidays: 'مناسبات' },
+    filters: { all: 'الكل', meetings: 'اجتماعات', notices: 'إشعارات', elections: 'انتخابات' },
     emptyTitle: 'لا شيء في تقويم المدينة',
     emptyMsg: 'جرّب فلترًا آخر.',
   },

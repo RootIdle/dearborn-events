@@ -10,6 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import { alertRuleFor, normalizeText } from './lib/normalize.js';
 import { enrich } from './enrich.js';
 import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
+import { holidayEvents } from './sources/holidays.js';
 import { fetchTribeEvents, type TribeEvent } from './sources/tribe.js';
 
 type Source = { id: number; slug: string; kind: string; url: string; default_location: string | null };
@@ -23,10 +24,12 @@ const DEFAULT_SOURCES: Source[] = [
     url: 'https://calendar.google.com/calendar/ical/websitecalendar%40dearborn.gov/public/basic.ics' },
   { id: 0, slug: 'ford-center-theater', kind: 'tribe', url: 'https://www.dearborntheater.com/wp-json/tribe/events/v1/events',
     default_location: 'Ford Community & Performing Arts Center, 15801 Michigan Ave, Dearborn, MI 48126' },
+  { id: 0, slug: 'us-holidays', kind: 'holidays', url: '', default_location: null },
   { id: 0, slug: 'dearborn-chamber', kind: 'tribe', url: 'https://www.dearbornareachamber.org/wp-json/tribe/events/v1/events', default_location: null },
 ];
 
 function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent)[]> {
+  if (src.kind === 'holidays') return Promise.resolve(holidayEvents(window));
   return src.kind === 'tribe' ? fetchTribeEvents(src.url, window, src.default_location) : fetchIcalEvents(src.url, window);
 }
 
@@ -82,7 +85,7 @@ async function main() {
   const categoryId = new Map(categories.map((c) => [c.slug, c.id]));
 
   const { data: sources, error: srcErr } = await db.from('sources')
-    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe']).returns<Source[]>();
+    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe', 'holidays']).returns<Source[]>();
   if (srcErr) throw srcErr;
 
   for (const src of sources) {

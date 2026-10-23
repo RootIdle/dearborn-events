@@ -298,6 +298,7 @@ const FACILITY_OPEN = /\b(disc|center|dac|courts?|librar(y|ies)|yard|park)\b[^]*
 const CIVIC_CATEGORIES = ['government', 'city-services', 'elections', 'food-help'];
 
 export function kindOf(title: string, categorySlug: string | null, sourceSlug: string): Kind {
+  if (sourceSlug === 'us-holidays') return 'observance';
   if (sourceSlug !== 'dearborn-city-calendar') return 'event';
   if (CIVIC_CATEGORIES.includes(categorySlug ?? '')) return 'notice';
   if (NOTICE.test(title) || FACILITY_OPEN.test(title)) return 'notice';
@@ -388,5 +389,80 @@ export const SERIES: Series[] = [
       fact: 'Michigan voters approved nine days of early in-person voting in 2022.',
       fact_ar: 'وافق ناخبو ميشيغان عام 2022 على تسعة أيام من التصويت الحضوري المبكر.',
     },
+  },
+  // U.S. holidays (sources/holidays.ts). Exact titles, so "Annual Thanksgiving Hockey Tournament" keeps its own story.
+  {
+    match: /^thanksgiving$/i,
+    story: {
+      why: 'Food, family and a long weekend.',
+      why_ar: 'أكل وعائلة وعطلة طويلة.',
+      fact: 'Abraham Lincoln made Thanksgiving a national holiday in 1863.',
+      fact_ar: 'جعل أبراهام لينكولن عيد الشكر عطلة وطنية عام 1863.',
+    },
+  },
+  {
+    match: /^independence day$/i,
+    story: {
+      why: 'Fireworks, cookouts and red, white and blue.',
+      why_ar: 'ألعاب نارية وشواء وألوان العلم.',
+      fact: 'The Continental Congress adopted the Declaration of Independence on July 4, 1776.',
+      fact_ar: 'اعتمد الكونغرس القاري إعلان الاستقلال في 4 يوليو 1776.',
+    },
+  },
+  {
+    match: /^juneteenth$/i,
+    story: {
+      fact: 'It marks June 19, 1865, when word of emancipation reached enslaved people in Galveston, Texas. It became a federal holiday in 2021.',
+      fact_ar: 'يحيي ذكرى 19 يونيو 1865، حين وصل خبر تحرير المستعبدين إلى غالفستون في تكساس، وأصبح عطلة فدرالية عام 2021.',
+    },
+  },
+  {
+    match: /^martin luther king jr\. day$/i,
+    story: {
+      why: 'A day on, not a day off. Find a way to serve.',
+      why_ar: 'يوم للعطاء لا للراحة فقط. ابحث عن طريقة للخدمة.',
+      fact: 'It was first observed as a federal holiday in 1986.',
+      fact_ar: 'احتُفل به عطلةً فدرالية لأول مرة عام 1986.',
+    },
+  },
+  {
+    match: /^memorial day$/i,
+    story: {
+      fact: 'Memorial Day began after the Civil War as Decoration Day, when families decorated soldiers’ graves.',
+      fact_ar: 'بدأ يوم الذكرى بعد الحرب الأهلية باسم «يوم التزيين»، حين كانت العائلات تزيّن قبور الجنود.',
+    },
+  },
+  {
+    match: /^labor day$/i,
+    story: {
+      why: 'The unofficial last weekend of summer.',
+      why_ar: 'آخر عطلة نهاية أسبوع للصيف، بشكل غير رسمي.',
+      fact: 'Labor Day became a federal holiday in 1894.',
+      fact_ar: 'أصبح عيد العمال عطلة فدرالية عام 1894.',
+    },
+  },
+  {
+    match: /^presidents’ day$/i,
+    story: {
+      fact: 'Officially, the federal holiday is still called Washington’s Birthday.',
+      fact_ar: 'لا يزال الاسم الرسمي لهذه العطلة الفدرالية «عيد ميلاد واشنطن».',
+    },
+  },
+  {
+    match: /^christmas day$/i,
+    story: {
+      why: 'Lights, gifts and time with the people you love.',
+      why_ar: 'أضواء وهدايا ووقت مع من تحب.',
+      fact: 'Christmas became a U.S. federal holiday in 1870.',
+      fact_ar: 'أصبح عيد الميلاد عطلة فدرالية أمريكية عام 1870.',
+    },
+  },
+  {
+    match: /^halloween$/i,
+    story: { why: 'Costumes on. Candy out.', why_ar: 'البس زيّك وجهّز الحلوى.' },
+  },
+  {
+    match: /^new year’s (eve|day)$/i,
+    story: { why: 'Out with the old, in with the new.', why_ar: 'وداعًا للقديم، وأهلًا بالجديد.' },
   },
 ];

@@ -52,7 +52,7 @@ export default function DiscoverScreen() {
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
-    const [soon, feed, forYou, saved, featured, alerts] = await Promise.all([
+    const [soon, feed, forYou, saved, featured, alerts, holidays] = await Promise.all([
       // Stories: real events only (no closures, trash pickup or holidays; those live in the City tab).
       getEvents({ from: now, to: startOfDay(now, 2), kinds: ['event'], limit: 30 }),
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
@@ -60,6 +60,8 @@ export default function DiscoverScreen() {
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
       getFeatured().catch(() => null),
       getActiveAlerts().catch(() => []),
+      // Holidays (U.S. holidays and days on the city calendar); their closure notices stay in the City tab.
+      getEvents({ from: now, to: startOfDay(now, 60), kinds: ['observance'], limit: 8 }).catch(() => []),
     ]);
     const day = dayNumber(now);
     // A new Pick of the day every day, from the top of the feed.
@@ -76,6 +78,7 @@ export default function DiscoverScreen() {
       forYou,
       featured,
       alerts,
+      holidays,
     };
   }, [user?.id ?? null, version]);
 
@@ -87,6 +90,7 @@ export default function DiscoverScreen() {
       </View>
     ) : null,
     2: <TrendingChart refreshKey={tick} />,
+    3: data?.holidays.length ? <EventRail title={t('discover.holidays')} subtitle={t('discover.holidaysSub')} events={data.holidays} /> : null,
     4: <FactOfDay event={data?.fact} />,
     6: data?.forYou.length ? <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data.forYou)} events={data.forYou} /> : null,
   };
