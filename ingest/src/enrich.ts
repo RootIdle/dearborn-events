@@ -41,6 +41,7 @@ type Row = {
   image_origin_url: string | null;
   organizer_id: number | null;
   duplicate_of: string | null;
+  important: boolean;
   kind: string;
   category: { slug: string } | null;
   source: { slug: string; name: string };
@@ -73,6 +74,34 @@ async function storeImage(db: SupabaseClient, url: string, cache: Map<string, st
   return stored;
 }
 
+const SEASON_BEGINS = /^(spring|summer|fall|autumn|winter) begins$/i;
+
+/**
+ * Reminders worth pinning at the front of Happening soon: the seasons, clock changes, election day, the
+ * first day of early voting, and days the public schools are closed.
+ */
+function importantIds(events: Row[], dupOf: Map<string, string>): Set<string> {
+  const live = events.filter((e) => !dupOf.has(e.id));
+  const days = (re: RegExp) => new Set(live.filter((e) => re.test(e.title)).map((e) => localDate(new Date(e.starts_at))));
+  const electionDays = days(/election day/i);
+  const earlyVoting = days(/^early voting$/i);
+  const dayBefore = (d: string) => localDate(new Date(new Date(`${d}T12:00:00Z`).getTime() - 86_400_000));
+  const out = new Set<string>();
+  for (const e of live) {
+    const day = localDate(new Date(e.starts_at));
+    if (
+      (e.source.slug === 'us-holidays' && /^first day of/i.test(e.title)) ||
+      /daylight saving time/i.test(e.title) ||
+      /election day/i.test(e.title) ||
+      (/^(general|primary|special|presidential primary) election$/i.test(e.title) && !electionDays.has(day)) ||
+      (/^early voting$/i.test(e.title) && !earlyVoting.has(dayBefore(day))) ||
+      /\bschools? (are )?closed\b|\bno school\b/i.test(e.title)
+    )
+      out.add(e.id);
+  }
+  return out;
+}
+
 /** Which listing to keep when two sources list the same event: anything beats the city calendar. */
 function findDuplicates(events: Row[]): Map<string, string> {
   const dupOf = new Map<string, string>();
@@ -91,6 +120,12 @@ function findDuplicates(events: Row[]): Map<string, string> {
       });
       if (match) dupOf.set(city.id, match.id);
     }
+    // The city's "Winter Begins" is the same day as our computed "First Day of Winter".
+    for (const city of day.filter((e) => e.source.slug === CITY && SEASON_BEGINS.test(e.title))) {
+      const season = city.title.toLowerCase().replace('autumn', 'fall').split(' ')[0];
+      const ours = day.find((e) => e.source.slug === 'us-holidays' && e.title.toLowerCase() === `first day of ${season}`);
+      if (ours) dupOf.set(city.id, ours.id);
+    }
   }
   return dupOf;
 }
@@ -105,7 +140,7 @@ function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: 
   const fact = layers.find((l) => l?.fact);
   return {
     story: { why: why?.why, why_ar: why?.why_ar, fact: fact?.fact, fact_ar: fact?.fact_ar },
-    image: series?.image ?? org?.image ?? place?.image ?? null,
+    image: series?.image ?? org?.image ?? place?.image ?? (e.category?.slug === 'entertainment' ? place?.stageImage : undefined) ?? null,
   };
 }
 
@@ -131,7 +166,7 @@ export async function enrich(db: SupabaseClient) {
 
   const { data, error } = await db
     .from('events')
-    .select('id, source_id, external_uid, url, description, text_flags, title, kind, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
+    .select('id, source_id, external_uid, url, description, text_flags, title, kind, starts_at, all_day, location_text, image_url, image_source, image_origin_url, organizer_id, duplicate_of, important, source:sources!inner(slug, name), venue:venues(name, address), category:categories(slug)')
     .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
     .order('starts_at')
     .returns<Row[]>();
@@ -171,6 +206,7 @@ export async function enrich(db: SupabaseClient) {
     allowedFor.set(key, new Set([...(allowedFor.get(key) ?? []), ...((c.proposed_value as { words: string[] }).words ?? [])]));
   }
   const textProposals: Proposal[] = [];
+  const important = importantIds(data, dupOf);
 
   // 3 + 4. Organizer, story, image
   const images = new Map<string, string | null>();
@@ -180,7 +216,7 @@ export async function enrich(db: SupabaseClient) {
     if (dupOf.has(e.id)) continue;
     // Where it shows: Discover (events) or only the City tab (notices, observances).
     const kind = kindOf(e.title, e.category?.slug ?? null, e.source.slug);
-    if (e.source.slug === 'admin' || kind !== e.kind) await db.from('events').update({ kind }).eq('id', e.id);
+    if (e.source.slug === 'admin' || kind !== e.kind || important.has(e.id) !== e.important) await db.from('events').update({ kind, important: important.has(e.id) }).eq('id', e.id);
     // Added in the admin portal: written by hand, so no catalog story or text cleanup.
     if (e.source.slug === 'admin') continue;
     // A series organizer (e.g. the Symphony) beats the venue whose feed listed it.

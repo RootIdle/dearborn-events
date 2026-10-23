@@ -11,6 +11,7 @@ import { alertRuleFor, normalizeText } from './lib/normalize.js';
 import { enrich } from './enrich.js';
 import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
 import { holidayEvents } from './sources/holidays.js';
+import { fetchHenryFordEvents, type HenryFordEvent } from './sources/thf.js';
 import { fetchTribeEvents, type TribeEvent } from './sources/tribe.js';
 
 type Source = { id: number; slug: string; kind: string; url: string; default_location: string | null };
@@ -25,11 +26,13 @@ const DEFAULT_SOURCES: Source[] = [
   { id: 0, slug: 'ford-center-theater', kind: 'tribe', url: 'https://www.dearborntheater.com/wp-json/tribe/events/v1/events',
     default_location: 'Ford Community & Performing Arts Center, 15801 Michigan Ave, Dearborn, MI 48126' },
   { id: 0, slug: 'us-holidays', kind: 'holidays', url: '', default_location: null },
+  { id: 0, slug: 'the-henry-ford', kind: 'thf', url: 'https://www.thehenryford.org/visit/things-to-do/calendar', default_location: null },
   { id: 0, slug: 'dearborn-chamber', kind: 'tribe', url: 'https://www.dearbornareachamber.org/wp-json/tribe/events/v1/events', default_location: null },
 ];
 
-function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent)[]> {
+function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent | HenryFordEvent)[]> {
   if (src.kind === 'holidays') return Promise.resolve(holidayEvents(window));
+  if (src.kind === 'thf') return fetchHenryFordEvents(window);
   return src.kind === 'tribe' ? fetchTribeEvents(src.url, window, src.default_location) : fetchIcalEvents(src.url, window);
 }
 
@@ -85,7 +88,7 @@ async function main() {
   const categoryId = new Map(categories.map((c) => [c.slug, c.id]));
 
   const { data: sources, error: srcErr } = await db.from('sources')
-    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe', 'holidays']).returns<Source[]>();
+    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe', 'holidays', 'thf']).returns<Source[]>();
   if (srcErr) throw srcErr;
 
   for (const src of sources) {
@@ -133,6 +136,7 @@ async function main() {
         ...(isTribe(e)
           ? { price_text: e.price_text, is_free: e.is_free, organizer_name: e.organizer_name, image_origin_url: e.image_url }
           : {}),
+        ...('ticket_url' in e ? { ticket_url: e.ticket_url } : {}),
       }));
 
       // The feed re-issued an event under a new id: drop our stale copy so its dedupe hash is free again.

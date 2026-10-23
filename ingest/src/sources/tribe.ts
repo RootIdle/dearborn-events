@@ -37,7 +37,9 @@ function wallTime(s: string): Date {
 
 const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
 
-const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '–', mdash: '–', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…' };
+const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '–', mdash: '–', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…',
+  eacute: 'é', egrave: 'è', aacute: 'á', agrave: 'à', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', ccedil: 'ç', uuml: 'ü', ouml: 'ö', auml: 'ä',
+  reg: '®', trade: '™', copy: '©', bull: '•', middot: '·', deg: '°' };
 
 export function decodeEntities(s: string): string {
   return s
@@ -46,7 +48,7 @@ export function decodeEntities(s: string): string {
     .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
 }
 
-function plainText(html: string): string | null {
+export function plainText(html: string): string | null {
   const text = decodeEntities(
     stripPageFurniture(html)
       .replace(/<br\s*\/?>|<\/p>|<\/h\d>|<\/li>/gi, '\n')

@@ -68,11 +68,13 @@ export function tidyTitle(title: string): string {
 const DICTIONARY = new Set(words);
 // Everyday abbreviations event listings use.
 const ABBREVIATIONS = new Set(['dept', 'info', 'approx', 'appt', 'govt', 'intl', 'mins', 'hrs', 'yrs', 'admin', 'tbd', 'tba', 'rsvp', 'diy']);
+// Playful words venues coin on purpose.
+const COINED = new Set(['spooktacular', 'ghosties', 'merriment', 'boo-tiful', 'fangtastic']);
 const CONTRACTION = /^([a-z]+)[’'](s|re|ll|ve|d|t|m)$/;
 
 /** A word counts as real if it, or a simple base form of it, is in the dictionary. */
 function isWord(w: string): boolean {
-  if (DICTIONARY.has(w) || ABBREVIATIONS.has(w)) return true;
+  if (DICTIONARY.has(w) || ABBREVIATIONS.has(w) || COINED.has(w)) return true;
   const c = w.match(CONTRACTION);
   if (c) return DICTIONARY.has(c[1]) || ['can', 'won', 'don', 'isn', 'aren', 'didn', 'doesn', 'wasn', 'weren', 'couldn', 'shouldn', 'wouldn'].includes(c[1]);
   const bases = [w.replace(/(’s|'s)$/, ''), w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ed$/, ''), w.replace(/d$/, ''), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/ly$/, '')];

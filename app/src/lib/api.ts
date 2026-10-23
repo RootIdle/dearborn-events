@@ -20,6 +20,9 @@ export type EventItem = {
   organizer_name: string | null;
   price_text: string | null;
   is_free: boolean | null;
+  /** Where tickets or registration are sold (the venue's own event page). */
+  ticket_url: string | null;
+  important: boolean;
   source_post_url: string | null;
   why: string | null;
   why_ar: string | null;
@@ -71,7 +74,7 @@ export type Featured = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
+  'organizer_name, price_text, is_free, ticket_url, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
@@ -111,6 +114,8 @@ export type EventQuery = {
   excludeCategoryIds?: number[];
   sourceSlug?: string;
   kinds?: EventItem['kind'][];
+  /** Only reminders worth pinning (seasons, election day, school closures). */
+  important?: boolean;
   search?: string;
   orderBy?: 'soonest' | 'popular';
   limit?: number;
@@ -132,6 +137,7 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   if (opts.excludeCategoryIds?.length) q = q.not('category_id', 'in', `(${opts.excludeCategoryIds.join(',')})`);
   if (opts.sourceSlug) q = q.eq('source.slug', opts.sourceSlug);
   if (opts.kinds?.length) q = q.in('kind', opts.kinds);
+  if (opts.important) q = q.eq('important', true);
   if (opts.search?.trim()) {
     const term = opts.search.trim().replace(/[%_,()]/g, ' ');
     q = q.or(`title.ilike.%${term}%,title_ar.ilike.%${term}%,location_text.ilike.%${term}%,organizer_name.ilike.%${term}%`);

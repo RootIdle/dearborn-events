@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/alert-banner';
 import { EventRail, SectionHeader } from '@/components/event-rail';
-import { FactOfDay, FeedCard, NextPlan, PickOfDay, StoriesRow, dayNumber, isNewEvent } from '@/components/feed';
+import { FactOfDay, FeedCard, NextPlan, PickOfDay, StoriesRow, dayNumber, isNewEvent, type PickLabel } from '@/components/feed';
 import { FeaturedCard } from '@/components/featured-card';
 import { TrendingChart } from '@/components/trending-chart';
 import { ThemedText } from '@/components/themed-text';
@@ -20,7 +20,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getActiveAlerts, getEvents, getFeatured, getForYou, getSavedEvents, getTrending, type EventItem } from '@/lib/api';
 import { categoryName, getLang, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { greeting, startOfDay } from '@/lib/dates';
+import { dayKey, greeting, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 
 // Routine meetings and notices would bury everything else; they stay in Explore and category pages.
@@ -28,6 +28,31 @@ const NOT_FOR_FUN = ['government', 'city-services', 'elections', 'food-help'];
 
 /** "Festival of Trees", "Festival of Trees Opens" and "Festival of Trees Preview Party" are one series in the feed. */
 const seriesKey = (e: EventItem) => e.title.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+
+/** Days left in this Dearborn month, counting today. */
+function daysLeftInMonth(now: Date): number {
+  const [m, d, y] = dayKey(now).split('/').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1;
+}
+
+const DETROIT_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Detroit', hour: 'numeric', hourCycle: 'h23' });
+
+/** Pick of the day: a photo-worthy event in the next few days, a different one each day. */
+function choosePick(feed: EventItem[], now: Date, day: number): { pick?: EventItem; label: PickLabel } {
+  const soonEnd = startOfDay(now, 3).getTime();
+  // Time-bound events beat month-long runs, which are on any day.
+  const isRun = (e: EventItem) => !!e.ends_at && new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime() > 2 * 86_400_000;
+  const soon = feed.filter((e) => e.image_url && !isRun(e) && new Date(e.starts_at).getTime() < soonEnd);
+  const pool = soon.length ? soon.slice(0, 5) : feed.filter((e) => e.image_url).slice(0, 5);
+  const list = pool.length ? pool : feed.slice(0, 5);
+  const pick = list.length ? list[day % list.length] : undefined;
+  if (!pick) return { label: 'pickOfDay' };
+  const starts = new Date(pick.starts_at);
+  if (dayKey(starts) === dayKey(now) && !pick.all_day) return { pick, label: Number(DETROIT_HOUR.format(starts)) >= 17 ? 'pickTonight' : 'pickToday' };
+  const weekend = weekendRange(now);
+  if (starts >= weekend.from && starts < weekend.to) return { pick, label: 'pickWeekend' };
+  return { pick, label: 'pickOfDay' };
+}
 
 /** "Because you love Festivals & Markets." when one category dominates, otherwise a general line. */
 function forYouSubtitle(events: EventItem[] | undefined): string {
@@ -52,9 +77,11 @@ export default function DiscoverScreen() {
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
-    const [soon, feed, forYou, saved, featured, alerts, holidays] = await Promise.all([
-      // Stories: real events only (no closures, trash pickup or holidays; those live in the City tab).
-      getEvents({ from: now, to: startOfDay(now, 2), kinds: ['event'], limit: 30 }),
+    const [soon, reminders, feed, forYou, saved, featured, alerts, holidays] = await Promise.all([
+      // Stories: real events this month (at least the next week). Closures and trash pickup live in the City tab.
+      getEvents({ from: now, to: startOfDay(now, Math.max(7, daysLeftInMonth(now))), kinds: ['event'], limit: 150 }),
+      // Pinned first: seasons, clock changes, election day, early voting, school closures (next 30 days).
+      getEvents({ from: now, to: startOfDay(now, 30), important: true, limit: 6 }).catch(() => []),
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
       user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
@@ -64,12 +91,14 @@ export default function DiscoverScreen() {
       getEvents({ from: now, to: startOfDay(now, 60), kinds: ['observance'], limit: 8 }).catch(() => []),
     ]);
     const day = dayNumber(now);
-    // A new Pick of the day every day, from the top of the feed.
-    const pick = feed.length ? feed[day % Math.min(5, feed.length)] : undefined;
+    const { pick, label: pickLabel } = choosePick(feed, now, day);
+    // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
+    const stories = soon.filter((e, i) => !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
     const withFacts = feed.filter((e) => e.fun_fact);
     return {
-      stories: soon.filter((e) => !NOT_FOR_FUN.includes(e.category?.slug ?? '')).slice(0, 12),
+      stories: [...reminders, ...stories.slice(0, 20)],
       pick,
+      pickLabel,
       // One card per series, so the feed doesn't repeat itself.
       feed: feed.filter((e, i) => (!pick || seriesKey(e) !== seriesKey(pick)) && feed.findIndex((x) => seriesKey(x) === seriesKey(e)) === i),
       fresh: new Set(feed.filter((e) => isNewEvent(e, now.getTime())).map((e) => e.id)),
@@ -153,7 +182,7 @@ export default function DiscoverScreen() {
 
         <NextPlan event={data?.nextPlan} />
 
-        <PickOfDay event={data?.pick} />
+        <PickOfDay event={data?.pick} label={data?.pickLabel} />
 
         {data?.feed.length ? (
           <View style={styles.pad}>

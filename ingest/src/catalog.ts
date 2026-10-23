@@ -30,11 +30,21 @@ export type Organizer = {
   story?: Story;
 };
 
-export type Place = { name: string; match: RegExp; image?: string; story: Story };
+/** `stageImage`: the venue's own photo of its stage, used for shows and concerts held there. */
+export type Place = { name: string; match: RegExp; image?: string; stageImage?: string; story: Story };
 
 export type Series = { match: RegExp; image?: string; story: Story };
 
 export const ORGANIZERS: Organizer[] = [
+  {
+    slug: 'the-henry-ford',
+    name: 'The Henry Ford',
+    website: 'https://www.thehenryford.org',
+    instagram: 'thehenryford',
+    facebook: 'https://www.facebook.com/thehenryford',
+    events_url: 'https://www.thehenryford.org/visit/things-to-do/calendar',
+    sources: ['the-henry-ford'],
+  },
   {
     slug: 'ford-center-theater',
     name: 'Michael A. Guido Theater',
@@ -195,8 +205,25 @@ export const ORGANIZERS: Organizer[] = [
 /** Matched against the venue name + address. First match wins. */
 export const PLACES: Place[] = [
   {
+    name: 'Greenfield Village',
+    match: /greenfield village/i,
+    story: {
+      fact: 'Henry Ford moved Thomas Edison’s Menlo Park laboratory and the Wright brothers’ bicycle shop here, and the village opened to the public in 1933.',
+      fact_ar: 'نقل هنري فورد إلى هنا مختبر توماس إديسون في مينلو بارك ومتجر الدراجات الخاص بالأخوين رايت، وافتُتحت القرية للجمهور عام 1933.',
+    },
+  },
+  {
+    name: 'Henry Ford Museum of American Innovation',
+    match: /henry ford museum|20900 oakwood/i,
+    story: {
+      fact: 'The museum is home to the Montgomery bus where Rosa Parks refused to give up her seat in 1955.',
+      fact_ar: 'يضم المتحف حافلة مونتغمري التي رفضت فيها روزا باركس التخلي عن مقعدها عام 1955.',
+    },
+  },
+  {
     name: 'Ford Community & Performing Arts Center',
     match: /15801 michigan|ford community/i,
+    stageImage: 'https://www.dearborntheater.com/wp-content/uploads/2026/04/fcpac-11-1024x683.jpg',
     story: {
       fact: 'The Center’s theater is named for Michael A. Guido, Dearborn’s mayor from 1986 to 2006.',
       fact_ar: 'يحمل مسرح المركز اسم مايكل أ. غيدو، عمدة ديربورن من 1986 إلى 2006.',

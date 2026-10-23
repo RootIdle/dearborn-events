@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -203,7 +204,17 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
-          {event.source_post_url || event.url ? (
+          {event.ticket_url && !cancelled ? (
+            <Pressable
+              onPress={() => WebBrowser.openBrowserAsync(event.ticket_url!)}
+              style={({ pressed }) => [styles.tickets, { opacity: pressed ? 0.85 : 1 }]}>
+              <SymbolView name="ticket.fill" tintColor={Brand.ink} size={18} />
+              <ThemedText style={styles.ticketsText}>{/regist/i.test(event.price_text ?? '') ? t('event.register') : t('event.getTickets')}</ThemedText>
+              <SymbolView name="arrow.up.right" tintColor={Brand.ink} size={13} />
+            </Pressable>
+          ) : null}
+
+          {event.source_post_url || (event.url && event.url !== event.ticket_url) ? (
             <Pressable
               onPress={() => Linking.openURL((event.source_post_url ?? event.url)!)}
               style={[styles.linkRow, { borderColor: theme.border }]}>
@@ -415,6 +426,8 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3 },
   description: { fontSize: 16, lineHeight: 24 },
   more: { fontSize: 15, fontWeight: 700 },
+  tickets: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, backgroundColor: Brand.amber, borderRadius: Radius.lg, padding: Spacing.three },
+  ticketsText: { color: Brand.ink, fontSize: 16, fontWeight: 800 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three },
   linkText: { flex: 1, fontSize: 15, fontWeight: 600 },
   source: { fontSize: 12, lineHeight: 17 },
