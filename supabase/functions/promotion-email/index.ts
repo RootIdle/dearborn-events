@@ -21,7 +21,28 @@ async function resend<T>(path: string, init: RequestInit = {}): Promise<T> {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 
-function message(p: { contact_name: string; kind: string; starts_on: string; ends_on: string; report_token: string; event: { title: string } | null }) {
+type EventInfo = { title: string; starts_at: string; all_day: boolean; location_text: string | null; image_url: string | null };
+
+/** "Saturday, October 24 · 7:00 PM" (or "· All day"), in Dearborn time. */
+function whenOf(e: EventInfo): string {
+  const date = new Date(e.starts_at).toLocaleDateString('en-US', { timeZone: 'America/Detroit', weekday: 'long', month: 'long', day: 'numeric' });
+  return e.all_day ? `${date} · All day` : `${date} · ${new Date(e.starts_at).toLocaleTimeString('en-US', { timeZone: 'America/Detroit', hour: 'numeric', minute: '2-digit' })}`;
+}
+
+/** The event this email is about, as a small card: photo, name, when, where. */
+function eventCard(e: EventInfo | null): string {
+  if (!e) return '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3ddd2;border-radius:12px;margin:0 0 22px">
+${e.image_url ? `<tr><td><img src="${esc(e.image_url)}" alt="" width="456" style="display:block;width:100%;max-height:240px;object-fit:cover;border-radius:12px 12px 0 0"></td></tr>` : ''}
+<tr><td style="padding:14px 16px">
+<div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#4f6670;font-weight:600">Your event</div>
+<div style="font-size:18px;font-weight:700;margin:4px 0">${esc(e.title)}</div>
+<div style="font-size:14px;color:#4f6670">${esc(whenOf(e))}</div>
+${e.location_text ? `<div style="font-size:14px;color:#4f6670">${esc(e.location_text)}</div>` : ''}
+</td></tr></table>`;
+}
+
+function message(p: { contact_name: string; kind: string; starts_on: string; ends_on: string; report_token: string; event: EventInfo | null }) {
   const title = p.event?.title ?? 'your event';
   const link = `${SITE()}/report/?t=${p.report_token}`;
   const what = p.kind === 'featured' ? 'Featured' : 'Boost';

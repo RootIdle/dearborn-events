@@ -264,3 +264,11 @@ section { padding: 56px 0; }
 }
 /* `hidden` must win over the form's display rules. */
 .submit-form [hidden] { display: none !important; }
+.report-event { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: var(--space-6); align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4); margin: var(--space-6) 0; }
+.report-event[hidden] { display: none; }
+.report-event img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+.report-event h3 { margin: 4px 0 6px; font-size: 22px; }
+.report-event p { margin: 0 0 4px; color: var(--ink-muted); }
+.report-event .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+.report-event .btn { margin-top: var(--space-2); }
+@media (max-width: 560px) { .report-event { grid-template-columns: 1fr; } }

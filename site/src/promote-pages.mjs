@@ -144,6 +144,8 @@ export function reportPage(cfg) {
   <p class="meta">Explore Dearborn · Promotion results</p>
   <h1 data-r="title">Loading…</h1>
   <p class="lead" data-r="sub"></p>
+  <div class="report-event" data-r="event" hidden></div>
+  <h2>Results so far</h2>
   <div class="report-stats" data-r="stats"></div>
   <h2>Day by day</h2>
   <div class="report-chart" data-r="chart"></div>
