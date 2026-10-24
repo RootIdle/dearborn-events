@@ -22,6 +22,7 @@ import { categoryName, getLang, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { dayKey, greeting, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
+import { seasonFirst } from '@/lib/season';
 
 // Routine meetings and notices would bury everything else; they stay in Explore and category pages.
 const NOT_FOR_FUN = ['government', 'city-services', 'elections', 'food-help'];
@@ -102,7 +103,8 @@ export default function DiscoverScreen() {
     const stories = soon.filter((e, i) => !e.sold_out && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
     const withFacts = feed.filter((e) => e.fun_fact);
     return {
-      stories: [...reminders, ...boosted, ...stories.filter((e) => !boostedIds.has(e.id)).slice(0, 20)],
+      // Reminders, then paid boosts, then this month's big seasonal events (Halloween in October…), then the rest.
+      stories: [...reminders, ...boosted, ...seasonFirst(stories.filter((e) => !boostedIds.has(e.id)), seriesKey, soon, now).slice(0, 20)],
       pick,
       pickLabel,
       // One card per series, so the feed doesn't repeat itself.

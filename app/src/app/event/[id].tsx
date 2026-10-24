@@ -20,7 +20,7 @@ import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
-import { formatEventWhen, formatLongDate } from '@/lib/dates';
+import { formatDayHeading, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
 import { expectations } from '@/lib/expect';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
@@ -225,6 +225,18 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
+          {/* When tickets go on sale (while that's still ahead), from the venue's own page. */}
+          {saleLines(event).length && !cancelled ? (
+            <View style={[styles.saleBox, { backgroundColor: theme.tintSoft }]}>
+              <SymbolView name="calendar.badge.clock" tintColor={theme.tint} size={18} />
+              <View style={{ flex: 1, gap: 2 }}>
+                {saleLines(event).map((line, i) => (
+                  <ThemedText key={line} style={i === 0 ? styles.saleMain : styles.saleSub}>{line}</ThemedText>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           {event.ticket_url && !cancelled && event.sold_out ? (
             <View style={[styles.tickets, { backgroundColor: theme.backgroundElement }]}>
               <SymbolView name="ticket" tintColor={theme.textSecondary} size={18} />
@@ -304,6 +316,18 @@ export default function EventDetailScreen() {
       </View>
     </View>
   );
+}
+
+/** "Tickets go on sale Wed, Nov 4 · 9:00 AM", the member presale and the online line, for dates still ahead. */
+function saleLines(e: EventItem): string[] {
+  const now = Date.now();
+  const at = (iso: string) =>
+    e.sale_time_known ? `${formatDayHeading(iso)} · ${formatTime(iso)}` : formatDayHeading(iso);
+  const lines: string[] = [];
+  if (e.on_sale_at && Date.parse(e.on_sale_at) > now) lines.push(t('event.onSale', { when: at(e.on_sale_at) }));
+  if (e.presale_at && Date.parse(e.presale_at) > now) lines.push(t('event.presale', { when: at(e.presale_at) }));
+  if (e.sale_queue_at && Date.parse(e.sale_queue_at) > now) lines.push(t('event.queue', { time: formatTime(e.sale_queue_at) }));
+  return lines;
 }
 
 function openMaps(e: EventItem) {
@@ -446,6 +470,9 @@ const styles = StyleSheet.create({
   tileLabel: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.85 },
   tileAction: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   tileTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800, letterSpacing: -0.2 },
+  saleBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: Spacing.three },
+  saleMain: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
+  saleSub: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
   expectRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   expectChip: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   expectText: { fontSize: 13, lineHeight: 17, fontWeight: 600 },

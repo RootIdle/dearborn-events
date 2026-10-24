@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 import { highlights } from './lib/highlights.js';
+import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
 import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
@@ -334,6 +335,11 @@ export async function enrich(db: SupabaseClient) {
     patch.tagline = flags.length ? null : tagline(description, title, e.location_text);
     // "What to expect": facts the description states (registration, ages, dinner, live music…).
     patch.highlights = flags.length ? [] : highlights(description);
+    // "Tickets go on sale Nov 15 at 10 a.m." in a description (The Henry Ford's come from its pages instead).
+    if (e.source.slug !== 'the-henry-ford') {
+      const sale = parseOnSale(description, new Date(e.starts_at));
+      if (sale) Object.assign(patch, { presale_at: sale.presale_at?.toISOString() ?? null, on_sale_at: sale.on_sale_at?.toISOString() ?? null, sale_queue_at: sale.sale_queue_at?.toISOString() ?? null, sale_time_known: sale.sale_time_known });
+    }
     patch.text_flags = flags.length ? flags : null;
     if (flags.length) {
       textProposals.push({

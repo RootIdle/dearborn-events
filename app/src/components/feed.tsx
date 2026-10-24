@@ -18,6 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { categoryName, hScrollStyles, t, type TKey } from '@/i18n';
 import { eventStory, eventText, type EventItem } from '@/lib/api';
 import { expectLine, expectations } from '@/lib/expect';
+import { seasonOf } from '@/lib/season';
 import { dateBadge, dayKey, formatCardWhen, formatDayHeading, formatTime, isHappeningNow } from '@/lib/dates';
 import { useLikes } from '@/lib/likes';
 import { shareEvent } from '@/lib/share';
@@ -98,7 +99,7 @@ export function StoriesRow({ events }: { events: EventItem[] | undefined }) {
           const when = live ? t('discover.now') : e.all_day ? `${formatDayHeading(e.starts_at)} ${t('dates.allDay')}` : `${formatDayHeading(e.starts_at)} ${formatTime(e.starts_at)}`;
           return (
             <Pressable key={e.id} onPress={() => open(e)} style={({ pressed }) => [styles.story, { opacity: pressed ? 0.75 : 1 }]}>
-              <LinearGradient colors={live ? ['#E0245E', Brand.amber] : [Brand.amber, Brand.tealLight]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring}>
+              <LinearGradient colors={live ? ['#E0245E', Brand.amber] : (seasonOf(e)?.ring ?? [Brand.amber, Brand.tealLight])} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring}>
                 <View style={[styles.ringGap, { backgroundColor: theme.background }]}>
                   <EventArtwork event={e} style={styles.storyArt} iconSize={24} />
                 </View>

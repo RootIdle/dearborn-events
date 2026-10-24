@@ -4,7 +4,11 @@
  *                saved it or are going (and turned on "Updates")
  *   - reminders: the day before an event, to people going or interested (and turned on "Reminders")
  *   - new events: one daily roundup of events added since the last one (for "New events")
+ *   - on sale:   for people with an account (and "Tickets on sale" on): a heads-up the day before a member
+ *                presale or a public on-sale, and a nudge as tickets go on sale, when the source says when
  *   - announcements: written in the admin portal
+ *
+ * Wording: short, warm and fun for every age (lib/voice.ts).
  *
  * Changes are found by comparing each event with the last state people were told about (events.notify_snapshot),
  * after the import has settled, so the importer's own rewrites never look like changes. A first sight of an
@@ -17,13 +21,15 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+import { clip, emojiFor } from './lib/voice.js';
+
 const EXPO_PUSH = 'https://exp.host/--/api/v2/push/send';
 const TZ = 'America/Detroit';
 const REMINDER_FROM_H = 6; // remind events starting 6 to 30 hours out (runs are ~12 hours apart)
 const REMINDER_TO_H = 30;
 const DIGEST_EVERY_H = 20;
 
-type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { new_events?: boolean; updates?: boolean; reminders?: boolean; lang?: 'en' | 'ar' } };
+type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { new_events?: boolean; updates?: boolean; reminders?: boolean; on_sale?: boolean; lang?: 'en' | 'ar' } };
 type Ev = {
   id: string;
   title: string;
@@ -35,9 +41,15 @@ type Ev = {
   location_text: string | null;
   notify_snapshot: Snapshot | null;
   venue: { name: string } | null;
+  description: string | null;
+  sold_out: boolean;
+  presale_at: string | null;
+  on_sale_at: string | null;
+  sale_queue_at: string | null;
+  sale_time_known: boolean;
 };
 type Snapshot = { starts_at: string; ends_at: string | null; all_day: boolean; place: string | null; status: string };
-type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement'; dedupe_key: string; event_id: string | null; title: string; body: string };
+type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement' | 'on_sale'; dedupe_key: string; event_id: string | null; title: string; body: string };
 
 const placeOf = (e: Ev) => e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
 const snapshotOf = (e: Ev): Snapshot => ({ starts_at: e.starts_at, ends_at: e.ends_at, all_day: e.all_day, place: placeOf(e), status: e.status });
@@ -122,7 +134,7 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
 
   const { data: events, error: eErr } = await db
     .from('events')
-    .select('id, title, title_ar, starts_at, ends_at, all_day, status, location_text, notify_snapshot, venue:venues(name)')
+    .select('id, title, title_ar, starts_at, ends_at, all_day, status, location_text, notify_snapshot, description, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, venue:venues(name)')
     .gte('starts_at', new Date(now).toISOString())
     .is('duplicate_of', null)
     .eq('hidden', false)
@@ -157,7 +169,7 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
         if (snap.place !== old.place && snap.place) parts.push(lang === 'ar' ? `المكان الجديد: ${snap.place}.` : `New place: ${snap.place}.`);
       }
       if (!parts.length) continue; // e.g. only the end time moved: not worth a buzz
-      messages.push({ token: t.token, kind: 'update', event_id: e.id, dedupe_key: `update:${e.id}:${hash(snap)}`, title: `${lang === 'ar' ? 'تحديث' : 'Update'}: ${titleIn(e, lang)}`, body: parts.join(' ') });
+      messages.push({ token: t.token, kind: 'update', event_id: e.id, dedupe_key: `update:${e.id}:${hash(snap)}`, title: clip(`${lang === 'ar' ? 'تنبيه' : 'Heads up'}: ${titleIn(e, lang)}`, 60), body: parts.join(' ') });
     }
     if (!opts.dry) await db.from('events').update({ notify_snapshot: snap }).eq('id', e.id);
   }
@@ -171,8 +183,8 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
       const place = placeOf(e);
       messages.push({
         token: t.token, kind: 'reminder', event_id: e.id, dedupe_key: `reminder:${e.id}`,
-        title: lang === 'ar' ? `غدًا: ${titleIn(e, lang)}` : `Tomorrow: ${titleIn(e, lang)}`,
-        body: [when(e, lang), place].filter(Boolean).join(' · '),
+        title: clip(`${emojiFor(e.title, e.description)} ${lang === 'ar' ? 'غدًا' : 'Tomorrow'}: ${titleIn(e, lang)}`, 60),
+        body: `${[when(e, lang), place].filter(Boolean).join(' · ')}. ${lang === 'ar' ? 'نراك هناك!' : 'See you there!'}`,
       });
     }
   }
@@ -207,16 +219,81 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
         const more = titles.length - names.length;
         const body =
           lang === 'ar'
-            ? `${names.join(' و')}${more > 0 ? ` و${more} غيرها` : ''} أُضيفت للتو.`
-            : `${names.join(names.length === 2 && !more ? ' and ' : ', ')}${more > 0 ? ` and ${more} more` : ''} just added.`;
-        messages.push({ token: t.token, kind: 'new_events', event_id: titles.length === 1 ? titles[0].id : null, dedupe_key: `new_events:${day}`, title: lang === 'ar' ? 'جديد في ديربورن' : 'New in Dearborn', body });
+            ? `${names.join(' و')}${more > 0 ? ` و${more} غيرها` : ''} أُضيفت للتو. ألقِ نظرة!`
+            : `${names.join(names.length === 2 && !more ? ' and ' : ', ')}${more > 0 ? ` and ${more} more` : ''} just landed. Take a look!`;
+        messages.push({ token: t.token, kind: 'new_events', event_id: titles.length === 1 ? titles[0].id : null, dedupe_key: `new_events:${day}`, title: lang === 'ar' ? '✨ جديد في ديربورن' : '✨ Fresh in Dearborn', body: clip(body, 180) });
       }
     }
     if (!opts.dry) await db.from('notify_state').upsert({ key: 'new_events', value: { at: new Date(now).toISOString() } });
     console.log(`  new events since last roundup: ${titles.length}`);
   }
 
-  // 4. Announcements from the admin portal.
+  // 4. Tickets going on sale, for account holders who left "Tickets on sale" on. Events that share an on-sale
+  // moment (Holiday Nights and its dinners) are one alert, led by the event with the most showings.
+  const buyers = tokens.filter((t) => t.user_id && t.prefs.on_sale !== false);
+  const groups = new Map<string, { stage: 'presale' | 'public' | 'now'; at: number; events: Ev[] }>();
+  for (const e of events) {
+    if (e.status === 'cancelled' || e.sold_out) continue;
+    const stages: ['presale' | 'public' | 'now', string | null][] = [['presale', e.presale_at], ['public', e.on_sale_at], ['now', e.on_sale_at]];
+    for (const [stage, iso] of stages) {
+      if (!iso) continue;
+      const hoursUntil = (Date.parse(iso) - now) / 3_600_000;
+      // The day before (14 to 30 hours out), or as sales open (15 minutes before to 3 hours after).
+      const due = stage === 'now' ? hoursUntil <= 0.25 && hoursUntil >= -3 : hoursUntil >= 14 && hoursUntil <= 30;
+      if (!due) continue;
+      const key = `${stage}:${iso}`;
+      const g = groups.get(key) ?? { stage, at: Date.parse(iso), events: [] };
+      g.events.push(e);
+      groups.set(key, g);
+    }
+  }
+  for (const [key, g] of groups) {
+    const counts = new Map<string, { e: Ev; n: number }>();
+    for (const e of g.events) counts.set(e.title, { e: counts.get(e.title)?.e ?? e, n: (counts.get(e.title)?.n ?? 0) + 1 });
+    // The main event leads: the one the others mention ("…includes general admission to Holiday Nights in
+    // Greenfield Village"), then the one with the most showings.
+    const mentions = (title: string) => g.events.filter((x) => x.title !== title && (x.description ?? '').includes(title)).length;
+    const ranked = [...counts.values()].sort((a, b) => mentions(b.e.title) - mentions(a.e.title) || b.n - a.n);
+    const lead = ranked[0].e;
+    const others = ranked.length - 1;
+    for (const t of buyers) {
+      const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
+      const locale = lang === 'ar' ? 'ar-u-nu-latn' : 'en-US';
+      const clock = (iso: number | string) => new Date(iso).toLocaleTimeString(locale, { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+      const name = titleIn(lead, lang);
+      const emoji = emojiFor(lead.title, lead.description);
+      const at = lead.sale_time_known ? clock(g.at) : null;
+      const queue = lead.sale_queue_at && g.stage === 'public' ? clock(lead.sale_queue_at) : null;
+      const plus = others > 0 ? (lang === 'ar' ? ` و${others} غيرها` : ` and ${others} more`) : '';
+      let title: string;
+      let body: string;
+      if (lang === 'ar') {
+        if (g.stage === 'presale') {
+          title = `${emoji} للأعضاء: استعدّوا!`;
+          body = `البيع المسبق للأعضاء لتذاكر ${name}${plus} يبدأ غدًا${at ? ` الساعة ${at}` : ''}. التذاكر العامة تأتي بعده.`;
+        } else if (g.stage === 'public') {
+          title = `${emoji} تنبيه التذاكر!`;
+          body = `تذاكر ${name}${plus} تُطرح غدًا${at ? ` الساعة ${at}` : ''}.${queue ? ` يفتح الطابور الإلكتروني ${queue}.` : ''} تنفد بسرعة!`;
+        } else {
+          title = `${emoji} التذاكر متاحة الآن!`;
+          body = `تذاكر ${name}${plus} متاحة الآن. احجز قبل أن تنفد!`;
+        }
+      } else if (g.stage === 'presale') {
+        title = `${emoji} Members, get ready!`;
+        body = `Member presale for ${name}${plus} starts tomorrow${at ? ` at ${at}` : ''}. Not a member? Public tickets come next.`;
+      } else if (g.stage === 'public') {
+        title = `${emoji} Ticket alert!`;
+        body = `${name}${plus} tickets go on sale tomorrow${at ? ` at ${at}` : ''}.${queue ? ` The online line opens at ${queue}.` : ''} They go fast!`;
+      } else {
+        title = `${emoji} They're on sale!`;
+        body = `${name}${plus} tickets are on sale now. Grab yours before they're gone!`;
+      }
+      const dedupe = `on_sale:${key}:${createHash('md5').update(lead.title).digest('hex').slice(0, 8)}`;
+      messages.push({ token: t.token, kind: 'on_sale', event_id: lead.id, dedupe_key: dedupe, title: clip(title, 60), body: clip(body, 180) });
+    }
+  }
+
+  // 5. Announcements from the admin portal.
   const { data: queued } = await db.from('push_announcements').select('*').eq('status', 'queued');
   for (const a of queued ?? []) {
     const audience = tokens.filter((t) => a.audience === 'all' || t.prefs.new_events !== false);

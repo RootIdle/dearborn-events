@@ -13,13 +13,14 @@ import { supabase } from '@/lib/supabase';
  *   new_events  a daily roundup of newly added events
  *   updates     time, place or cancellation changes to events you liked, saved or are going to
  *   reminders   the day before events you're going to
+ *   on_sale     when tickets for big events go on sale (signed-in accounts)
  * Off until the user turns them on. Nothing is sent to a device that hasn't opted in.
  */
-export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean };
+export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean; on_sale: boolean };
 export type NotifyState = { enabled: boolean; prefs: NotifyPrefs };
 
 const KEY = 'notify-settings';
-const DEFAULTS: NotifyState = { enabled: false, prefs: { new_events: true, updates: true, reminders: true } };
+const DEFAULTS: NotifyState = { enabled: false, prefs: { new_events: true, updates: true, reminders: true, on_sale: true } };
 
 /** Remote push needs a real build of the app; Expo Go can't receive it. */
 export const pushAvailable = Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Platform.OS !== 'web';

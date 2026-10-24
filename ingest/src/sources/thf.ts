@@ -2,6 +2,7 @@ import { tidyText } from '../lib/clean-text.js';
 import { categorize, dedupeHash, detroitWallTimeToUtc } from '../lib/normalize.js';
 import type { NormalizedEvent } from './ical.js';
 import { decodeEntities, plainText, type TribeEvent } from './tribe.js';
+import { parseOnSale, type OnSale } from '../lib/on-sale.js';
 
 /**
  * The Henry Ford (Henry Ford Museum, Greenfield Village, Ford Rouge Factory Tour), from the event search
@@ -11,7 +12,30 @@ import { decodeEntities, plainText, type TribeEvent } from './tribe.js';
  * Only Events and Exhibits come in: daily activities, films and tours are attractions, not events.
  * Members-only events and permanent exhibits ("Now Open") are left out.
  */
-export type HenryFordEvent = TribeEvent & { ticket_url: string | null; sold_out?: boolean };
+export type HenryFordEvent = TribeEvent & { ticket_url: string | null; sold_out?: boolean } & Partial<OnSale>;
+
+/** The answer to the page's "What time will tickets go on sale?", read with the description's queue time. */
+async function onSaleFromPage(page: string, content: string, firstShowing: Date): Promise<OnSale | null> {
+  // A page that doesn't load (or loads cut short) gets one more try; dates already saved are kept either way.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(page, { headers: { 'User-Agent': UA } });
+      await new Promise((r) => setTimeout(r, attempt ? 3000 : 1000));
+      if (!res.ok) continue;
+      const html = await res.text();
+      const text = decodeEntities(html.replace(/\\u003c/g, '<').replace(/<[^>]+>/g, ' ').replace(/\\n/g, ' ')).replace(/\s+/g, ' ');
+      const at = text.search(/what time will tickets go on sale\?/i);
+      if (at < 0) {
+        if (html.length < 100_000) continue; // an error or partial page, not a page without the FAQ
+        return null;
+      }
+      return parseOnSale(`${text.slice(at, at + 500)} ${plainText(content) ?? ''}`, firstShowing);
+    } catch {
+      // try again, then leave the dates unknown, never guessed
+    }
+  }
+  return null;
+}
 
 const SITE = 'https://www.thehenryford.org';
 const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
@@ -178,10 +202,15 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
           return { start, end: finish && finish > start ? finish : null, allDay: false, key: `${p.y}-${p.m}-${p.d}` };
         });
 
-    for (const o of occurrences) {
-      if (o.start > window.to || (o.end ?? o.start) < window.from) continue;
+    const inWindow = occurrences.filter((o) => o.start <= window.to && (o.end ?? o.start) >= window.from);
+    // When tickets go on sale: the event page's FAQ ("What time will tickets go on sale?"), plus the queue
+    // time in the description. Only Events have on-sale dates; one page read per event, a second apart.
+    const sale = type === 'Event' && inWindow.length ? await onSaleFromPage(page, item.Content ?? '', inWindow[0].start) : null;
+
+    for (const o of inWindow) {
       out.push({
         ...base,
+        ...(sale ? { presale_at: sale.presale_at, on_sale_at: sale.on_sale_at, sale_queue_at: sale.sale_queue_at, sale_time_known: sale.sale_time_known } : {}),
         external_uid: `thf:${henryFordId(item)}:${o.key}`,
         starts_at: o.start,
         ends_at: o.end,

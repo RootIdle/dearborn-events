@@ -11,6 +11,7 @@ import { alertRuleFor, normalizeText } from './lib/normalize.js';
 import { enrich } from './enrich.js';
 import { checkTickets } from './tickets.js';
 import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
+import type { OnSale } from './lib/on-sale.js';
 import { holidayEvents } from './sources/holidays.js';
 import { fetchHenryFordEvents, type HenryFordEvent } from './sources/thf.js';
 import { fetchBrassBandEvents, fetchConcertBandEvents } from './sources/bands.js';
@@ -44,6 +45,7 @@ function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(No
 }
 
 const isTribe = (e: NormalizedEvent | TribeEvent): e is TribeEvent => 'organizer_name' in e;
+const hasSale = (e: object): e is OnSale => 'on_sale_at' in e && (e as OnSale).on_sale_at !== undefined;
 
 function chunk<T>(arr: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -145,6 +147,8 @@ async function main() {
           : {}),
         ...('ticket_url' in e ? { ticket_url: e.ticket_url } : {}),
         ...('sold_out' in e && e.sold_out !== undefined ? { sold_out: e.sold_out, sold_out_checked_at: runStartedAt } : {}),
+        // When tickets go on sale, when the source says (The Henry Ford's event pages).
+        ...(hasSale(e) ? { presale_at: e.presale_at?.toISOString() ?? null, on_sale_at: e.on_sale_at?.toISOString() ?? null, sale_queue_at: e.sale_queue_at?.toISOString() ?? null, sale_time_known: e.sale_time_known } : {}),
       }));
 
       // The feed re-issued an event under a new id: drop our stale copy so its dedupe hash is free again.
@@ -160,6 +164,19 @@ async function main() {
       for (const batch of chunk(stale, 200)) {
         const { error } = await db.from('events').delete().in('id', batch);
         if (error) throw error;
+      }
+
+      // On-sale dates come from a page read that can fail: rows without fresh dates keep the ones already saved
+      // (one batch with and without them would otherwise blank the missing ones).
+      if (rows.some((r) => 'on_sale_at' in r)) {
+        const { data: kept, error: keptErr } = await db.from('events').select('external_uid, presale_at, on_sale_at, sale_queue_at, sale_time_known').eq('source_id', src.id);
+        if (keptErr) throw keptErr;
+        const byUid = new Map(kept.map((k) => [k.external_uid, k]));
+        for (const r of rows as Record<string, unknown>[]) {
+          if ('on_sale_at' in r) continue;
+          const k = byUid.get(r.external_uid as string);
+          Object.assign(r, { presale_at: k?.presale_at ?? null, on_sale_at: k?.on_sale_at ?? null, sale_queue_at: k?.sale_queue_at ?? null, sale_time_known: k?.sale_time_known ?? false });
+        }
       }
 
       const saved: { id: string; external_uid: string }[] = [];

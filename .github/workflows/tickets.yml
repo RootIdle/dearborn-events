@@ -1,7 +1,8 @@
 name: Check tickets
 
 # Sold-out status from the venues' own ticketing (ingest/src/tickets.ts): two requests per run, so it can run
-# often. The full import (ingest.yml) runs the same check after each import.
+# often. The full import (ingest.yml) runs the same check after each import. Notifications run here too, so
+# "tickets are on sale" alerts go out within two hours of sales opening (sends are deduplicated).
 on:
   schedule:
     - cron: '45 */2 * * *' # every 2 hours
@@ -27,6 +28,11 @@ jobs:
           cache-dependency-path: ingest/package-lock.json
       - run: npm ci
       - run: npm run check:tickets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - run: npm run notify
+        continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
