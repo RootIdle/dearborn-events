@@ -83,6 +83,12 @@ function toDb(f: Form): Record<Overridable, unknown> {
     if (k === 'category_id') v = v ? Number(v) : null;
     out[k] = v;
   }
+  // An all-day event lasts its whole day: without an end, the app would treat it as over once the day began.
+  if (out.all_day && out.starts_at && !out.ends_at) {
+    const day = toLocalInput(String(out.starts_at)).slice(0, 10);
+    const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    out.ends_at = fromLocalInput(`${next}T00:00`);
+  }
   return out;
 }
 
