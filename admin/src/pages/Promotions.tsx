@@ -224,12 +224,62 @@ function Stats({ r }: { r: Report }) {
   );
 }
 
+type SentEmail = { id: string; to_email: string; status: string; error: string | null; created_at: string; sent_by: string | null };
+
+const EMAIL_TAG: Record<string, [string, string]> = {
+  sending: ['tag', 'Sending…'],
+  sent: ['tag amber', 'Sent, waiting for delivery'],
+  delivered: ['tag green', 'Delivered'],
+  delivery_delayed: ['tag amber', 'Delayed, still trying'],
+  bounced: ['tag red', 'Bounced: address didn’t accept it'],
+  complained: ['tag red', 'Marked as spam'],
+  failed: ['tag red', 'Not sent'],
+};
+
 function ReportDrawer({ p, onClose }: { p: Promotion; onClose: () => void }) {
   const [r, setR] = useState<Report | null>(null);
   const [copied, setCopied] = useState(false);
+  const [to, setTo] = useState(p.contact_email);
+  const [emails, setEmails] = useState<SentEmail[]>([]);
+  const [sending, setSending] = useState(false);
+  const [mailMsg, setMailMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const loadEmails = useCallback(async (check: boolean) => {
+    // Ask Resend for the latest delivery status first, then show what we have.
+    if (check) await supabase.functions.invoke('promotion-email', { body: { promotion_id: p.id, action: 'status' } });
+    const { data } = await supabase.from('promotion_emails').select('id, to_email, status, error, created_at, sent_by').eq('promotion_id', p.id).order('created_at', { ascending: false }).returns<SentEmail[]>();
+    setEmails(data ?? []);
+  }, [p.id]);
+
   useEffect(() => {
     supabase.rpc('admin_promotion_report', { p_id: p.id }).then(({ data }) => setR(data as Report));
-  }, [p.id]);
+    loadEmails(true);
+  }, [p.id, loadEmails]);
+
+  // While an email is on its way, check again every few seconds.
+  useEffect(() => {
+    if (!emails.some((e) => ['sending', 'sent', 'delivery_delayed'].includes(e.status))) return;
+    const t = setTimeout(() => loadEmails(true), 5000);
+    return () => clearTimeout(t);
+  }, [emails, loadEmails]);
+
+  const send = async () => {
+    if (!confirm(`Email the results link to ${to}?`)) return;
+    setSending(true);
+    setMailMsg(null);
+    const { data, error } = await supabase.functions.invoke('promotion-email', { body: { promotion_id: p.id, action: 'send', to } });
+    let text = data?.error ?? (error ? errorText(error) : '');
+    if (error) {
+      try {
+        text = (await (error as { context?: Response }).context?.json())?.error ?? text;
+      } catch {
+        // keep the generic message
+      }
+    }
+    setSending(false);
+    setMailMsg(text ? { ok: false, text } : { ok: true, text: `Sent to ${data.to}. Delivery status appears below.` });
+    loadEmails(false);
+  };
   return (
     <div className="drawer-bg" onClick={onClose}>
       <div className="drawer" onClick={(e) => e.stopPropagation()}>
@@ -243,9 +293,30 @@ function ReportDrawer({ p, onClose }: { p: Promotion; onClose: () => void }) {
           <p className="faint" style={{ wordBreak: 'break-all' }}>{reportUrl(p)}</p>
           <div className="row">
             <button className="btn small primary" onClick={() => navigator.clipboard.writeText(reportUrl(p)).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy link'}</button>
-            <a className="btn small" href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your Explore Dearborn results: ${p.event?.title ?? ''}`)}&body=${encodeURIComponent(`Hi ${p.contact_name},\n\nYour promotion is live. You can follow its results here (updated daily):\n${reportUrl(p)}\n\nThanks,\nExplore Dearborn`)}`}>Email it to them</a>
             <a className="btn small" href={reportUrl(p)} target="_blank" rel="noreferrer noopener">Open</a>
           </div>
+        </div>
+        <div className="card" style={{ marginBottom: 14 }}>
+          <b>Email the results link</b>
+          {mailMsg ? <div className={`notice ${mailMsg.ok ? 'ok' : 'err'}`} style={{ marginTop: 8 }}>{mailMsg.text}</div> : null}
+          <div className="row" style={{ marginTop: 8 }}>
+            <input type="email" value={to} onChange={(e) => setTo(e.target.value)} style={{ flex: 1, minWidth: 220, border: '1px solid var(--line)', borderRadius: 999, padding: '8px 14px' }} />
+            <button className="btn small primary" disabled={sending || !to.includes('@')} onClick={send}>{sending ? 'Sending…' : 'Send results email'}</button>
+          </div>
+          <p className="faint" style={{ margin: '6px 0 0' }}>From hello@exploredearborn.com, with a button to their results page. Replies come to you.</p>
+          {emails.length ? (
+            <table style={{ marginTop: 10 }}>
+              <tbody>
+                {emails.map((e) => (
+                  <tr key={e.id}>
+                    <td className="faint" style={{ whiteSpace: 'nowrap' }}>{fmtDate(e.created_at)}</td>
+                    <td>{e.to_email}</td>
+                    <td><span className={(EMAIL_TAG[e.status] ?? EMAIL_TAG.sent)[0]}>{(EMAIL_TAG[e.status] ?? EMAIL_TAG.sent)[1]}</span>{e.error ? <div className="faint">{e.error}</div> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="faint" style={{ margin: '8px 0 0' }}>No emails sent yet.</p>}
         </div>
         {r ? <Stats r={r} /> : <p className="muted">Loading…</p>}
         <p className="faint">Views count each person once a day. Taps are opens of the event; ticket taps are taps on Get tickets.</p>
