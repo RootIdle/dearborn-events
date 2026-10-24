@@ -51,14 +51,16 @@ function message(p: { contact_name: string; kind: string; starts_on: string; end
     ? `Your ${what} promotion for “${title}” is live in the Explore Dearborn app (${day(p.starts_on)} – ${day(p.ends_on)}).`
     : `Your ${what} promotion for “${title}” starts ${day(p.starts_on)} and runs through ${day(p.ends_on)}.`;
   const subject = `Your Explore Dearborn results: ${title}`;
-  const text = `Hi ${p.contact_name},\n\n${intro}\n\nFollow its results here, updated every day: views, people reached, taps and ticket taps.\n${link}\n\nThanks for being part of Explore Dearborn.\nhello@exploredearborn.com`;
+  const details = p.event ? `${p.event.title}\n${whenOf(p.event)}${p.event.location_text ? `\n${p.event.location_text}` : ''}\n\n` : '';
+  const text = `Hi ${p.contact_name},\n\n${intro}\n\n${details}Follow its results here, updated every day: views, people reached, taps and ticket taps.\n${link}\n\nThanks for being part of Explore Dearborn.\nhello@exploredearborn.com`;
   const html = `<!doctype html><html><body style="margin:0;background:#f7f4ee;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#12232b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
 <tr><td><img src="${SITE()}/assets/brand/explore-dearborn-horizontal.png" alt="Explore Dearborn" width="220" style="display:block;margin-bottom:24px"></td></tr>
 <tr><td style="font-size:16px;line-height:1.55">
 <p style="margin:0 0 14px">Hi ${esc(p.contact_name)},</p>
-<p style="margin:0 0 14px">${esc(intro)}</p>
+<p style="margin:0 0 18px">${esc(intro)}</p>
+${eventCard(p.event)}
 <p style="margin:0 0 22px">Follow its results here, updated every day: views, people reached, taps and ticket taps.</p>
 <p style="margin:0 0 26px"><a href="${link}" style="display:inline-block;background:#0e4a5c;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:10px">See your results</a></p>
 <p style="margin:0;color:#4f6670;font-size:14px">Thanks for being part of Explore Dearborn.<br>Questions? Just reply to this email.</p>
@@ -86,7 +88,7 @@ Deno.serve(async (req) => {
 
   const { promotion_id, action, to } = (await req.json().catch(() => ({}))) as { promotion_id?: string; action?: string; to?: string };
   const db = serviceClient();
-  const { data: p } = await db.from('promotions').select('id, status, kind, starts_on, ends_on, contact_name, contact_email, report_token, event:events(title)').eq('id', promotion_id ?? '').maybeSingle();
+  const { data: p } = await db.from('promotions').select('id, status, kind, starts_on, ends_on, contact_name, contact_email, report_token, event:events(title, starts_at, all_day, location_text, image_url)').eq('id', promotion_id ?? '').maybeSingle();
   if (!p) return json(req, { error: 'Promotion not found' }, 404);
 
   if (action === 'send') {
