@@ -307,62 +307,122 @@ function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: 
   const [event, setEvent] = useState<{ id: string; title: string; starts_at: string } | null>(null);
   const [pkg, setPkg] = useState(packages[0]?.code ?? '');
   const [start, setStart] = useState(today());
+  const [endOverride, setEndOverride] = useState('');
   const [f, setF] = useState({ contact_name: '', contact_email: '', organization: '' });
+  const [me, setMe] = useState('');
+  const [searched, setSearched] = useState(false);
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  // Free promotions are usually your own: contact details default to you.
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setMe(data.user?.email ?? ''));
+  }, []);
 
   useEffect(() => {
-    if (q.trim().length < 2 || event) return setOptions([]);
+    if (q.trim().length < 2 || event) {
+      setOptions([]);
+      setSearched(false);
+      return;
+    }
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('events').select('id, title, starts_at').ilike('title', `%${q.trim()}%`).eq('kind', 'event').is('duplicate_of', null).gte('starts_at', new Date().toISOString()).order('starts_at').limit(8);
+      const now = new Date().toISOString();
+      const { data } = await supabase
+        .from('events')
+        .select('id, title, starts_at')
+        .ilike('title', `%${q.trim()}%`)
+        .eq('kind', 'event')
+        .eq('status', 'scheduled')
+        .is('duplicate_of', null)
+        .or(`starts_at.gte.${now},ends_at.gt.${now}`)
+        .order('starts_at')
+        .limit(8);
       setOptions(data ?? []);
+      setSearched(true);
     }, 250);
     return () => clearTimeout(t);
   }, [q, event]);
 
+  // The run: the package's days from the start date, never past the event; you can end it earlier.
+  const k = packages.find((x) => x.code === pkg);
+  const eventDay = event ? new Date(event.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Detroit' }) : null;
+  const planned = k && eventDay ? [addDays(start, k.days - 1), eventDay].sort()[0] : null;
+  const ends = endOverride && planned && endOverride <= planned && endOverride >= start ? endOverride : planned;
+  const missing = !event ? 'Pick the event from the search results.' : !k ? 'Choose Featured or Boost.' : ends && ends < start ? 'The start date is after the event.' : '';
+
   const save = async () => {
-    const k = packages.find((x) => x.code === pkg);
-    if (!event || !k) return setErr('Pick an event and a promotion.');
-    const eventDay = new Date(event.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Detroit' });
-    const ends = [addDays(start, k.days - 1), eventDay].sort()[0];
-    if (ends < start) return setErr('That start date is after the event.');
+    if (missing || !event || !k || !ends) return setErr(missing || 'Check the dates.');
+    setBusy(true);
+    setErr('');
+    // The same limits as paid promotions: 3 Featured and 6 Boost at a time.
+    const cap = k.kind === 'featured' ? 3 : 6;
+    const { count } = await supabase.from('promotions').select('id', { count: 'exact', head: true })
+      .eq('kind', k.kind).in('status', ['pending', 'approved']).lte('starts_on', ends).gte('ends_on', start);
+    if ((count ?? 0) >= cap) {
+      setBusy(false);
+      return setErr(`All ${cap} ${k.kind === 'featured' ? 'Featured' : 'Boost'} spots are taken for some of those dates. Pick other dates.`);
+    }
     const { error } = await supabase.from('promotions').insert({
       kind: k.kind, package: k.code, price_cents: 0, status: 'approved', payment_status: 'comped', event_id: event.id,
-      starts_on: start, ends_on: ends, contact_name: f.contact_name.trim(), contact_email: f.contact_email.trim(), organization: f.organization.trim() || null,
+      starts_on: start, ends_on: ends,
+      contact_name: f.contact_name.trim() || 'Explore Dearborn',
+      contact_email: f.contact_email.trim() || me,
+      organization: f.organization.trim() || null,
       reviewed_at: new Date().toISOString(), review_note: 'Free (added in the portal)',
     });
+    setBusy(false);
     if (error) return setErr(errorText(error));
-    onClose(`Added: ${k.label} for “${event.title}”, ${fmtDate(start, false)} – ${fmtDate(ends, false)}.`);
+    onClose(`Added: ${k.label} for “${event.title}”, ${fmtDate(start, false)} – ${fmtDate(ends, false)}. Pull down on Discover in the app to see it.`);
   };
 
   return (
     <div className="drawer-bg" onClick={() => onClose()}>
       <div className="drawer" onClick={(e) => e.stopPropagation()}>
         <div className="bar"><h2 style={{ margin: 0 }}>Add a free promotion</h2><button className="btn small" onClick={() => onClose()}>Close</button></div>
-        <p className="muted">No payment. For founding partners, community groups, or making up for a problem. It still counts toward the 3 Featured / 6 Boost limit.</p>
+        <p className="muted">No payment. For your own events, founding partners, community groups, or making up for a problem. It counts toward the 3 Featured / 6 Boost limit.</p>
         {err ? <div className="notice err">{err}</div> : null}
         <div className="form">
           <div className="field full">
             <label>Event</label>
-            <input value={event ? event.title : q} onChange={(e) => { setEvent(null); setQ(e.target.value); }} placeholder="Search upcoming events" />
-            {options.length && !event ? (
-              <div className="card" style={{ padding: 6 }}>
-                {options.map((o) => <button key={o.id} className="btn small" style={{ margin: 3 }} onClick={() => setEvent(o)}>{o.title} · {fmtDate(o.starts_at, false)}</button>)}
+            <input value={event ? event.title : q} onChange={(e) => { setEvent(null); setQ(e.target.value); }} placeholder="Type part of the event name" />
+            {event ? (
+              <div className="faint">
+                {fmtDate(event.starts_at)} · <a href="#" onClick={(e) => { e.preventDefault(); setEvent(null); }}>change</a>
               </div>
+            ) : null}
+            {!event && options.length ? (
+              <div className="card" style={{ padding: 6 }}>
+                {options.map((o) => <button key={o.id} className="btn small" style={{ margin: 3 }} onClick={() => { setEvent(o); setEndOverride(''); }}>{o.title} · {fmtDate(o.starts_at, false)}</button>)}
+              </div>
+            ) : null}
+            {!event && searched && !options.length ? (
+              <div className="faint">No upcoming event matches. Promotions are for events in the app: add it under Events (or approve it in Submissions) first.</div>
             ) : null}
           </div>
           <div className="field">
             <label>Promotion</label>
-            <select value={pkg} onChange={(e) => setPkg(e.target.value)}>{packages.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}</select>
+            <select value={pkg} onChange={(e) => { setPkg(e.target.value); setEndOverride(''); }}>{packages.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
           </div>
           <div className="field">
             <label>Starts</label>
-            <input type="date" value={start} min={today()} onChange={(e) => setStart(e.target.value)} />
+            <input type="date" value={start} min={today()} max={eventDay ?? undefined} onChange={(e) => { setStart(e.target.value); setEndOverride(''); }} />
           </div>
-          <div className="field"><label>Contact name</label><input value={f.contact_name} onChange={(e) => setF({ ...f, contact_name: e.target.value })} /></div>
-          <div className="field"><label>Contact email</label><input type="email" value={f.contact_email} onChange={(e) => setF({ ...f, contact_email: e.target.value })} /></div>
+          <div className="field">
+            <label>Ends</label>
+            <input type="date" value={ends ?? ''} min={start} max={planned ?? undefined} disabled={!planned} onChange={(e) => setEndOverride(e.target.value)} />
+            <div className="faint">{planned ? `Up to ${k?.days} days, never past the event (${fmtDate(eventDay, false)}). You can end it earlier.` : 'Pick an event first.'}</div>
+          </div>
+          <div className="field"><label>Contact name (optional)</label><input value={f.contact_name} placeholder="Explore Dearborn" onChange={(e) => setF({ ...f, contact_name: e.target.value })} /></div>
+          <div className="field"><label>Contact email (optional)</label><input type="email" value={f.contact_email} placeholder={me} onChange={(e) => setF({ ...f, contact_email: e.target.value })} /></div>
           <div className="field full"><label>Organization (optional)</label><input value={f.organization} onChange={(e) => setF({ ...f, organization: e.target.value })} /></div>
         </div>
-        <button className="btn primary" style={{ marginTop: 12 }} disabled={!event || f.contact_name.trim().length < 2 || !f.contact_email.includes('@')} onClick={save}>Add promotion</button>
+        {event && ends && !missing ? (
+          <div className="notice ok" style={{ marginTop: 12 }}>
+            Runs {fmtDate(start, false)} – {fmtDate(ends, false)} as {k?.kind === 'featured' ? 'Featured: the big card on Discover, plus Boost' : 'Boost: first in Happening soon and near the top of the feed'}.
+          </div>
+        ) : null}
+        {missing ? <p className="faint" style={{ marginTop: 12 }}>{missing}</p> : null}
+        <button className="btn primary" style={{ marginTop: 12 }} disabled={!!missing || busy} onClick={save}>{busy ? 'Adding…' : 'Add promotion'}</button>
       </div>
     </div>
   );
