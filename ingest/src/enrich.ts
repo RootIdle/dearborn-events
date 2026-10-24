@@ -14,6 +14,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+import { highlights } from './lib/highlights.js';
 import { tagline } from './lib/tagline.js';
 import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
@@ -331,6 +332,8 @@ export async function enrich(db: SupabaseClient) {
     if (description !== e.description) patch.description = description;
     // The line under the event on Discover: from its own description, or none (held descriptions give none).
     patch.tagline = flags.length ? null : tagline(description, title, e.location_text);
+    // "What to expect": facts the description states (registration, ages, dinner, live music…).
+    patch.highlights = flags.length ? [] : highlights(description);
     patch.text_flags = flags.length ? flags : null;
     if (flags.length) {
       textProposals.push({

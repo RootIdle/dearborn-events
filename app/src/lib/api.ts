@@ -13,6 +13,8 @@ export type EventItem = {
   /** The line under the event on Discover, word for word from its description (or none). */
   tagline: string | null;
   tagline_ar: string | null;
+  /** "What to expect" codes the import found in the description (see lib/expect.ts). */
+  highlights: string[];
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
@@ -62,7 +64,7 @@ export type Alert = {
 };
 
 const EVENT_SELECT =
-  'id, title, description, title_ar, description_ar, tagline, tagline_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
+  'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
   'organizer_name, price_text, is_free, ticket_url, sold_out, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';

@@ -17,9 +17,13 @@ import { Brand, CardShadow, CategoryArt, DefaultArt, Radius, Spacing } from '@/c
 import { useTheme } from '@/hooks/use-theme';
 import { categoryName, hScrollStyles, t, type TKey } from '@/i18n';
 import { eventStory, eventText, type EventItem } from '@/lib/api';
+import { expectLine, expectations } from '@/lib/expect';
 import { dateBadge, dayKey, formatCardWhen, formatDayHeading, formatTime, isHappeningNow } from '@/lib/dates';
 import { useLikes } from '@/lib/likes';
 import { shareEvent } from '@/lib/share';
+
+/** The line under an event: its own words if it has a short opening line, otherwise its facts. */
+const cardLine = (e: EventItem) => eventText(e).tagline ?? expectLine(expectations(e, { withPrice: true }));
 
 const open = (e: EventItem) => router.push({ pathname: '/event/[id]', params: { id: e.id } });
 const placeOf = (e: EventItem) => e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
@@ -141,9 +145,9 @@ export function PickOfDay({ event, label = 'pickOfDay' }: { event: EventItem | u
         <View style={styles.pickBody}>
           <ThemedText style={styles.pickWhen}>{[formatCardWhen(event), price === t('common.free') ? price : null].filter(Boolean).join(' · ')}</ThemedText>
           <ThemedText style={styles.pickTitle}>{eventText(event).title}</ThemedText>
-          {eventText(event).tagline ? (
+          {cardLine(event) ? (
             <ThemedText style={styles.pickWhy} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-              {eventText(event).tagline}
+              {cardLine(event)}
             </ThemedText>
           ) : null}
           <View style={styles.pickActions}>
@@ -298,10 +302,10 @@ export function FeedCard({ event, fresh = false }: { event: EventItem; fresh?: b
       <Pressable onPress={() => open(event)} style={styles.caption}>
         <ThemedText style={styles.likesLine}>{likes > 0 ? t('cards.likes', { count: likes }) : t('cards.beFirstLike')}</ThemedText>
         <ThemedText style={styles.cardTitle}>{eventText(event).title}</ThemedText>
-        {/* The organizer's own words, one line; no line when the description has none that fits. */}
-        {eventText(event).tagline ? (
+        {/* The organizer's own words, or the listing's facts ("Free · All ages · 2 hrs"); one line. */}
+        {cardLine(event) ? (
           <ThemedText style={styles.cardWhy} themeColor="textSecondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-            {eventText(event).tagline}
+            {cardLine(event)}
           </ThemedText>
         ) : null}
         {placeOf(event) ? (

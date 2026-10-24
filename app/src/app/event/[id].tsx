@@ -21,6 +21,7 @@ import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
 import { formatEventWhen, formatLongDate } from '@/lib/dates';
+import { expectations } from '@/lib/expect';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
 
@@ -88,8 +89,8 @@ export default function EventDetailScreen() {
   // Held back while the import's typo check has open questions (see ingest/src/enrich.ts).
   const description = event.text_flags?.length ? null : text.description;
   const story = eventStory(event);
-  // The organizer's own words (from the description); no tile without them.
-  const why = text.tagline;
+  // What to expect: the organizer's own opening line and the listing's facts; no tile without either.
+  const expect = expectations(event);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -144,7 +145,24 @@ export default function EventDetailScreen() {
                 wide
               />
             ) : null}
-            {why ? <Tile label={t('event.why')} icon="heart.fill" title={why} colors={{ bg: theme.featured, fg: theme.text }} wide /> : null}
+            {text.tagline || expect.length ? (
+              <View style={[styles.tile, styles.tileWide, { backgroundColor: theme.featured }]}>
+                <View style={styles.tileTop}>
+                  <SymbolView name="checklist" tintColor={theme.text} size={15} />
+                  <ThemedText style={[styles.tileLabel, { color: theme.text }]}>{t('event.expect')}</ThemedText>
+                </View>
+                {text.tagline ? <ThemedText style={[styles.tileTitle, { color: theme.text }]}>{text.tagline}</ThemedText> : null}
+                {expect.length ? (
+                  <View style={styles.expectRow}>
+                    {expect.map((x) => (
+                      <View key={x} style={[styles.expectChip, { backgroundColor: theme.background }]}>
+                        <ThemedText style={styles.expectText}>{x}</ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </View>
 
           {story.funFact ? (
@@ -428,6 +446,9 @@ const styles = StyleSheet.create({
   tileLabel: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.85 },
   tileAction: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   tileTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800, letterSpacing: -0.2 },
+  expectRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  expectChip: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  expectText: { fontSize: 13, lineHeight: 17, fontWeight: 600 },
   tileDetail: { fontSize: 13, lineHeight: 18, fontWeight: 500, opacity: 0.85 },
   fact: { flexDirection: 'row', gap: Spacing.three, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.xl, padding: Spacing.three },
   factBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },

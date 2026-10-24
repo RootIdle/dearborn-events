@@ -1,0 +1,3 @@
+-- "What to expect" facts an event's own description states, as codes the app labels in English and Arabic
+-- (ingest/src/lib/highlights.ts): 'registration', 'free_ticket', 'all_ages', 'ages:5-12', 'meal:dinner', …
+alter table events add column if not exists highlights text[] not null default '{}';
