@@ -37,4 +37,12 @@ ErrorDocument 404 /404.html
   <FilesMatch "\.html$">
     Header set Cache-Control "public, max-age=300"
   </FilesMatch>
+  # Never cache a "not found" (the server cache would keep serving it after the page goes up), the
+  # organizer's results page (its numbers change daily), or the checkout thank-you page.
+  <FilesMatch "^404\.html$">
+    Header set Cache-Control "no-store, private"
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/(ar/)?(report|promote/thanks)/#">
+    Header set Cache-Control "no-store, private"
+  </If>
 </IfModule>
