@@ -14,9 +14,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-import { stripSponsorCredits, tagline } from './lib/tagline.js';
+import { tagline } from './lib/tagline.js';
 import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
-import { suspiciousWords, tidyText, tidyTitle } from './lib/clean-text.js';
+import { suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
 import { localDate } from './lib/normalize.js';
@@ -324,8 +324,8 @@ export async function enrich(db: SupabaseClient) {
     if (title !== e.title) patch.title = title;
 
     // Text: strip leftovers, apply verified fixes, and hold back anything with words that aren't words.
-    // Sponsor credits ("presented by Howe-Peterson Funeral Home") aren't event details.
-    let description = stripSponsorCredits(tidyText(e.description, [e.venue?.name, organizer?.name, e.source.name]));
+    // Sentences some sites break across lines ("…presented by" / "Howe-Peterson Funeral Home…") read as one again.
+    let description = rejoinWrappedLines(tidyText(e.description, [e.venue?.name, organizer?.name, e.source.name]));
     for (const f of TEXT_FIXES) if (description) description = description.replace(f.match, f.replace);
     const flags = suspiciousWords(description, allowedFor.get(`${e.source_id}|${e.external_uid}`));
     if (description !== e.description) patch.description = description;

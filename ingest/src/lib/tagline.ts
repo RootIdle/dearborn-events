@@ -76,32 +76,3 @@ export function tagline(description: string | null, title: string, place: string
   }
   return null;
 }
-
-/**
- * Sponsor credits aren't event details: "…Eye Opener presented by" / "Howe-Peterson Funeral Home" /
- * "on Tuesday" becomes "…Eye Opener" / "on Tuesday". Credits written into a sentence ("free thanks to the
- * DTE Foundation") stay, since they explain something about the event.
- */
-export function stripSponsorCredits(text: string | null): string | null {
-  if (!text) return text;
-  const CREDIT_END = /\s*\b(presented|sponsored|brought to you) by:?\s*$/i;
-  const lines = text.split('\n');
-  const out: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    // A line that is only a credit: "Presented by Howe-Peterson Funeral Home".
-    if (/^\s*(presented|sponsored|brought to you) by\b/i.test(line) && line.trim().split(/\s+/).length <= 10) continue;
-    // A credit that ends a line, with the sponsor's name on the next non-empty line.
-    if (CREDIT_END.test(line)) {
-      const kept = line.replace(CREDIT_END, '');
-      let j = i + 1;
-      while (j < lines.length && !lines[j].trim()) j++;
-      if (j < lines.length && lines[j].trim().length <= 80 && !/[.!?]$/.test(lines[j].trim())) i = j;
-      // Left with just a label ("Chamber Eye Opener Series"): drop it too.
-      if (kept.trim().split(/\s+/).length > 4 || /[.!?]$/.test(kept.trim())) out.push(kept);
-      continue;
-    }
-    out.push(line);
-  }
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() || null;
-}

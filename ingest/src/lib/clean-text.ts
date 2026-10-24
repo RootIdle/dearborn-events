@@ -42,6 +42,39 @@ export function tidyText(input: string | null, repeats: (string | null | undefin
   return out || null;
 }
 
+// A line ending in one of these words is cut mid-sentence ("…Eye Opener presented by").
+const OPEN_END = /\b(by|of|with|and|or|the|a|an|for|at|on|in|to|from|featuring|including|plus|our|your|their)$/i;
+
+/**
+ * Some venue sites put every piece of a sentence on its own line ("…Eye Opener presented by" /
+ * "Howe-Peterson Funeral Home & Cremation Services" / "on Tuesday, November 10"). Joins a line to the next
+ * when it stops mid-sentence: it ends with a comma or a word like "by", or the next line starts in lowercase.
+ * Headings, labels ("Time: 8am") and lists stay as they are.
+ */
+export function rejoinWrappedLines(text: string | null): string | null {
+  if (!text) return text;
+  const lines = text.split('\n');
+  const out: string[] = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) {
+      out.push('');
+      continue;
+    }
+    // The last line with text, looking past blank lines.
+    let k = out.length - 1;
+    while (k >= 0 && !out[k]) k--;
+    const prev = k >= 0 ? out[k] : null;
+    if (prev && !/[.!?:]$/.test(prev) && (/,$/.test(prev) || OPEN_END.test(prev) || /^[a-z]/.test(line))) {
+      out.splice(k + 1);
+      out[k] = `${prev} ${line}`;
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() || null;
+}
+
 // Kept in capitals when an ALL-CAPS title is converted to normal case.
 const ACRONYMS = new Set(['DPW', 'DISC', 'DAC', 'HFCL', 'DDA', 'FOLD', 'MI', 'USA', 'US', 'II', 'III', 'IV', 'DJ', 'ID', 'PM', 'AM', 'ACCESS', 'AANM', 'UM', 'HFC', 'YMCA', '5K', '10K']);
 const SMALL = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
