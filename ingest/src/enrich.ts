@@ -14,6 +14,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+import { stripSponsorCredits, tagline } from './lib/tagline.js';
 import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { suspiciousWords, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
@@ -323,10 +324,13 @@ export async function enrich(db: SupabaseClient) {
     if (title !== e.title) patch.title = title;
 
     // Text: strip leftovers, apply verified fixes, and hold back anything with words that aren't words.
-    let description = tidyText(e.description, [e.venue?.name, organizer?.name, e.source.name]);
+    // Sponsor credits ("presented by Howe-Peterson Funeral Home") aren't event details.
+    let description = stripSponsorCredits(tidyText(e.description, [e.venue?.name, organizer?.name, e.source.name]));
     for (const f of TEXT_FIXES) if (description) description = description.replace(f.match, f.replace);
     const flags = suspiciousWords(description, allowedFor.get(`${e.source_id}|${e.external_uid}`));
     if (description !== e.description) patch.description = description;
+    // The line under the event on Discover: from its own description, or none (held descriptions give none).
+    patch.tagline = flags.length ? null : tagline(description, title, e.location_text);
     patch.text_flags = flags.length ? flags : null;
     if (flags.length) {
       textProposals.push({

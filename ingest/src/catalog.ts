@@ -325,6 +325,8 @@ export const TEXT_FIXES: { match: RegExp; replace: string; source: string }[] = 
   { match: /\barnival of the Animals\b/g, replace: 'Carnival of the Animals', source: 'Saint-Saëns, The Carnival of the Animals (1886)' },
   // City calendar: "TRASH PICK UP DELAYED ONE DAT REST OF THE WEEK" (it's a one-day delay).
   { match: /\bOne Dat\b/g, replace: 'One Day', source: 'The same notice elsewhere on the city calendar: "Trash Collection Delayed One Day Rest of Week"' },
+  // Dearborn Area Chamber: "Location: Qimmah Coffee Hosue" (the same listing's title says Qimmah Coffee House).
+  { match: /\bCoffee Hosue\b/g, replace: 'Coffee House', source: 'The Chamber listing’s own title: "November Eye Opener at Qimmah Coffee House"' },
 ];
 
 /**

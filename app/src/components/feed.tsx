@@ -23,7 +23,6 @@ import { shareEvent } from '@/lib/share';
 
 const open = (e: EventItem) => router.push({ pathname: '/event/[id]', params: { id: e.id } });
 const placeOf = (e: EventItem) => e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
-const whyOf = (e: EventItem) => eventStory(e).why ?? t(`why.${e.category?.slug ?? 'default'}` as TKey);
 
 /** Days since 1970 for the Dearborn calendar day containing `d` (dayKey is "MM/DD/YYYY"). */
 function detroitDay(d: Date | string): number {
@@ -127,7 +126,6 @@ export type PickLabel = 'pickTonight' | 'pickToday' | 'pickWeekend' | 'pickOfDay
 export function PickOfDay({ event, label = 'pickOfDay' }: { event: EventItem | undefined; label?: PickLabel }) {
   const { width } = useWindowDimensions();
   if (!event) return null;
-  const story = eventStory(event);
   const price = priceOf(event);
   return (
     <Pressable onPress={() => open(event)} style={({ pressed }) => [styles.pad, { gap: Spacing.two, transform: [{ scale: pressed ? 0.985 : 1 }] }]}>
@@ -143,7 +141,11 @@ export function PickOfDay({ event, label = 'pickOfDay' }: { event: EventItem | u
         <View style={styles.pickBody}>
           <ThemedText style={styles.pickWhen}>{[formatCardWhen(event), price === t('common.free') ? price : null].filter(Boolean).join(' · ')}</ThemedText>
           <ThemedText style={styles.pickTitle}>{eventText(event).title}</ThemedText>
-          <ThemedText style={styles.pickWhy}>{story.why ?? whyOf(event)}</ThemedText>
+          {eventText(event).tagline ? (
+            <ThemedText style={styles.pickWhy} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {eventText(event).tagline}
+            </ThemedText>
+          ) : null}
           <View style={styles.pickActions}>
             <LikeButton eventId={event.id} count={event.likes} light />
             <View style={styles.pickCta}>
@@ -296,9 +298,12 @@ export function FeedCard({ event, fresh = false }: { event: EventItem; fresh?: b
       <Pressable onPress={() => open(event)} style={styles.caption}>
         <ThemedText style={styles.likesLine}>{likes > 0 ? t('cards.likes', { count: likes }) : t('cards.beFirstLike')}</ThemedText>
         <ThemedText style={styles.cardTitle}>{eventText(event).title}</ThemedText>
-        <ThemedText style={styles.cardWhy} themeColor="textSecondary">
-          {whyOf(event)}
-        </ThemedText>
+        {/* The organizer's own words, one line; no line when the description has none that fits. */}
+        {eventText(event).tagline ? (
+          <ThemedText style={styles.cardWhy} themeColor="textSecondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {eventText(event).tagline}
+          </ThemedText>
+        ) : null}
         {placeOf(event) ? (
           <View style={styles.placeRow}>
             <SymbolView name="mappin" tintColor={theme.textTertiary} size={12} />

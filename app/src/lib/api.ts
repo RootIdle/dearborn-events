@@ -10,6 +10,9 @@ export type EventItem = {
   description: string | null;
   title_ar: string | null;
   description_ar: string | null;
+  /** The line under the event on Discover, word for word from its description (or none). */
+  tagline: string | null;
+  tagline_ar: string | null;
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
@@ -59,17 +62,18 @@ export type Alert = {
 };
 
 const EVENT_SELECT =
-  'id, title, description, title_ar, description_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
+  'id, title, description, title_ar, description_ar, tagline, tagline_ar, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
   'organizer_name, price_text, is_free, ticket_url, sold_out, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
 /** Event text in the current language, falling back to English until a translation exists. */
-export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar' | 'description_ar'>) {
+export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar' | 'description_ar'> & Partial<Pick<EventItem, 'tagline' | 'tagline_ar'>>) {
   const ar = getLang() === 'ar';
   return {
     title: (ar && e.title_ar) || e.title,
     description: (ar && e.title_ar ? e.description_ar : null) ?? e.description,
+    tagline: (ar && e.tagline_ar) || e.tagline || null,
   };
 }
 

@@ -16,7 +16,7 @@ import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { categoryName, t, type TKey } from '@/i18n';
+import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
@@ -88,7 +88,8 @@ export default function EventDetailScreen() {
   // Held back while the import's typo check has open questions (see ingest/src/enrich.ts).
   const description = event.text_flags?.length ? null : text.description;
   const story = eventStory(event);
-  const why = story.why ?? t(`why.${event.category?.slug ?? 'default'}` as TKey);
+  // The organizer's own words (from the description); no tile without them.
+  const why = text.tagline;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -127,7 +128,7 @@ export default function EventDetailScreen() {
             <Tile
               label={t('event.what')}
               icon="sparkles"
-              title={categoryName(event.category) || t('why.default')}
+              title={categoryName(event.category) || t('event.what')}
               detail={priceDetailOf(event) ?? undefined}
               colors={{ bg: Brand.amber, fg: Brand.ink }}
             />
@@ -143,7 +144,7 @@ export default function EventDetailScreen() {
                 wide
               />
             ) : null}
-            <Tile label={t('event.why')} icon="heart.fill" title={why} colors={{ bg: theme.featured, fg: theme.text }} wide />
+            {why ? <Tile label={t('event.why')} icon="heart.fill" title={why} colors={{ bg: theme.featured, fg: theme.text }} wide /> : null}
           </View>
 
           {story.funFact ? (

@@ -248,21 +248,6 @@ export const en = {
     government: 'Government Meetings',
   },
   // "Why go" when an event has no story of its own, by category.
-  why: {
-    entertainment: 'Live and local. Best kind of night out.',
-    festivals: 'Good vibes, big crowds, great snacks.',
-    'arts-culture': 'Feed your curious side.',
-    family: 'Fun for the whole crew.',
-    'sports-rec': 'Get moving. Future you says thanks.',
-    library: 'Free, cozy and full of ideas.',
-    seniors: 'Good company, good times.',
-    community: 'Come meet your neighbors.',
-    'food-help': 'Help is here. Pass it on.',
-    elections: 'Your vote, your city.',
-    'city-services': 'Good to know before it sneaks up on you.',
-    government: 'Have your say in how Dearborn runs.',
-    default: 'Something to do. Someone to see.',
-  },
   city: {
     title: 'City',
     sub: 'Meetings, closures, pickups and elections, straight from the city’s public calendar. Explore Dearborn isn’t affiliated with the City.',

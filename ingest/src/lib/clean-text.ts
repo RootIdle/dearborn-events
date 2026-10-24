@@ -29,6 +29,8 @@ export function tidyText(input: string | null, repeats: (string | null | undefin
   for (const [re, to] of MOJIBAKE) s = s.replace(re, to);
   s = s.replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').replace(/\u00A0/g, ' ');
   s = s.replace(/\n\s*Add to calendar[\s\S]*$/i, '');
+  // Labels glued to the line before by a feed that dropped the line breaks: "9amLocation: …", "48124Free admission".
+  s = s.replace(/([a-z0-9.])(?=(Location|Time|Date|Where|When|Cost|Price|Tickets|Free admission)\b)/g, '$1\n');
 
   let lines = s.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim());
   lines = lines.filter((l) => !l || /[\p{L}\p{N}]/u.test(l));
