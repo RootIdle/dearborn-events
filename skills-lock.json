@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "skills": {
+    "anti-slop": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/visual-taste/anti-slop/SKILL.md",
+      "computedHash": "b1ef09b0198b71b06f02b1704822407cb676295b94014ce5996eaaa5cd88a9f1"
+    },
+    "colour-palette": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/visual-taste/colour-palette/SKILL.md",
+      "computedHash": "4d516cf3ea6c77fbf839bfb13c12cc0a28d1c7ea32a64462d92b9ea9965bc463"
+    },
+    "defaults": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/interaction/defaults/SKILL.md",
+      "computedHash": "92a4c5b19d6951b0faef552c664ec6b213888f736b8c7793122467c77d850d4c"
+    },
+    "empty-states": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/feedback/empty-states/SKILL.md",
+      "computedHash": "b481e8d0078b0d7b86efcb79a5d13969e618f7d80676345c54cb4acad987193d"
+    },
+    "errors": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/voice/errors/SKILL.md",
+      "computedHash": "f914cfbc2023a3dd87d960a885b41fa57f919f37f064c8ad58c4e53d2006f27b"
+    },
+    "forms": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/interaction/forms/SKILL.md",
+      "computedHash": "56eca60a8b1d4d5f7a945c2b1bb8852301248dbd0d9c77db5c571bc5305c3a9d"
+    },
+    "icon-buttons": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/interaction/icon-buttons/SKILL.md",
+      "computedHash": "d33a48445ee69e54ddda83dc69bd9c6eb24b3fb273ca5dd19f3411c574004266"
+    },
+    "keyboard": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/interaction/keyboard/SKILL.md",
+      "computedHash": "b89214ff79555ad1ca77a03469e7c6aea580eb3320c1bb27e9cf6406f69f64e2"
+    },
+    "labels": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/voice/labels/SKILL.md",
+      "computedHash": "54498d942e69077bbb4817466c991f996cdf5c9249dce32168c1fbfbb7df2264"
+    },
+    "loaders": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/feedback/loaders/SKILL.md",
+      "computedHash": "d47607e6cf0776516ca122c0a3ecd19e983f73afd00d098c5791fa6e7d25cbee"
+    },
+    "motion": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/animation/motion/SKILL.md",
+      "computedHash": "cbb37c28b9e4f850078c01f1d7c6d064ecfc8ec622fa94c521d0987261d8e51f"
+    },
+    "page-patterns": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/interaction/page-patterns/SKILL.md",
+      "computedHash": "31a9a4dbde47aaf17e558c2cc5cbe6ccd5096722cdaea12adafa3585094179b9"
+    },
+    "reduced-motion": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/animation/reduced-motion/SKILL.md",
+      "computedHash": "2db932ea475ba8c2952036fef2227e69273f8f8b6d0c90cb417d8e444613ca73"
+    },
+    "setup-ui-ux-skills": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/setup/setup-ui-ux-skills/SKILL.md",
+      "computedHash": "fbeb9fb81f0849fc5ed7eacb36f2b59199b6c75a32a75f04a6e19980c23e46ac"
+    },
+    "spacing": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/visual-taste/spacing/SKILL.md",
+      "computedHash": "5240ef2f12e1abfd305318f1ae3ddbf8ae2b49e2be094b32be29c424924cc3f4"
+    },
+    "surfaces": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/interaction/surfaces/SKILL.md",
+      "computedHash": "311630a8d17e71e71dfbe8c04ba2b129274f799e3841421470b8d36fd21b7b49"
+    },
+    "transitions": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/animation/transitions/SKILL.md",
+      "computedHash": "1aab293c84be1cddb5ffe3926eb59ea21680777603c84f8253291b7657746f82"
+    },
+    "typography": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/visual-taste/typography/SKILL.md",
+      "computedHash": "36b17e1dee8bb788db6cf88b59158185eb6bc6c4ebcc582f4323ed2aaf2f2436"
+    },
+    "ux-audit": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/audit/ux-audit/SKILL.md",
+      "computedHash": "72885b2e3d603458ea42442bc0ace146a6553e36827b275459282167e3418d2f"
+    },
+    "verbs": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/voice/verbs/SKILL.md",
+      "computedHash": "df1587b135a9a21e6547546643eb8354f3b3feba8b531820601a42837bcb4545"
+    },
+    "viewports": {
+      "source": "VectorLabAU/skills",
+      "sourceType": "github",
+      "skillPath": "skills/visual-taste/viewports/SKILL.md",
+      "computedHash": "55796e12a08b1574ba0c9c8980d149f0d6a97bc0526949ace0625736b28c228f"
+    }
+  }
+}

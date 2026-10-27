@@ -28,6 +28,9 @@ type Extracted = {
   [k: string]: unknown;
 };
 
+/** An upcoming event its source stopped listing (ingest sets removed_at); hidden from the app until checked. */
+type Removed = { id: string; title: string; starts_at: string; url: string | null; removed_at: string; source: { name: string } | null };
+
 type Draft = { id: string; permalink: string | null; image_url: string | null; caption: string | null; extracted: Extracted | null; account: { username: string } | null };
 
 const LABEL: Record<Field, string> = { location: 'Location', time: 'Date & time', url: 'More info link', image: 'Image', text: 'Possible typos', override: 'Edit', status: 'Cancelled?' };
@@ -51,6 +54,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [items, setItems] = useState<Correction[] | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [removed, setRemoved] = useState<Removed[]>([]);
   const [filter, setFilter] = useState<string>('all');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +63,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [openAlert, setOpenAlert] = useState<Alert | null>(null);
 
   const load = useCallback(async () => {
-    const [c, d, a] = await Promise.all([
+    const [c, d, a, r] = await Promise.all([
       supabase
         .from('event_corrections')
         .select('id, field, current_value, proposed_value, evidence_url, note, event:events(id, title, starts_at)')
@@ -69,10 +73,12 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
         .returns<Correction[]>(),
       supabase.from('event_candidates').select('id, permalink, image_url, caption, extracted, account:instagram_accounts(username)').eq('status', 'pending').order('created_at').returns<Draft[]>(),
       supabase.from('alerts').select('*').is('reviewed_at', null).gte('expires_at', new Date().toISOString()).order('starts_at').returns<Alert[]>(),
+      supabase.from('events').select('id, title, starts_at, url, removed_at, source:sources(name)').not('removed_at', 'is', null).gte('starts_at', new Date().toISOString()).order('starts_at').returns<Removed[]>(),
     ]);
     setItems(c.data ?? []);
     setDrafts(d.data ?? []);
     setAlerts(a.data ?? []);
+    setRemoved(r.data ?? []);
     onChange();
   }, [onChange]);
 
@@ -130,6 +136,16 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
       return end ? 'Alert ended.' : 'Alert OK’d.';
     });
 
+  // Cancelled: back in the app, marked “Cancelled by the organizer”. Remove: gone for good.
+  const settleRemoved = (e: Removed, cancelled: boolean) =>
+    guard(async () => {
+      const { error } = cancelled
+        ? await supabase.from('events').update({ status: 'cancelled', removed_at: null }).eq('id', e.id)
+        : await supabase.from('events').delete().eq('id', e.id);
+      if (error) throw error;
+      return cancelled ? `“${e.title}” is back in the app, marked cancelled.` : `“${e.title}” removed.`;
+    });
+
   const editEvent = async (id: string) => {
     const e = await loadEventForEdit(id);
     if (e) setOpenEvent(e);
@@ -139,7 +155,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   if (!items) return <p className="muted">Loading…</p>;
   const kinds = [...new Set(items.map((c) => c.field))];
   const shown = filter === 'all' ? items : items.filter((c) => c.field === filter);
-  const nothing = !items.length && !drafts.length && !alerts.length;
+  const nothing = !items.length && !drafts.length && !alerts.length && !removed.length;
 
   return (
     <>
@@ -170,6 +186,29 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
                   </div>
                 </div>
                 {a.body ? <p className="faint" style={{ marginBottom: 0 }}>{a.body}</p> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {removed.length ? (
+        <section style={{ marginBottom: 28 }}>
+          <h2>No longer listed by the source ({removed.length})</h2>
+          <p className="muted">These upcoming events disappeared from their source, often because they were cancelled. They’re hidden from the app until you decide. Check the organizer’s page first.</p>
+          <div className="grid">
+            {removed.map((e) => (
+              <div className="card" key={e.id}>
+                <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <div>
+                    <b>{e.title}</b> <span className="faint">{fmtDate(e.starts_at)}{e.source ? ` · ${e.source.name}` : ''} · gone since {fmtDate(e.removed_at)}</span>
+                    {e.url ? <div><Link href={e.url}>Organizer’s page</Link></div> : null}
+                  </div>
+                  <div className="row">
+                    <button className="btn small" disabled={busy} onClick={() => settleRemoved(e, true)}>Mark cancelled</button>
+                    <button className="btn danger small" disabled={busy} onClick={() => settleRemoved(e, false)}>Remove</button>
+                  </div>
+                </div>
               </div>
             ))}
           </div>

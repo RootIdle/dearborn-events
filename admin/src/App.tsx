@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertsPage } from './pages/Alerts';
 import { Dashboard } from './pages/Dashboard';
 import { InsightsPage } from './pages/Insights';
+import { MessagesPage } from './pages/Messages';
 import { NotificationsPage } from './pages/Notifications';
 import { SubmissionsPage } from './pages/Submissions';
 import { EventsPage } from './pages/Events';
@@ -12,7 +13,7 @@ import { ReviewPage } from './pages/Review';
 import { SettingsPage } from './pages/Settings';
 import { errorText, supabase } from './supabase';
 
-const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
+const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', messages: 'Messages', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
 export type PageKey = keyof typeof PAGES;
 
 /** Signed out after this long without a click or key press. */
@@ -72,6 +73,7 @@ function Shell({ email }: { email: string }) {
   const [page, setPage] = useState<PageKey>(initial in PAGES ? (initial as PageKey) : 'dashboard');
   const [pending, setPending] = useState(0);
   const [submitted, setSubmitted] = useState(0);
+  const [messages, setMessages] = useState(0);
 
   const go = (p: PageKey) => {
     location.hash = p;
@@ -79,14 +81,17 @@ function Shell({ email }: { email: string }) {
   };
 
   const refreshPending = useCallback(async () => {
-    const [a, b, c] = await Promise.all([
+    const [a, b, c, r] = await Promise.all([
       supabase.from('event_corrections').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('event_candidates').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('alerts').select('id', { count: 'exact', head: true }).is('reviewed_at', null).gte('expires_at', new Date().toISOString()),
+      supabase.from('events').select('id', { count: 'exact', head: true }).not('removed_at', 'is', null).gte('starts_at', new Date().toISOString()),
     ]);
-    setPending((a.count ?? 0) + (b.count ?? 0) + (c.count ?? 0));
+    setPending((a.count ?? 0) + (b.count ?? 0) + (c.count ?? 0) + (r.count ?? 0));
     const s = await supabase.from('event_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
     setSubmitted(s.count ?? 0);
+    const m = await supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new');
+    setMessages(m.count ?? 0);
   }, []);
 
   useEffect(() => {
@@ -123,6 +128,7 @@ function Shell({ email }: { email: string }) {
             {PAGES[k]}
             {k === 'review' && pending > 0 ? <span className="count">{pending}</span> : null}
             {k === 'submissions' && submitted > 0 ? <span className="count">{submitted}</span> : null}
+            {k === 'messages' && messages > 0 ? <span className="count">{messages}</span> : null}
           </button>
         ))}
         <div className="foot">
@@ -136,6 +142,7 @@ function Shell({ email }: { email: string }) {
         {page === 'insights' && <InsightsPage />}
         {page === 'review' && <ReviewPage onChange={refreshPending} />}
         {page === 'submissions' && <SubmissionsPage onChange={refreshPending} />}
+        {page === 'messages' && <MessagesPage onChange={refreshPending} />}
         {page === 'events' && <EventsPage />}
         {page === 'promotions' && <PromotionsPage />}
         {page === 'alerts' && <AlertsPage />}

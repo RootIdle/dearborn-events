@@ -108,7 +108,7 @@ export default function EventDetailScreen() {
             ) : null}
             {cancelled ? (
               <View style={[styles.tag, { backgroundColor: theme.alertHigh }]}>
-                <ThemedText style={[styles.tagText, { color: theme.danger }]}>{t('event.cancelled')}</ThemedText>
+                <ThemedText style={[styles.tagText, { color: theme.danger }]}>{t('event.cancelledBy')}</ThemedText>
               </View>
             ) : null}
           </View>

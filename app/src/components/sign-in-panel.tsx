@@ -13,6 +13,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLang, t } from '@/i18n';
 import {
+  acceptTerms,
   AuthProviders,
   getMyProfile,
   sendEmailCode,
@@ -32,10 +33,12 @@ type Props = {
   onClose: () => void;
   /** Hide Apple/Google (e.g. when the caller already showed them). */
   showProviders?: boolean;
+  /** The caller already had them check the Terms box. */
+  agreed?: boolean;
 };
 
 /** Email-code sign-in → optional name step. Used by the sign-in sheet and the welcome screen. */
-export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
+export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agreedBefore = false }: Props) {
   const theme = useTheme();
   const scheme = useColorScheme();
   const { refreshProfile } = useAuth();
@@ -46,6 +49,8 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Signing in also creates the account, so every way in waits for the Terms box.
+  const [agreed, setAgreed] = useState(agreedBefore);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -68,6 +73,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
 
   /** After any sign-in: ask for a name if we don't have one yet, otherwise close. */
   const finish = async () => {
+    await acceptTerms(App.termsVersion);
     const profile = await getMyProfile();
     if (profile?.display_name) {
       await refreshProfile();
@@ -116,7 +122,9 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
                 {t('signIn.subtitle')}
               </ThemedText>
 
-              <View style={styles.providers}>
+              <TermsCheckbox agreed={agreed} onChange={setAgreed} />
+
+              <View style={[styles.providers, !agreed && styles.locked]} pointerEvents={agreed ? 'auto' : 'none'}>
                 {showProviders && AuthProviders.apple ? (
                   <AppleAuthentication.AppleAuthenticationButton
                     buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -132,7 +140,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
                 ) : null}
                 {showProviders && AuthProviders.google ? (
                   <Pressable
-                    disabled={busy}
+                    disabled={busy || !agreed}
                     onPress={() => run(async () => void ((await signInWithGoogle()) && (await finish())))}
                     style={({ pressed }) => [styles.googleBtn, { borderColor: theme.border, backgroundColor: theme.surface, opacity: pressed ? 0.8 : 1 }]}>
                     <ThemedText style={styles.googleG}>G</ThemedText>
@@ -162,10 +170,10 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="go"
-                onSubmitEditing={() => EMAIL_RE.test(email.trim()) && sendCode()}
+                onSubmitEditing={() => agreed && EMAIL_RE.test(email.trim()) && sendCode()}
                 style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text, writingDirection: 'ltr', textAlign: getLang() === 'ar' ? 'right' : 'left' }]}
               />
-              <PrimaryButton label={busy ? t('signIn.sending') : t('signIn.continueEmail')} onPress={sendCode} disabled={busy || !EMAIL_RE.test(email.trim())} />
+              <PrimaryButton label={busy ? t('signIn.sending') : t('signIn.continueEmail')} onPress={sendCode} disabled={busy || !agreed || !EMAIL_RE.test(email.trim())} />
             </>
           ) : step === 'name' ? (
             <>
@@ -236,21 +244,42 @@ export function SignInPanel({ onDone, onClose, showProviders = true }: Props) {
 
           {error ? <ThemedText style={[styles.error, { color: theme.danger }]}>{error}</ThemedText> : null}
 
-          <ThemedText style={styles.legal} themeColor="textTertiary">
-            {t('signIn.legalStart')}{' '}
-            <ThemedText style={[styles.legal, styles.legalLink]} themeColor="textSecondary" onPress={() => WebBrowser.openBrowserAsync(App.termsUrl)}>
-              {t('signIn.terms')}
-            </ThemedText>{' '}
-            {t('signIn.and')}{' '}
-            <ThemedText style={[styles.legal, styles.legalLink]} themeColor="textSecondary" onPress={() => WebBrowser.openBrowserAsync(App.privacyUrl)}>
-              {t('signIn.privacy')}
+          {/* The checkbox carries the agreement; this only says what we collect. */}
+          {step === 'start' ? (
+            <ThemedText style={styles.legal} themeColor="textTertiary">
+              {t('signIn.collect')}
             </ThemedText>
-            {'. '}
-            {t('signIn.collect')}
-          </ThemedText>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+/** "I agree to the Terms of Use and Privacy Policy." The links open the pages; tapping anywhere else toggles. */
+export function TermsCheckbox({ agreed, onChange }: { agreed: boolean; onChange: (v: boolean) => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => onChange(!agreed)}
+      hitSlop={6}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: agreed }}
+      style={styles.agreeRow}>
+      <View style={[styles.box, { borderColor: agreed ? theme.tint : theme.textTertiary, backgroundColor: agreed ? theme.tint : 'transparent' }]}>
+        {agreed ? <SymbolView name="checkmark" tintColor={theme.onTint} size={13} weight="bold" /> : null}
+      </View>
+      <ThemedText style={styles.agreeText} themeColor="textSecondary">
+        {t('signIn.agreeStart')}{' '}
+        <ThemedText style={[styles.agreeText, styles.legalLink]} themeColor="text" onPress={() => WebBrowser.openBrowserAsync(App.termsUrl)}>
+          {t('signIn.terms')}
+        </ThemedText>{' '}
+        {t('signIn.and')}{' '}
+        <ThemedText style={[styles.agreeText, styles.legalLink]} themeColor="text" onPress={() => WebBrowser.openBrowserAsync(App.privacyUrl)}>
+          {t('signIn.privacy')}
+        </ThemedText>
+      </ThemedText>
+    </Pressable>
   );
 }
 
@@ -277,4 +306,8 @@ const styles = StyleSheet.create({
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   legal: { fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: Spacing.three },
   legalLink: { textDecorationLine: 'underline', marginTop: 0 },
+  agreeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two + 2, marginTop: Spacing.two },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  agreeText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  locked: { opacity: 0.45 },
 });

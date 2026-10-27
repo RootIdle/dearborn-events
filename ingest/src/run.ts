@@ -141,6 +141,8 @@ async function main() {
         dedupe_hash: e.dedupe_hash,
         seen_at: runStartedAt,
         updated_at: runStartedAt,
+        // Listed again, so it's back.
+        removed_at: null,
         // Feed images are copied into our storage by enrich.ts; only the origin is recorded here.
         ...(isTribe(e)
           ? { price_text: e.price_text, is_free: e.is_free, organizer_name: e.organizer_name, image_origin_url: e.image_url }
@@ -186,9 +188,10 @@ async function main() {
         saved.push(...data);
       }
 
-      // Future events this source no longer lists were removed upstream.
-      const { count: pruned, error: pruneErr } = await db.from('events').delete({ count: 'exact' })
-        .eq('source_id', src.id).gte('starts_at', now.toISOString()).lt('seen_at', runStartedAt);
+      // Future events this source no longer lists were removed upstream, often because they were cancelled.
+      // Keep them for an admin to check (Review queue) rather than deleting them; the app hides them meanwhile.
+      const { count: pruned, error: pruneErr } = await db.from('events').update({ removed_at: runStartedAt }, { count: 'exact' })
+        .eq('source_id', src.id).gte('starts_at', now.toISOString()).lt('seen_at', runStartedAt).is('removed_at', null);
       if (pruneErr) throw pruneErr;
 
       // Closures, siren tests, voting -> alerts shown ahead of the date.

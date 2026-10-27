@@ -104,3 +104,64 @@ td .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; b
   .side, .head, .toolbar, .no-print, .row:has(> .btn) { display: none !important; }
   .main { padding: 0 !important; }
 }
+
+/* Promotions → Rate card (pages/RateCard.tsx), from docs/rate-card.html. */
+  /* Phone mockups of the Discover page with the placement highlighted. */
+.pm { width: 250px; border-radius: 36px; padding: 10px; background: #12232b; box-shadow: 0 8px 24px rgba(18,35,43,.12); }
+.pm-screen { border-radius: 28px; background: #f7f4ee; padding: 16px 12px; display: grid; gap: 10px; min-height: 470px; align-content: start; overflow: hidden; }
+.pm-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pm-head strong { font-size: 13px; line-height: 1.15; text-align: center; color: #12232b; }
+.pm-logo { width: 26px; height: 30px; border-radius: 6px; background: var(--teal); }
+.pm-wx { font-size: 10px; color: #12232b; background: #fff; border-radius: 999px; padding: 3px 7px; }
+.pm-search { height: 24px; border-radius: 999px; background: #fff; border: 1px solid #e3ddd2; }
+.pm-kicker { font-size: 9px; font-weight: 600; letter-spacing: 0.8px; color: #5c6f77; }
+.pm-bubbles { display: flex; gap: 9px; }
+.pm-bubble { display: grid; justify-items: center; gap: 3px; font-size: 8px; color: #12232b; }
+.pm-bubble i { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #f2b43c, #5fb3c4); border: 3px solid #f7f4ee; box-shadow: 0 0 0 2px #f2b43c; }
+.pm-bubble b { font-weight: 600; }
+.pm-card { display: flex; gap: 8px; background: #fff; border-radius: 12px; padding: 7px; }
+.pm-cimg { width: 54px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #0e4a5c, #5fb3c4); }
+.pm-ctext { display: grid; align-content: center; font-size: 10px; color: #12232b; }
+.pm-ctext small { color: #0e7a8c; font-weight: 600; }
+.pm-featured { background: #fff; border-radius: 14px; overflow: hidden; }
+.pm-fimg { height: 128px; padding: 9px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; background: linear-gradient(160deg, #5fb3c4 0%, #0e4a5c 60%, #12232b 100%); }
+.pm-fimg small { color: #f2b43c; font-size: 9px; font-weight: 600; }
+.pm-fimg strong { display: block; font-size: 15px; }
+.pm-badge { align-self: flex-start; background: #f2b43c; color: #12232b; border-radius: 999px; font-size: 8px; font-weight: 600; letter-spacing: 0.6px; padding: 2px 8px; }
+.pm-actions { display: flex; gap: 6px; padding: 8px; }
+.pm-btn { font-size: 9px; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: #eee8dd; color: #12232b; }
+.pm-btn.primary { background: #0e4a5c; color: #fff; }
+/* The placement being sold. */
+.pm-you { outline: 3px dashed #e0245e; outline-offset: 3px; border-radius: 14px; }
+.pm-bubble.pm-you { outline-offset: 2px; border-radius: 12px; padding: 2px; }
+.rc-stats { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.rc-big { font-size: 26px; font-weight: 700; margin: 4px 0; }
+.rc-sheet { margin-top: 12px; padding: 28px; }
+.rc-cover { border-bottom: 4px solid var(--amber); padding-bottom: 14px; margin-bottom: 18px; }
+.rc-cover h2 { font-size: 30px; margin: 4px 0 8px; }
+.rc-eyebrow { text-transform: uppercase; letter-spacing: 1.2px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.rc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.rc-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; background: #fff; }
+.rc-box.amber { border-top: 4px solid var(--amber); }
+.rc-box.teal { border-top: 4px solid var(--teal); }
+.rc-box h3 { margin: 2px 0; font-size: 20px; }
+.rc-box ul, .rc-sheet ol, .rc-sheet ul { padding-left: 18px; margin: 8px 0 0; }
+.rc-box li, .rc-sheet li { margin-bottom: 4px; }
+.rc-price { font-size: 20px; font-weight: 700; color: var(--teal); }
+.rc-price span { font-size: 13px; font-weight: 500; color: var(--muted); }
+.rc-h { color: var(--teal); font-size: 18px; margin: 26px 0 8px; }
+.rc-mocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; justify-items: center; }
+.rc-mocks figure { margin: 0; display: grid; gap: 10px; justify-items: center; text-align: center; }
+.rc-mocks figcaption { font-size: 13px; color: var(--muted); max-width: 22em; }
+.rc-now td { background: var(--amber-soft); }
+.rc-keep { font-size: 11px; }
+.rc-note { font-size: 12.5px; margin-top: 8px; }
+@media print {
+  .side, .head, .no-print, .main > .row, .rc-stats, .main > .notice { display: none !important; }
+  .main { padding: 0 !important; }
+  .shell { display: block !important; }
+  body { background: #fff; }
+  .rc-sheet { border: 0; box-shadow: none; padding: 0; }
+  .rc-mocks, .rc-box, table, figure { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { errorText, fmtDate, supabase } from '../supabase';
+import { RateCard } from './RateCard';
 
 /**
  * Paid event promotions (organizers buy them at exploredearborn.com/promote or on the submit form).
@@ -36,7 +37,7 @@ type Report = {
 };
 type Summary = { from: string; to: string; revenue_cents: number; promotions: (Report & { id: string; price_cents: number; contact_email: string; organization: string | null; payment_status: string })[] };
 
-const VIEWS = { review: 'Review', live: 'Live & scheduled', past: 'Past', summary: 'Monthly summary' } as const;
+const VIEWS = { review: 'Review', live: 'Live & scheduled', past: 'Past', summary: 'Monthly summary', rates: 'Rate card' } as const;
 type View = keyof typeof VIEWS;
 
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
@@ -130,7 +131,9 @@ export function PromotionsPage() {
       </div>
       {msg ? <div className={`notice ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div> : null}
 
-      {view === 'summary' ? (
+      {view === 'rates' ? (
+        <RateCard packages={packages} onPricesChanged={load} />
+      ) : view === 'summary' ? (
         <MonthlySummary />
       ) : !rows ? (
         <p className="muted">Loading…</p>

@@ -104,6 +104,12 @@ export async function updateMyProfile(userId: string, patch: { display_name?: st
   if (patch.display_name) await supabase.auth.updateUser({ data: { full_name: patch.display_name } });
 }
 
+/** Records that the signed-in account agreed to this version of the Terms and Privacy Policy. */
+export async function acceptTerms(version: string) {
+  const { error } = await supabase.rpc('accept_terms', { p_version: version });
+  if (error) throw error;
+}
+
 // ---------------------------------------------------------------------------
 // Sign-in methods
 // ---------------------------------------------------------------------------

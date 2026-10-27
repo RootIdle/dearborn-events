@@ -134,8 +134,8 @@ export const ar: Dictionary = {
     guest: 'تصفّح كضيف',
   },
   signIn: {
-    legalStart: 'بالمتابعة، أنت توافق على',
-    terms: 'الشروط',
+    agreeStart: 'أوافق على',
+    terms: 'شروط الاستخدام',
     and: 'و',
     privacy: 'سياسة الخصوصية',
     collect: 'نستخدم بريدك الإلكتروني لتسجيل الدخول فقط. يظهر اسمك بصيغة «الاسم الأول وحرف من العائلة» في الفعاليات التي ستحضرها، ويمكنك إخفاؤه.',
@@ -181,6 +181,7 @@ export const ar: Dictionary = {
     followOrganizer: 'تابع {name}',
     organizerSite: 'الموقع',
     cancelled: 'ملغاة',
+    cancelledBy: 'ألغاها المنظّم',
     soldOut: 'نفدت التذاكر',
     hostedBy: 'المنظّم',
     beFirst: 'كن أول من يعلن حضوره',

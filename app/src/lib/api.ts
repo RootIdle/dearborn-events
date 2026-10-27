@@ -122,7 +122,9 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
     .select(select)
     .lt('starts_at', opts.to.toISOString())
     .or(`starts_at.gte.${opts.from.toISOString()},ends_at.gt.${opts.from.toISOString()}`)
-    .eq('status', 'scheduled')
+    // Cancelled events stay, marked “Cancelled by the organizer”. Events a source stopped listing wait for an admin.
+    .in('status', ['scheduled', 'cancelled'])
+    .is('removed_at', null)
     // Hidden copies of an event a venue lists itself (see ingest/src/enrich.ts), and events hidden in the admin portal.
     .is('duplicate_of', null)
     .eq('hidden', false);

@@ -39,13 +39,16 @@ function daysLeftInMonth(now: Date): number {
 const DETROIT_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Detroit', hour: 'numeric', hourCycle: 'h23' });
 
 /** Pick of the day: a photo-worthy event in the next few days, a different one each day. */
+/** Sold out or cancelled: still listed, but not something to pick or put up front. */
+const unavailable = (e: EventItem) => e.sold_out || e.status === 'cancelled';
+
 function choosePick(feed: EventItem[], now: Date, day: number): { pick?: EventItem; label: PickLabel } {
   const soonEnd = startOfDay(now, 3).getTime();
   // Time-bound events beat month-long runs, which are on any day.
   const isRun = (e: EventItem) => !!e.ends_at && new Date(e.ends_at).getTime() - new Date(e.starts_at).getTime() > 2 * 86_400_000;
-  const soon = feed.filter((e) => e.image_url && !e.sold_out && !isRun(e) && new Date(e.starts_at).getTime() < soonEnd);
-  const pool = soon.length ? soon.slice(0, 5) : feed.filter((e) => e.image_url && !e.sold_out).slice(0, 5);
-  const list = pool.length ? pool : feed.filter((e) => !e.sold_out).slice(0, 5);
+  const soon = feed.filter((e) => e.image_url && !unavailable(e) && !isRun(e) && new Date(e.starts_at).getTime() < soonEnd);
+  const pool = soon.length ? soon.slice(0, 5) : feed.filter((e) => e.image_url && !unavailable(e)).slice(0, 5);
+  const list = pool.length ? pool : feed.filter((e) => !unavailable(e)).slice(0, 5);
   const pick = list.length ? list[day % list.length] : undefined;
   if (!pick) return { label: 'pickOfDay' };
   const starts = new Date(pick.starts_at);
@@ -94,13 +97,13 @@ export default function DiscoverScreen() {
     const day = dayNumber(now);
     // Boosted events (paid; Featured includes Boost) go first: in Happening soon after the reminders, and in
     // the feed right after the top card.
-    const boosted = promos.boosted.map((p) => p.event).filter((e) => !e.sold_out);
+    const boosted = promos.boosted.map((p) => p.event).filter((e) => !unavailable(e));
     const boostedIds = new Set(boosted.map((e) => e.id));
     const feed = [...trending.slice(0, 1).filter((e) => !boostedIds.has(e.id)), ...boosted, ...trending.slice(1).filter((e) => !boostedIds.has(e.id))];
     const { pick, label: pickLabel } = choosePick(trending, now, day);
     // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
     // Sold-out shows aren't a plan anyone can make.
-    const stories = soon.filter((e, i) => !e.sold_out && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
+    const stories = soon.filter((e, i) => !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
     const withFacts = feed.filter((e) => e.fun_fact);
     return {
       // Reminders, then paid boosts, then this month's big seasonal events (Halloween in October…), then the rest.

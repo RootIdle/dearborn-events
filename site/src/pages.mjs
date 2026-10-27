@@ -25,7 +25,7 @@ function altPath(lang, page) {
 export function layout({ lang = 'en', page, title, description, body, cfg, canonical, ogImage, noindex = false }) {
   const s = strings[lang];
   const href = (p) => (lang === 'ar' ? `/ar${p}` : p);
-  const hasAlt = ['home', 'advertise', 'promote', 'submit'].includes(page);
+  const hasAlt = ['home', 'advertise', 'promote', 'submit', 'contact'].includes(page);
   const url = cfg.url + (canonical ?? (page === 'home' ? href('/') : href(`/${page}/`)));
   return `<!doctype html>
 <html lang="${lang}" dir="${s.dir}" data-theme="light">
@@ -61,7 +61,7 @@ ${cfg.appleTeamId && cfg.appStoreId ? `<meta name="apple-itunes-app" content="ap
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="250" height="40"></a>
     <nav class="nav">
       <a href="${href('/promote/')}">${esc(s.nav.advertise)}</a>
-      <a href="mailto:${cfg.contactEmail}">${esc(s.nav.contact)}</a>
+      <a href="${href('/contact/')}">${esc(s.nav.contact)}</a>
       ${hasAlt ? `<a class="lang" href="${altPath(lang, page)}" hreflang="${lang === 'en' ? 'ar' : 'en'}">${esc(s.otherLang)}</a>` : ''}
     </nav>
   </div>
@@ -77,13 +77,14 @@ ${body}
       <a href="${href('/submit/')}">${esc(s.footer.submit)}</a>
       <a href="/support/">${esc(s.footer.support)}</a>
       <a href="${href('/promote/')}">${esc(s.footer.advertise)}</a>
-      <a href="mailto:${cfg.contactEmail}">${esc(s.footer.contact)}</a>
+      <a href="${href('/contact/')}">${esc(s.footer.contact)}</a>
     </nav>
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="200" height="32"></a>
     <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)}</span>
     <p class="fine">${esc(s.footer.disclaimer)}${s.legalNote ? ' ' + esc(s.legalNote) : ''}</p>
   </div>
 </footer>
+<script src="/assets/consent.js?v=${cfg.buildId}" defer></script>
 </body>
 </html>
 `;
@@ -182,134 +183,170 @@ export function advertisePage(lang, cfg) {
 }
 
 export function privacyPage(cfg) {
-  const n = esc(cfg.name);
-  const co = esc(cfg.legalName);
-  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
+  // Spectecle's company-wide policy (Oct 27, 2026). Its date and contact are its own, not the site config's.
+  const mail = '<a href="mailto:admin@spectecle.com">admin@spectecle.com</a>';
   const body = `
 <article class="legal">
 <h1>Privacy Policy</h1>
-<p class="meta">Effective ${esc(cfg.effectiveDate)}</p>
+<p class="meta">Effective October 27, 2026</p>
 
-<p>${n} (“we”, “us”) is an events app for ${esc(cfg.city)}, operated by ${co}. This policy explains what information we collect through the ${n} app and website, how we use it, and the choices you have. We collect as little as we can: you can browse every event without an account.</p>
+<p>This Privacy Policy explains how Spectecle LLC (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual) collects, uses and shares information through spectecle.com, The Loop client portal, and Spectecle apps, software and online services, including Explore Dearborn (together, the “Services”). It does not cover websites we build or host for clients. Each client is responsible for its own website’s privacy practices.</p>
 
-<h2>Information we collect</h2>
+<h2>1. Information we collect</h2>
 <table>
-<tr><th>What</th><th>When</th><th>Why</th></tr>
-<tr><td><strong>Email address</strong></td><td>If you sign in with email, or with Apple or Google (Apple may give us a private relay address)</td><td>To sign you in and contact you about your account</td></tr>
-<tr><td><strong>First and last name</strong> and, if Google provides one, a <strong>profile photo</strong></td><td>When you create an account (the name step is optional)</td><td>To show you as “First L.” on events you mark as Going, only if you leave “Show me on events I’m going to” on. Your full name and email are never shown to other users</td></tr>
-<tr><td><strong>When you last used the app</strong></td><td>When you open the app while signed in</td><td>To understand how many people use Explore Dearborn and keep the service running well</td></tr>
-<tr><td><strong>Saved events and RSVPs</strong> (Interested / Going)</td><td>When you tap Save or “I’m going”</td><td>To keep your list in sync across devices and to show event counts (counts never identify you)</td></tr>
-<tr><td><strong>Likes</strong></td><td>When you tap the heart on an event</td><td>To show how many people like an event (counts never identify you) and to help rank what’s trending</td></tr>
-<tr><td><strong>Anonymous device ID</strong></td><td>When you like an event without an account, or when a featured-business card is shown or tapped</td><td>To remember your likes without an account, to count views and taps for that business’s report, and to count how many devices use the app each day. It is a random ID created by the app, not linked to your name or email</td></tr>
-<tr><td><strong>Push notification token</strong> and your notification choices</td><td>Only if you turn on notifications</td><td>To send only what you chose: changes to events you liked, saved or are going to, day-before reminders, and new-event roundups. Turn them off anytime in the app or in your phone’s settings</td></tr>
-<tr><td><strong>Event submissions</strong>: your name, email, organization, the event details and any flyer you upload</td><td>When you submit an event through our form</td><td>To review the event and contact you about it. Only the event details are published (if approved); your name and email are not</td></tr>
-<tr><td><strong>Waitlist email</strong></td><td>If you join the waitlist on our website</td><td>To email you once when the app launches</td></tr>
+<tr><th>Category</th><th>Examples</th><th>Source</th></tr>
+<tr><td><strong>Contact information</strong></td><td>Name, business name, email, phone</td><td>You, through forms, email or sign-up</td></tr>
+<tr><td><strong>Account information</strong></td><td>Login email, password (stored encrypted), preferences, saved items</td><td>You</td></tr>
+<tr><td><strong>Client and billing records</strong></td><td>Contracts, invoices, project files, support requests</td><td>You; payments are processed by third-party processors, and we do not store full card numbers</td></tr>
+<tr><td><strong>Usage and device data</strong></td><td>Pages viewed, features used, app version, device type, operating system, IP address, crash logs</td><td>Automatically, through cookies, SDKs and server logs</td></tr>
+<tr><td><strong>Approximate location</strong></td><td>City-level location derived from IP address; precise location only if you allow it in your device settings</td><td>Automatically or with your permission</td></tr>
+<tr><td><strong>Business listing data</strong></td><td>Business name, address, hours, images and descriptions submitted for featured listings</td><td>Businesses that submit them</td></tr>
+<tr><td><strong>Public event information</strong></td><td>Event names, dates, locations and descriptions</td><td>Public calendars and websites</td></tr>
 </table>
-<p>Your <strong>language preference</strong> is stored only on your device. If you use “Add to calendar”, the app asks for permission to <strong>add</strong> that event to your calendar; we cannot read your calendar. The weather shown in the app comes from the U.S. National Weather Service; the app asks it for Dearborn’s forecast and sends nothing about you.</p>
 
-<h2>What we don’t collect</h2>
-<ul>
-<li>Your location, contacts, photos or other files</li>
-<li>Advertising identifiers, and we don’t track you across other apps or websites</li>
-<li>Third-party analytics or advertising SDKs</li>
-</ul>
-<p>We do not sell or rent your personal information, and we don’t share it for advertising.</p>
+<h2>2. How we use information</h2>
+<p>We use information to provide, operate and improve the Services; create and manage accounts; respond to requests; send service messages; send marketing emails you can opt out of at any time; measure performance; prevent fraud and abuse; enforce our terms; and comply with law.</p>
 
-<h2>How we share information</h2>
-<p>We use service providers to run ${n}. They process data only on our behalf:</p>
-<ul>
-<li><strong>Supabase</strong>: hosts our database and sign-in</li>
-<li><strong>Our email provider</strong>: delivers sign-in codes</li>
-<li><strong>Apple and Google</strong>: if you choose to sign in with them</li>
-<li><strong>SiteGround</strong>: hosts this website</li>
-<li><strong>Anthropic</strong>: we use Claude to read public event listings (for example, public Instagram posts by local businesses) and to translate event details into Arabic. This involves public event information, not your personal data</li>
-</ul>
-<p>If you mark an event as Going and keep attendance visible, other users can see your first name, last initial and profile photo on that event. Featured businesses receive totals only (views, unique viewers, taps), never who you are.</p>
-<p>We may disclose information if required by law or to protect the safety of our users.</p>
+<h2>3. How we share information</h2>
+<p>We share information only with: service providers that host, analyze, process payments, send messages or provide AI processing for us, under obligations to protect it; app stores and platforms as needed to deliver the app; authorities or other parties when required by law or to protect rights, safety and property; and a successor in a merger, acquisition or sale of assets. <strong>We do not sell your personal information</strong>, and we do not share it for cross-context behavioral advertising.</p>
 
-<h2>Keeping and deleting your information</h2>
-<p>We keep your account information until you delete your account. You can delete it at any time in the app under <strong>Profile → Delete account</strong>; this permanently removes your account, profile and saved events. You can also email us at ${mail}. Waitlist emails are deleted after we send the launch announcement, or sooner on request. Event submissions are kept while we review them and for up to 12 months after, then deleted; email us to remove one sooner. Daily usage counts are kept as totals.</p>
+<h2>4. Cookies and analytics</h2>
+<p>We use cookies and similar tools to keep the Services working and to understand usage, including analytics services such as Google Analytics. You can control cookies in your browser settings and limit ad tracking in your device settings.</p>
 
-<h2>Your choices</h2>
-<ul>
-<li>Use the app without an account</li>
-<li>Edit your name or hide yourself from attendee lists in <strong>Profile → Edit profile</strong></li>
-<li>Turn notifications off in your phone’s settings</li>
-<li>Ask us for a copy of your information, or to correct or delete it, at ${mail}</li>
-</ul>
-<p>Depending on where you live (for example, California), you may have additional rights; contact us and we will honor them.</p>
+<h2>5. AI features</h2>
+<p>Some Services use third-party AI providers to generate responses or automate tasks. Information you enter into an AI feature is sent to those providers to produce a response. Do not enter sensitive personal information into AI features. AI output may be inaccurate.</p>
 
-<h2>Children</h2>
-<p>${n} is not directed to children under 13, and we do not knowingly collect personal information from them. If you believe a child has given us information, contact us and we will delete it.</p>
+<h2>6. Retention</h2>
+<p>We keep information only as long as needed for the purposes above, to meet legal, tax and accounting obligations, and to resolve disputes. Client records are generally kept for seven (7) years after the relationship ends.</p>
 
-<h2>Security</h2>
-<p>Data is encrypted in transit, and access to our database is restricted so each person can only read and change their own account data. No system is perfectly secure, but we work to protect your information.</p>
+<h2>7. Security</h2>
+<p>We use reasonable administrative, technical and physical safeguards. No system is completely secure, and we cannot guarantee the security of information.</p>
 
-<h2>Changes</h2>
-<p>If we change this policy, we will update the date above and, for significant changes, tell you in the app.</p>
+<h2>8. Children</h2>
+<p>The Services are not directed to children under 13, and we do not knowingly collect their personal information. If you believe a child has provided us information, contact us and we will delete it.</p>
 
-<h2>Contact</h2>
-<p>${co} · <a href="${esc(cfg.operatorUrl)}">${esc(cfg.operatorUrl.replace(/^https?:\/\//, ''))}</a><br>${mail}</p>
+<h2>9. Your choices and rights</h2>
+<p>You may request access to, correction of or deletion of your personal information, and you may close your account at any time, by contacting us at ${mail}. If the law of your state gives you additional privacy rights, we will honor requests as that law requires. We will verify your identity before acting on a request.</p>
+
+<h2>10. Changes</h2>
+<p>We may update this Privacy Policy by posting a new version with a new effective date. Material changes will be highlighted on the Services or sent by email.</p>
+
+<h2>11. Contact</h2>
+<p>Spectecle LLC, ${mail}.</p>
 </article>`;
-  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: `How ${cfg.name} collects and uses information.`, body, cfg });
+  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: 'How Spectecle LLC collects, uses and shares information through Explore Dearborn and its other services.', body, cfg });
 }
 
 export function termsPage(cfg) {
-  const n = esc(cfg.name);
-  const co = esc(cfg.legalName);
-  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
+  // Spectecle's Explore Dearborn Terms (Oct 27, 2026). Its date and contact are its own, not the site config's.
+  // The app records which version each account accepted (App.termsVersion); bump both when this text changes.
+  const mail = '<a href="mailto:admin@spectecle.com">admin@spectecle.com</a>';
   const body = `
 <article class="legal">
-<h1>Terms of Use</h1>
-<p class="meta">Effective ${esc(cfg.effectiveDate)}</p>
+<h1>Explore Dearborn Terms of Use</h1>
+<p class="meta">Effective October 27, 2026</p>
 
-<p>These terms apply to the ${n} app and website, operated by ${co}. By using ${n}, you agree to them.</p>
+<p>These Terms of Use (“Terms”) are a binding agreement between you and Spectecle LLC, a Michigan limited liability company (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual), and govern your use of Explore Dearborn, a product developed by Spectecle LLC, and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 14 that affect your legal rights.</strong></p>
 
-<h2>What ${n} is</h2>
-<p>${n} lists events, city notices and local businesses in and around ${esc(cfg.city)}. Event information comes from public sources such as the City of Dearborn’s public calendar and public posts by local organizations. <strong>${n} is independent and is not affiliated with or endorsed by the City of Dearborn.</strong></p>
+<h2>1. Eligibility and accounts</h2>
+<p>You must be at least 13 years old to use the Product, and at least 18 (or the age of majority where you live) to make purchases or submit business listings. You are responsible for your account, its security and everything done through it. Give us accurate information and keep it current.</p>
 
-<h2>Event information</h2>
-<p>We work to keep listings accurate, but events change. Dates, times, locations, prices and availability are provided “as is” and may be incomplete or out of date. Always confirm details with the organizer, especially for city deadlines, elections and closures. We are not responsible for events run by others.</p>
+<h2>2. License</h2>
+<p>We grant you a limited, personal, revocable, non-exclusive, non-transferable license to use the Product for its intended purpose, subject to these Terms. We and our licensors keep all other rights.</p>
 
-<h2>Your account</h2>
-<ul>
-<li>You must be at least 13 to create an account.</li>
-<li>Give us accurate information and keep your sign-in secure. You are responsible for activity on your account.</li>
-<li>Your name as you enter it is shown to others as first name and last initial on events you mark as Going, unless you turn that off.</li>
-<li>You can delete your account at any time in the app.</li>
-</ul>
+<h2>3. Event, listing and local information</h2>
+<p>3.1 The Product displays events, business listings and local information collected from public sources, organizers, businesses and users. <strong>We do not verify this information and do not guarantee that it is accurate, complete or current.</strong> Events can be changed, canceled or moved. Always confirm details with the organizer, venue or official source before relying on them.</p>
+<p>3.2 <strong>Explore Dearborn is an independent product developed by Spectecle LLC. It is not affiliated with, endorsed by or operated by the City of Dearborn or any government agency</strong>, unless we state otherwise in writing.</p>
+<p>3.3 We do not organize, host, sell tickets to or supervise any event or business listed in the Product. Your attendance at any event and your dealings with any business are solely between you and that party, at your own risk.</p>
+<p>3.4 Some listings are paid placements and are labeled “Featured” or “Sponsored.” A featured listing is not a recommendation or endorsement.</p>
 
-<h2>Acceptable use</h2>
-<p>Don’t misuse ${n}. For example, don’t impersonate others or use offensive names, interfere with or overload the service, scrape or copy it in bulk, or use it to break the law. We may suspend accounts that do.</p>
+<h2>4. Your content</h2>
+<p>If you submit reviews, photos, events, comments or other content, you keep ownership and grant us a worldwide, non-exclusive, royalty-free, sublicensable license to host, display, reproduce, modify for formatting and distribute it in connection with the Product. You confirm you have the right to submit it and that it is lawful and accurate. We may remove any content at any time for any reason.</p>
 
-<h2>Sponsored content</h2>
-<p>Featured businesses pay to appear and are always labeled as sponsored. A placement is not an endorsement by us. Businesses are responsible for their own offers and claims.</p>
+<h2>5. Acceptable use</h2>
+<p>You will not: break the law; post false, defamatory, hateful, harassing, sexual or infringing content; impersonate anyone; scrape, copy or resell the Product or its data; reverse engineer it except as law allows; interfere with its security or operation; use bots or automated access; or use it to send spam.</p>
 
-<h2>Links and third parties</h2>
-<p>${n} links to other websites, maps, calendars and services. We don’t control them and aren’t responsible for their content or practices.</p>
+<h2>6. Purchases and subscriptions</h2>
+<p>Purchases made through the Apple App Store or Google Play are processed and billed by that store under its terms, including its refund policy. Subscriptions renew automatically until you cancel in your store account settings. Purchases made directly with us are non-refundable except as required by law.</p>
 
-<h2>Our content</h2>
-<p>The ${n} name, design and software belong to ${co}. Event details belong to their respective organizers and are shown for informational purposes.</p>
+<h2>7. AI features</h2>
+<p>AI-generated content in the Product may be incomplete or wrong. Do not rely on it for legal, medical, financial or safety decisions.</p>
 
-<h2>Disclaimers</h2>
-<p>${n} is provided “as is” and “as available”, without warranties of any kind, to the fullest extent permitted by law.</p>
+<h2>8. Changes and availability</h2>
+<p>We may change, suspend or discontinue all or part of the Product at any time. We may suspend or terminate your access if you violate these Terms or if needed to protect the Product or others.</p>
 
-<h2>Limitation of liability</h2>
-<p>To the fullest extent permitted by law, ${co} will not be liable for indirect, incidental, special or consequential damages, or for any loss arising from your use of ${n} or reliance on event information. Our total liability for any claim is limited to $50 or the amount you paid us in the past 12 months, whichever is greater.</p>
+<h2>9. Third-party services</h2>
+<p>The Product may link to or rely on third-party maps, calendars, ticketing, payment and other services. We are not responsible for them.</p>
 
-<h2>Changes and termination</h2>
-<p>We may update these terms; if changes are significant, we will tell you in the app. You can stop using ${n} at any time. We may stop offering it or suspend access for violations of these terms.</p>
+<h2>10. Disclaimer of warranties</h2>
+<p>THE PRODUCT AND ALL INFORMATION IN IT ARE PROVIDED “AS IS” AND “AS AVAILABLE.” TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, NON-INFRINGEMENT AND UNINTERRUPTED OR ERROR-FREE OPERATION.</p>
 
-<h2>Governing law</h2>
-<p>These terms are governed by the laws of the State of Michigan, and disputes will be handled in the courts of Wayne County, Michigan.</p>
+<h2>11. Limitation of liability</h2>
+<p>TO THE MAXIMUM EXTENT PERMITTED BY LAW, SPECTECLE WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL, OR FOR ANY HARM ARISING FROM ANY EVENT, VENUE, BUSINESS OR THIRD PARTY SHOWN IN THE PRODUCT. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE PRODUCT WILL NOT EXCEED THE GREATER OF FIFTY DOLLARS ($50) OR THE AMOUNT YOU PAID US FOR THE PRODUCT IN THE TWELVE (12) MONTHS BEFORE THE CLAIM. Some jurisdictions do not allow certain limits, so some of these may not apply to you.</p>
 
-<h2>Contact</h2>
-<p>${co} · <a href="${esc(cfg.operatorUrl)}">${esc(cfg.operatorUrl.replace(/^https?:\/\//, ''))}</a><br>${mail}</p>
+<h2>12. No personal liability</h2>
+<p>You agree that the Product is provided solely by Spectecle LLC, and that you will bring any claim only against Spectecle LLC and not against any of its members, managers, employees or contractors individually, to the maximum extent permitted by law.</p>
+
+<h2>13. Indemnity</h2>
+<p>You will indemnify and hold harmless Spectecle and its members, managers, employees and contractors from claims, losses and costs, including attorney fees, arising from your content, your use of the Product or your violation of these Terms or the law.</p>
+
+<h2>14. Arbitration and class action waiver</h2>
+<p>14.1 Before filing any claim, you agree to email ${mail} a description of the dispute and give us thirty (30) days to resolve it informally.</p>
+<p>14.2 Any unresolved dispute will be decided by binding individual arbitration administered by the American Arbitration Association under its Consumer Arbitration Rules. Arbitration fees will be allocated as those rules provide. The arbitration may be held by video or in Wayne County, Michigan, or in the county where you live if you prefer.</p>
+<p>14.3 Either party may instead bring an individual claim in small claims court. Either party may seek an injunction in court to stop infringement or misuse of intellectual property.</p>
+<p>14.4 <strong>YOU AND SPECTECLE WAIVE THE RIGHT TO A JURY TRIAL AND TO PARTICIPATE IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.</strong></p>
+<p>14.5 <strong>Opt-out.</strong> You may opt out of this Section 14 by emailing ${mail} within thirty (30) days of first accepting these Terms, with your name and a statement that you opt out of arbitration. If you opt out, Section 15 applies to all disputes.</p>
+<p>14.6 Any claim must be filed within one (1) year after it arises, unless applicable law requires a longer period.</p>
+
+<h2>15. Governing law and venue</h2>
+<p>These Terms are governed by Michigan law. Any matter not subject to arbitration will be heard exclusively in the state or federal courts located in Wayne County, Michigan.</p>
+
+<h2>16. Apple and Google app store terms</h2>
+<p>If you downloaded the Product from the Apple App Store: (a) these Terms are between you and Spectecle only, not Apple, and Spectecle, not Apple, is solely responsible for the Product and its content; (b) Apple has no obligation to provide maintenance or support; (c) if the Product fails to conform to any applicable warranty, you may notify Apple, and Apple will refund the purchase price, if any, and Apple has no other warranty obligation; (d) Spectecle, not Apple, is responsible for addressing any product liability, legal compliance or consumer protection claims relating to the Product; (e) Spectecle, not Apple, is responsible for investigating and resolving any claim that the Product infringes third-party intellectual property; (f) you represent that you are not located in a country subject to a U.S. government embargo or listed on any U.S. government restricted-party list; (g) you must comply with applicable third-party terms when using the Product; and (h) Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you. Similar terms apply to Google Play, whose terms also govern your download.</p>
+
+<h2>17. General</h2>
+<p>If any provision is unenforceable, the rest remains in effect. Our failure to enforce a provision is not a waiver. You may not assign these Terms; we may. These Terms, with our Privacy Policy, are the entire agreement about the Product. We may update these Terms by posting a new version; continued use after the effective date is acceptance, and material changes will be notified in the Product or by email.</p>
+
+<h2>18. Contact</h2>
+<p>Spectecle LLC, ${mail}.</p>
 </article>`;
-  return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}.`, body, cfg });
+  return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}, a product developed by Spectecle LLC.`, body, cfg });
 }
 
-/** Event submissions: posted straight to Supabase (submit_event, validated and rate-limited there). */
+export function contactPage(lang, cfg) {
+  const c = strings[lang].contact;
+  const href = (p) => (lang === 'ar' ? `/ar${p}` : p);
+  const field = (id, label, input) => `<label class="f" for="${id}"><span>${esc(label)}</span>${input}</label>`;
+  const topics = Object.entries(c.topics).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  const body = `
+<div class="hero"><div class="wrap" style="grid-template-columns:1fr">
+  <div>
+    <h1>${esc(c.h1)}</h1>
+    <p class="lead">${esc(c.lead)}</p>
+  </div>
+</div></div>
+<section><div class="wrap">
+<form id="contact-form" class="submit-form" novalidate
+  data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}" data-lang="${lang}"
+  data-sending="${esc(c.sending)}" data-send="${esc(c.send)}" data-thanks="${esc(c.thanks)}" data-error="${esc(c.error)}">
+  <fieldset>
+    <div class="row2">
+      ${field('c-name', c.name, '<input id="c-name" name="name" required minlength="2" maxlength="80" autocomplete="name">')}
+      ${field('c-email', c.email, '<input id="c-email" name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr">')}
+    </div>
+    ${field('c-topic', c.topic, `<select id="c-topic" name="topic">${topics}</select>`)}
+    ${field('c-message', c.message, '<textarea id="c-message" name="message" required minlength="10" maxlength="4000" rows="7"></textarea>')}
+    <p class="hint">${esc(c.messageHint)} ${esc(c.submitLink)} <a href="${href('/submit/')}">${esc(c.submitLinkText)}</a>.</p>
+    <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+  </fieldset>
+  <p class="form-msg" role="status" aria-live="polite"></p>
+  <button class="btn" type="submit">${esc(c.send)}</button>
+</form>
+</div></section>
+<script src="/assets/contact.js?v=${cfg.buildId}" defer></script>`;
+  return layout({ lang, page: 'contact', title: c.title, description: c.description, body, cfg });
+}
+
 export function submitPage(lang, cfg) {
   const f = strings[lang].submit;
   const field = (id, label, input) => `<label class="f" for="${id}"><span>${esc(label)}</span>${input}</label>`;

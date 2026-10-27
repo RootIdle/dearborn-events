@@ -122,8 +122,8 @@ export const en = {
     guest: 'Explore as guest',
   },
   signIn: {
-    legalStart: 'By continuing you agree to our',
-    terms: 'Terms',
+    agreeStart: 'I agree to the',
+    terms: 'Terms of Use',
     and: 'and',
     privacy: 'Privacy Policy',
     collect: 'We use your email only to sign you in. Your name shows as “First L.” on events you’re going to, and you can hide it.',
@@ -169,6 +169,7 @@ export const en = {
     followOrganizer: 'Follow {name}',
     organizerSite: 'Website',
     cancelled: 'Cancelled',
+    cancelledBy: 'Cancelled by the organizer',
     soldOut: 'Sold out',
     hostedBy: 'Hosted by',
     beFirst: 'Be the first to say you’re going',

@@ -19,7 +19,8 @@ function placeOf(e: EventItem) {
 export const SHORT_PRICE = 24;
 
 /** A short price for pills, cards and the event bar ("Free", "$28–$42", "Sold out"); null when there's only a sentence. */
-export function priceOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { sold_out?: boolean }) {
+export function priceOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { sold_out?: boolean; status?: EventItem['status'] }) {
+  if (e.status === 'cancelled') return t('event.cancelled');
   if (e.sold_out) return t('event.soldOut');
   if (e.is_free || e.price_text?.trim().toLowerCase() === 'free') return t('common.free');
   const p = e.price_text?.trim();
@@ -27,7 +28,8 @@ export function priceOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { sold_ou
 }
 
 /** The full pricing line for the event page, however long. */
-export function priceDetailOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { sold_out?: boolean }) {
+export function priceDetailOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { sold_out?: boolean; status?: EventItem['status'] }) {
+  if (e.status === 'cancelled') return t('event.cancelledBy');
   if (e.sold_out) return t('event.soldOut');
   const p = e.price_text?.trim();
   return p && p.toLowerCase() !== 'free' && p.length > SHORT_PRICE ? p : priceOf(e);

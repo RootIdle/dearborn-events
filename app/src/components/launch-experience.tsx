@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EventArtwork } from '@/components/event-artwork';
-import { SignInPanel } from '@/components/sign-in-panel';
+import { SignInPanel, TermsCheckbox } from '@/components/sign-in-panel';
 import { ThemedText } from '@/components/themed-text';
 import { App } from '@/constants/app';
 import { Brand, Radius, Spacing } from '@/constants/theme';
@@ -23,7 +23,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { t, useI18n } from '@/i18n';
 import { eventText, getEvents, type EventItem } from '@/lib/api';
-import { AuthProviders, signInWithApple, signInWithGoogle, useAuth } from '@/lib/auth';
+import { acceptTerms, AuthProviders, signInWithApple, signInWithGoogle, useAuth } from '@/lib/auth';
 import { startOfDay } from '@/lib/dates';
 
 const LOGO_STACKED = require('@/assets/images/logo-stacked.png');
@@ -151,6 +151,7 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
   const { lang, setLang } = useI18n();
   const [mode, setMode] = useState<'home' | 'email'>('home');
   const [error, setError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
   const [fadeIn] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -160,7 +161,10 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
   const social = async (fn: () => Promise<boolean>) => {
     setError(null);
     try {
-      if (await fn()) onDone();
+      if (await fn()) {
+        await acceptTerms(App.termsVersion);
+        onDone();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -169,7 +173,7 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
   if (mode === 'email') {
     return (
       <SafeAreaView style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
-        <SignInPanel onDone={onDone} onClose={() => setMode('home')} showProviders={false} />
+        <SignInPanel onDone={onDone} onClose={() => setMode('home')} showProviders={false} agreed={agreed} />
       </SafeAreaView>
     );
   }
@@ -194,7 +198,10 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
           {t('welcome.subtitle')}
         </ThemedText>
 
-        <View style={styles.buttons}>
+        <TermsCheckbox agreed={agreed} onChange={setAgreed} />
+
+        {/* Guests can still browse without agreeing; signing in creates an account, so it waits for the box. */}
+        <View style={[styles.buttons, !agreed && styles.locked]} pointerEvents={agreed ? 'auto' : 'none'}>
           {AuthProviders.apple ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
@@ -321,7 +328,8 @@ const styles = StyleSheet.create({
   sheetMark: { width: 48, height: 48, marginBottom: Spacing.one },
   title: { fontSize: 31, lineHeight: 37, fontWeight: 800, letterSpacing: -0.8 },
   subtitle: { fontSize: 16, lineHeight: 23 },
-  buttons: { gap: Spacing.two + 2, marginTop: Spacing.three },
+  buttons: { gap: Spacing.two + 2, marginTop: Spacing.two },
+  locked: { opacity: 0.45 },
   btn: { height: 54, borderRadius: Radius.pill },
   solidBtn: { alignItems: 'center', justifyContent: 'center' },
   outlineBtn: { borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two + 2 },
