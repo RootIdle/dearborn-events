@@ -111,7 +111,6 @@ export const en = {
     deleteMsg: 'This permanently removes your account and saved events.',
     delete: 'Delete',
     deleteFailed: 'Could not delete account',
-    disclaimer: 'Independent app, not affiliated with the City of Dearborn.',
   },
   language: { en: 'English', ar: 'العربية' },
   welcome: {

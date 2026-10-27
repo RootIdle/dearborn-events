@@ -123,7 +123,6 @@ export const ar: Dictionary = {
     deleteMsg: 'سيؤدي هذا إلى حذف حسابك وفعالياتك المحفوظة نهائيًا.',
     delete: 'حذف',
     deleteFailed: 'تعذّر حذف الحساب',
-    disclaimer: 'تطبيق مستقل، غير تابع لمدينة ديربورن.',
   },
   language: { en: 'English', ar: 'العربية' },
   welcome: {

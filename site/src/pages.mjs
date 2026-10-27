@@ -81,7 +81,7 @@ ${body}
     </nav>
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="200" height="32"></a>
     <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)}</span>
-    <p class="fine">${esc(s.footer.disclaimer)}${s.legalNote ? ' ' + esc(s.legalNote) : ''}</p>
+    ${s.legalNote ? `<p class="fine">${esc(s.legalNote)}</p>` : ''}
   </div>
 </footer>
 <script src="/assets/consent.js?v=${cfg.buildId}" defer></script>

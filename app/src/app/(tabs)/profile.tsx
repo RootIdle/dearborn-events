@@ -99,8 +99,6 @@ export default function ProfileScreen() {
 
         <ThemedText style={styles.footer} themeColor="textTertiary">
           {App.name} {Constants.expoConfig?.version ?? ''}
-          {'\n'}
-          {t('profile.disclaimer')}
         </ThemedText>
       </ScrollView>
     </SafeAreaView>

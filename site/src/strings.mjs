@@ -106,7 +106,6 @@ export const strings = {
       note: 'We review every event before it goes live, and we may edit it for length or clarity. We use your email only to follow up about this event.',
     },
     footer: {
-      disclaimer: 'Explore Dearborn is an independent app by Spectecle LLC and is not affiliated with or endorsed by the City of Dearborn. Event details come from organizers and public sources; we don’t verify them and aren’t responsible for errors, changes or cancellations. Always confirm with the organizer.',
       privacy: 'Privacy',
       terms: 'Terms',
       support: 'Support',
@@ -224,7 +223,6 @@ export const strings = {
       note: 'نراجع كل فعالية قبل نشرها، وقد نعدّلها للاختصار أو الوضوح. نستخدم بريدك فقط للتواصل بشأن هذه الفعالية.',
     },
     footer: {
-      disclaimer: 'Explore Dearborn تطبيق مستقل من Spectecle LLC، وغير تابع لمدينة ديربورن ولا يحظى بتأييدها. تأتي تفاصيل الفعاليات من المنظّمين والمصادر العامة، ولا نتحقق منها ولسنا مسؤولين عن الأخطاء أو التغييرات أو الإلغاءات. تأكد دائمًا مع المنظّم.',
       privacy: 'الخصوصية',
       terms: 'الشروط',
       support: 'الدعم',
