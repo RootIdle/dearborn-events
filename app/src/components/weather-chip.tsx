@@ -1,5 +1,6 @@
 import { SymbolView } from 'expo-symbols';
-import { Linking, Pressable, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Brand, CardShadow, Radius } from '@/constants/theme';
@@ -8,23 +9,34 @@ import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 import { getWeather } from '@/lib/weather';
 
-const FORECAST_PAGE = 'https://forecast.weather.gov/MapClick.php?lat=42.3223&lon=-83.1763';
+/** Weather can turn fast: ask again this often while the app is open (lib/weather caches for 5 minutes). */
+const REFRESH_MS = 5 * 60_000;
 
-/** Live temperature + condition icon. Hidden until it loads (and if the weather service is down). */
+/** Live temperature + condition icon, display only. Hidden until it loads (and if the weather service is down). */
 export function WeatherChip({ refreshKey }: { refreshKey?: number }) {
   const theme = useTheme();
-  const { data } = useAsync(() => getWeather(), [refreshKey]);
+  const [tick, setTick] = useState(0);
+  // Every few minutes, and as soon as the app comes back to the front.
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), REFRESH_MS);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setTick((n) => n + 1));
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, []);
+  const { data } = useAsync(() => getWeather(), [refreshKey, tick]);
   if (!data) return null;
 
   const sunny = /sun/.test(data.symbol);
   return (
-    <Pressable
-      onPress={() => Linking.openURL(FORECAST_PAGE)}
+    <View
+      accessible
       accessibilityLabel={`${t('discover.weather', { temp: data.temp })}, ${data.summary}`}
-      style={({ pressed }) => [styles.chip, CardShadow, { backgroundColor: theme.surface, opacity: pressed ? 0.8 : 1 }]}>
+      style={[styles.chip, CardShadow, { backgroundColor: theme.surface }]}>
       <SymbolView name={data.symbol} size={22} type="multicolor" tintColor={sunny ? Brand.amber : theme.tint} />
       <ThemedText style={styles.temp}>{`${data.temp}°`}</ThemedText>
-    </Pressable>
+    </View>
   );
 }
 

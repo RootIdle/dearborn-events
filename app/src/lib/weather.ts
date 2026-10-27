@@ -3,9 +3,15 @@ import type { SFSymbol } from 'expo-symbols';
 /**
  * Current Dearborn weather from the National Weather Service (api.weather.gov): free, no key,
  * public domain, fine for commercial use. Fixed city location, so nothing about the user is sent.
+ * The latest reading at Detroit Metro (KDTW, the station for Dearborn's forecast grid) when it's recent,
+ * otherwise this hour's forecast. The chip asks again every few minutes (components/weather-chip.tsx).
  */
+const OBSERVED = 'https://api.weather.gov/stations/KDTW/observations/latest';
 const HOURLY = 'https://api.weather.gov/gridpoints/DTX/61,33/forecast/hourly';
-const TTL_MS = 15 * 60_000;
+const TTL_MS = 5 * 60_000;
+/** Stations report about hourly; older than this, the forecast is the better guess. */
+const OBSERVED_MAX_AGE_MS = 90 * 60_000;
+const HEADERS = { Accept: 'application/geo+json', 'User-Agent': 'ExploreDearborn (hello@exploredearborn.com)' };
 
 export type Weather = { temp: number; summary: string; symbol: SFSymbol; isDay: boolean };
 
@@ -28,16 +34,29 @@ function symbolFor(iconUrl: string, isDay: boolean): SFSymbol {
   return isDay ? 'sun.max.fill' : 'moon.stars.fill';
 }
 
-export async function getWeather(): Promise<Weather> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
-  const res = await fetch(HOURLY, { headers: { Accept: 'application/geo+json', 'User-Agent': 'ExploreDearborn (hello@exploredearborn.com)' } });
+async function observed(now: number): Promise<Weather | null> {
+  const res = await fetch(OBSERVED, { headers: HEADERS });
+  if (!res.ok) return null;
+  const p = ((await res.json()) as { properties: { timestamp: string; temperature: { value: number | null }; textDescription: string; icon: string | null } }).properties;
+  if (p.temperature.value === null || !p.icon || now - new Date(p.timestamp).getTime() > OBSERVED_MAX_AGE_MS) return null;
+  const isDay = p.icon.includes('/day/');
+  return { temp: Math.round((p.temperature.value * 9) / 5 + 32), summary: p.textDescription, isDay, symbol: symbolFor(p.icon, isDay) };
+}
+
+async function forecast(now: number): Promise<Weather> {
+  const res = await fetch(HOURLY, { headers: HEADERS });
   if (!res.ok) throw new Error(`Weather ${res.status}`);
   const json = (await res.json()) as {
     properties: { periods: { endTime: string; temperature: number; shortForecast: string; isDaytime: boolean; icon: string }[] };
   };
-  const now = Date.now();
   const period = json.properties.periods.find((p) => new Date(p.endTime).getTime() > now) ?? json.properties.periods[0];
-  const value = { temp: period.temperature, summary: period.shortForecast, isDay: period.isDaytime, symbol: symbolFor(period.icon, period.isDaytime) };
+  return { temp: period.temperature, summary: period.shortForecast, isDay: period.isDaytime, symbol: symbolFor(period.icon, period.isDaytime) };
+}
+
+export async function getWeather(): Promise<Weather> {
+  const now = Date.now();
+  if (cache && now - cache.at < TTL_MS) return cache.value;
+  const value = (await observed(now).catch(() => null)) ?? (await forecast(now));
   cache = { at: now, value };
   return value;
 }
