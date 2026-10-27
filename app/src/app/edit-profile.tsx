@@ -12,8 +12,10 @@ import { updateMyProfile, useAuth } from '@/lib/auth';
 export default function EditProfileScreen() {
   const theme = useTheme();
   const { user, profile, refreshProfile } = useAuth();
-  const [first, setFirst] = useState(profile?.display_name?.split(' ')[0] ?? '');
-  const [last, setLast] = useState(profile?.display_name?.split(' ').slice(1).join(' ') ?? '');
+  // Split on any run of spaces, so a double space never leaves Last name starting with a blank.
+  const parts = profile?.display_name?.trim().split(/\s+/) ?? [];
+  const [first, setFirst] = useState(parts[0] ?? '');
+  const [last, setLast] = useState(parts.slice(1).join(' '));
   const [visible, setVisible] = useState(profile?.show_attendance ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +72,8 @@ export default function EditProfileScreen() {
 const styles = StyleSheet.create({
   content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
   label: { fontSize: 12, fontWeight: 700, letterSpacing: 0.8, marginTop: Spacing.two },
-  input: { borderWidth: 1, borderRadius: Radius.lg, paddingHorizontal: Spacing.three, paddingVertical: 14, fontSize: 17 },
+  // letterSpacing 0 on purpose: iOS can keep a text box's earlier spacing unless it's set.
+  input: { borderWidth: 1, borderRadius: Radius.lg, paddingHorizontal: Spacing.three, paddingVertical: 14, fontSize: 17, letterSpacing: 0 },
   hint: { fontSize: 13, lineHeight: 18 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, marginTop: Spacing.two },
   switchTitle: { fontSize: 16, fontWeight: 600, marginBottom: 2 },

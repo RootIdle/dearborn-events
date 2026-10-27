@@ -305,7 +305,8 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, marginVertical: Spacing.one },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth },
   dividerText: { fontSize: 13, fontWeight: 600 },
-  input: { borderWidth: 1, borderRadius: Radius.lg, paddingHorizontal: Spacing.three, paddingVertical: 15, fontSize: 17, marginTop: Spacing.two },
+  // letterSpacing 0 on purpose: iOS can keep a text box's earlier spacing (the code box's) unless it's set.
+  input: { borderWidth: 1, borderRadius: Radius.lg, paddingHorizontal: Spacing.three, paddingVertical: 15, fontSize: 17, marginTop: Spacing.two, letterSpacing: 0 },
   codeInput: { fontSize: 30, fontWeight: 700, letterSpacing: 12, textAlign: 'center' },
   link: { fontSize: 15, fontWeight: 700 },
   error: { fontSize: 14, lineHeight: 20, textAlign: 'center' },

@@ -99,6 +99,8 @@ export async function getMyProfile(): Promise<Profile | null> {
 
 /** Saves the public name (shown as "Sarah K." on events) and attendance visibility. */
 export async function updateMyProfile(userId: string, patch: { display_name?: string; show_attendance?: boolean }) {
+  // One space between names, none at the ends.
+  if (patch.display_name !== undefined) patch = { ...patch, display_name: patch.display_name.trim().replace(/\s+/g, ' ') };
   const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
   if (error) throw error;
   if (patch.display_name) await supabase.auth.updateUser({ data: { full_name: patch.display_name } });
