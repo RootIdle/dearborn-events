@@ -2,9 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { getLang } from '@/i18n';
+import { syncCityAlerts } from '@/lib/city-alerts';
 import { getDeviceId } from '@/lib/device-id';
 import { supabase } from '@/lib/supabase';
 
@@ -14,13 +15,15 @@ import { supabase } from '@/lib/supabase';
  *   updates     time, place or cancellation changes to events you liked, saved or are going to
  *   reminders   the day before events you're going to
  *   on_sale     when tickets for big events go on sale (signed-in accounts)
+ *   city_alerts urgent city alerts; planned ones (siren tests, Election Day, closures) are scheduled on the
+ *               phone for the exact moment (lib/city-alerts.ts)
  * Off until the user turns them on. Nothing is sent to a device that hasn't opted in.
  */
-export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean; on_sale: boolean };
+export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean; on_sale: boolean; city_alerts: boolean };
 export type NotifyState = { enabled: boolean; prefs: NotifyPrefs };
 
 const KEY = 'notify-settings';
-const DEFAULTS: NotifyState = { enabled: false, prefs: { new_events: true, updates: true, reminders: true, on_sale: true } };
+const DEFAULTS: NotifyState = { enabled: false, prefs: { new_events: true, updates: true, reminders: true, on_sale: true, city_alerts: true } };
 
 /** Remote push needs a real build of the app; Expo Go can't receive it. */
 export const pushAvailable = Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Platform.OS !== 'web';
@@ -68,6 +71,7 @@ export async function enableNotifications(prefs?: NotifyPrefs): Promise<EnableRe
   try {
     await register(next.prefs);
     await saveState(next);
+    syncCityAlerts(next.prefs.city_alerts).catch(() => {});
     return 'on';
   } catch {
     return 'error';
@@ -77,6 +81,7 @@ export async function enableNotifications(prefs?: NotifyPrefs): Promise<EnableRe
 export async function disableNotifications() {
   const s = await getNotifyState();
   await saveState({ ...s, enabled: false });
+  syncCityAlerts(false).catch(() => {});
   if (!pushAvailable) return;
   try {
     const token = await pushToken();
@@ -89,6 +94,7 @@ export async function disableNotifications() {
 export async function updatePrefs(prefs: NotifyPrefs) {
   const s = await getNotifyState();
   await saveState({ ...s, prefs });
+  syncCityAlerts(s.enabled && prefs.city_alerts).catch(() => {});
   if (s.enabled && pushAvailable) await register(prefs).catch(() => {});
 }
 
@@ -100,13 +106,22 @@ export function startNotifications(): () => void {
   getNotifyState().then((s) => {
     if (s.enabled && pushAvailable) register(s.prefs).catch(() => {});
   });
+  // Planned city alerts: re-scheduled at launch and whenever the app comes back to the front.
+  const syncAlerts = () => getNotifyState().then((s) => syncCityAlerts(s.enabled && s.prefs.city_alerts)).catch(() => {});
+  syncAlerts();
+  const appState = AppState.addEventListener('change', (st) => st === 'active' && syncAlerts());
   const open = (r: Notifications.NotificationResponse | null) => {
-    const id = r?.notification.request.content.data?.eventId;
-    if (typeof id === 'string') router.push({ pathname: '/event/[id]', params: { id } });
+    const data = r?.notification.request.content.data;
+    if (typeof data?.eventId === 'string') router.push({ pathname: '/event/[id]', params: { id: data.eventId } });
+    // City alerts open the alerts list.
+    else if (data?.url === '/alerts') router.push('/alerts');
   };
   Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
   const sub = Notifications.addNotificationResponseReceivedListener(open);
-  return () => sub.remove();
+  return () => {
+    sub.remove();
+    appState.remove();
+  };
 }
 
 /** Re-link this device to the account that just signed in (or out). */

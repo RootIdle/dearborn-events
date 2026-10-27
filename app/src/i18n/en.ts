@@ -295,7 +295,20 @@ export const en = {
       reminders: { title: 'Reminders', sub: 'A heads-up the day before events you’re going to.' },
       new_events: { title: 'New events', sub: 'A daily roundup when new events are added.' },
       on_sale: { title: 'Tickets on sale', sub: 'A heads-up the day before tickets for big events go on sale, and when they do. Needs an account.' },
+      city_alerts: { title: 'City alerts', sub: 'Siren tests as they happen, Election Day, closures the morning of, and urgent alerts like a snow emergency.' },
     },
+  },
+  /** City alert notifications (lib/city-alerts.ts). Fun, calm and clear for every age: a siren test is never scary. */
+  cityAlerts: {
+    siren1Title: '📢 Do you hear that?',
+    siren1Body: 'It’s Dearborn’s monthly siren test. Nothing to worry about, carry on!',
+    siren2Title: '🔊 Loud and clear, Dearborn!',
+    siren2Body: 'That’s just the monthly siren test. All good out there.',
+    siren3Title: '📣 Sirens? No sweat.',
+    siren3Body: 'Just the city’s monthly test. Enjoy your day!',
+    electionTitle: '🗳️ It’s Election Day, Dearborn!',
+    electionBody: 'Make your voice heard today.',
+    closedTitle: '🔒 Closed today',
   },
   a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share' },
 };

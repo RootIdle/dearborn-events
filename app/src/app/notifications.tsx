@@ -21,6 +21,7 @@ const TYPES: { key: keyof NotifyPrefs; icon: SFSymbol }[] = [
   { key: 'reminders', icon: 'alarm' },
   { key: 'new_events', icon: 'sparkles' },
   { key: 'on_sale', icon: 'ticket' },
+  { key: 'city_alerts', icon: 'megaphone' },
 ];
 
 export default function NotificationsScreen() {

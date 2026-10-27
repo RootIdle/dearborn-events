@@ -7,6 +7,9 @@
  *   - on sale:   for people with an account (and "Tickets on sale" on): a heads-up the day before a member
  *                presale or a public on-sale, and a nudge as tickets go on sale, when the source says when
  *   - announcements: written in the admin portal
+ *   - city alerts: urgent, unplanned ones (snow emergency, boil water) as soon as they show, for "City alerts".
+ *                Planned ones (siren tests, Election Day, closures) are scheduled on each phone for the exact
+ *                moment instead (app/src/lib/city-alerts.ts), since these runs are hours apart.
  *
  * Wording: short, warm and fun for every age (lib/voice.ts).
  *
@@ -29,7 +32,7 @@ const REMINDER_FROM_H = 6; // remind events starting 6 to 30 hours out (runs are
 const REMINDER_TO_H = 30;
 const DIGEST_EVERY_H = 20;
 
-type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { new_events?: boolean; updates?: boolean; reminders?: boolean; on_sale?: boolean; lang?: 'en' | 'ar' } };
+type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { new_events?: boolean; updates?: boolean; reminders?: boolean; on_sale?: boolean; city_alerts?: boolean; lang?: 'en' | 'ar' } };
 type Ev = {
   id: string;
   title: string;
@@ -49,7 +52,7 @@ type Ev = {
   sale_time_known: boolean;
 };
 type Snapshot = { starts_at: string; ends_at: string | null; all_day: boolean; place: string | null; status: string };
-type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement' | 'on_sale'; dedupe_key: string; event_id: string | null; title: string; body: string };
+type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement' | 'on_sale' | 'city_alert'; dedupe_key: string; event_id: string | null; title: string; body: string };
 
 const placeOf = (e: Ev) => e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
 const snapshotOf = (e: Ev): Snapshot => ({ starts_at: e.starts_at, ends_at: e.ends_at, all_day: e.all_day, place: placeOf(e), status: e.status });
@@ -293,7 +296,17 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
     }
   }
 
-  // 5. Announcements from the admin portal.
+  // 5. Urgent city alerts, once each, while they're showing (and reviewed in the portal).
+  const { data: urgent } = await db.from('alerts').select('id, title, body, event_id').in('priority', ['high', 'urgent']).not('reviewed_at', 'is', null)
+    .lte('starts_at', new Date().toISOString()).gte('expires_at', new Date().toISOString());
+  for (const a of urgent ?? []) {
+    for (const t of tokens.filter((x) => x.prefs.city_alerts !== false)) {
+      const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
+      messages.push({ token: t.token, kind: 'city_alert', event_id: a.event_id, dedupe_key: `city_alert:${a.id}`, title: lang === 'ar' ? '⚠️ تنبيه من المدينة' : '⚠️ City alert', body: clip(a.title, 180) });
+    }
+  }
+
+  // 6. Announcements from the admin portal.
   const { data: queued } = await db.from('push_announcements').select('*').eq('status', 'queued');
   for (const a of queued ?? []) {
     const audience = tokens.filter((t) => a.audience === 'all' || t.prefs.new_events !== false);
