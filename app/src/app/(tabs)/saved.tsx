@@ -61,7 +61,7 @@ export default function SavedScreen() {
               title={filter === 'going' ? t('myEvents.noPlansTitle') : t('myEvents.noSavedTitle')}
               message={filter === 'going' ? t('myEvents.noPlansMsg') : t('myEvents.noSavedMsg')}
               actionLabel={t('myEvents.findSomething')}
-              onAction={() => router.navigate('/explore')}
+              onAction={() => router.navigate('/')}
             />
           ) : (
             <EmptyState
