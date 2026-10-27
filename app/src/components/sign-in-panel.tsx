@@ -159,7 +159,9 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
                 </View>
               ) : null}
 
+              {/* Each step gets its own input (key): iOS keeps the code box's wide letter spacing if one is reused. */}
               <TextInput
+                key="email"
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@email.com"
@@ -185,6 +187,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
                 {t('signIn.nameMsg')}
               </ThemedText>
               <TextInput
+                key="first"
                 value={first}
                 onChangeText={setFirst}
                 placeholder={t('signIn.firstName')}
@@ -195,6 +198,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
                 style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text, textAlign: getLang() === 'ar' ? 'right' : 'left' }]}
               />
               <TextInput
+                key="last"
                 value={last}
                 onChangeText={setLast}
                 placeholder={t('signIn.lastName')}
@@ -220,6 +224,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
                 {t('signIn.sentCode')} <ThemedText style={{ fontWeight: 700 }}>{email.trim()}</ThemedText>
               </ThemedText>
               <TextInput
+                key="code"
                 value={code}
                 onChangeText={(v) => {
                   const digits = v.replace(/\D/g, '').slice(0, 6);
