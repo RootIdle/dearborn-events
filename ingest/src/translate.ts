@@ -56,24 +56,39 @@ async function main() {
   const todo = data.filter((e) => e.translation_source !== translationSource(e.title, e.description) || (e.tagline && !e.tagline_ar)).slice(0, MAX_PER_RUN);
   console.log(`${todo.length} events need Arabic (of ${data.length} upcoming)`);
 
-  let done = 0;
-  for (let i = 0; i < todo.length; i += BATCH) {
-    const batch = todo.slice(i, i + BATCH);
-    const input = batch.map((e) => ({ id: e.id, title: e.title, description: e.description, tagline: e.tagline }));
+  type Todo = (typeof todo)[number];
 
-    const response = await client.beta.messages.parse({
-      model: 'claude-opus-5-5',
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low', format: betaZodOutputFormat(Translations) },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: JSON.stringify(input) }],
-    });
+  /**
+   * Translates a batch. Long descriptions can make the Arabic outgrow max_tokens (the reply is cut off and won't
+   * parse): then the batch is split in half and each half tried again, down to single events. A batch that still
+   * fails is skipped and retried next run, so one bad event never stops the rest.
+   */
+  async function translate(batch: Todo[], label: string): Promise<number> {
+    const input = batch.map((e) => ({ id: e.id, title: e.title, description: e.description, tagline: e.tagline }));
+    let response;
+    try {
+      response = await client.beta.messages.parse({
+        model: 'claude-opus-5-5',
+        max_tokens: 16000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'low', format: betaZodOutputFormat(Translations) },
+        system: SYSTEM,
+        messages: [{ role: 'user', content: JSON.stringify(input) }],
+      });
+    } catch (err) {
+      if (batch.length > 1) {
+        const half = Math.ceil(batch.length / 2);
+        console.warn(`  ${label}: too long or unreadable, splitting (${(err as Error).message.slice(0, 80)})`);
+        return (await translate(batch.slice(0, half), `${label}a`)) + (await translate(batch.slice(half), `${label}b`));
+      }
+      console.warn(`  ${label}: skipped ${batch[0].id} (${(err as Error).message.slice(0, 80)})`);
+      return 0;
+    }
 
     if (response.stop_reason === 'refusal' || !response.parsed_output) {
-      console.warn(`  batch ${i / BATCH + 1}: no translation (${response.stop_reason})`);
-      continue;
+      console.warn(`  ${label}: no translation (${response.stop_reason})`);
+      return 0;
     }
 
     const byId = new Map(batch.map((e) => [e.id, e]));
@@ -92,8 +107,13 @@ async function main() {
           .eq('id', x.id);
       }),
     );
-    done += updates.length;
-    console.log(`  batch ${i / BATCH + 1}: ${updates.length} translated`);
+    console.log(`  ${label}: ${updates.length} translated`);
+    return updates.length;
+  }
+
+  let done = 0;
+  for (let i = 0; i < todo.length; i += BATCH) {
+    done += await translate(todo.slice(i, i + BATCH), `batch ${i / BATCH + 1}`);
   }
   console.log(`Done: ${done} events translated.`);
 }
