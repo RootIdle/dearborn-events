@@ -8,7 +8,11 @@ const TZ = 'America/Detroit';
  * Feb 7, a week before Valentine's Day): then both show together.
  */
 export type Motion = 'fall' | 'fireworks' | 'lights';
-export type Festive = { key: string; motion: Motion; pieces: string[] };
+/**
+ * snow: soft glowing flakes fill the air around the pieces (winter, Christmas).
+ * flutter: pieces tumble in 3D as they fall, like leaves, petals and paper hearts.
+ */
+export type Festive = { key: string; motion: Motion; pieces: string[]; snow?: boolean; flutter?: boolean };
 
 /**
  * Approximate start of Ramadan (first fast) and Eid al-Fitr / Eid al-Adha, from the Umm al-Qura calendar.
@@ -30,18 +34,18 @@ const days = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) 
 
 /** Month themes, with a few dated ones (the week around the 4th of July, Halloween, Valentine's). */
 function monthTheme(m: number, d: number): Festive | null {
-  if (m === 1) return { key: 'snow', motion: 'fall', pieces: ['❄️', '❄️', '❅', '❆'] };
-  if (m === 2) return { key: 'love', motion: 'fall', pieces: ['💕', '❤️', '💘', '💗'] };
-  if (m === 3) return { key: 'clover', motion: 'fall', pieces: ['☘️', '🍀', '☘️'] };
-  if (m === 4) return { key: 'spring', motion: 'fall', pieces: ['🌸', '🌷', '🌼'] };
-  if (m === 5) return { key: 'bloom', motion: 'fall', pieces: ['🌷', '🌸', '🦋'] };
+  if (m === 1) return { key: 'snow', motion: 'fall', pieces: ['❄️', '❅', '❆'], snow: true };
+  if (m === 2) return { key: 'love', motion: 'fall', pieces: ['💕', '❤️', '💘', '💗'], flutter: true };
+  if (m === 3) return { key: 'clover', motion: 'fall', pieces: ['☘️', '🍀', '☘️'], flutter: true };
+  if (m === 4) return { key: 'spring', motion: 'fall', pieces: ['🌸', '🌷', '🌼'], flutter: true };
+  if (m === 5) return { key: 'bloom', motion: 'fall', pieces: ['🌷', '🌸', '🦋'], flutter: true };
   if (m === 6) return { key: 'summer', motion: 'fall', pieces: ['☀️', '🌻', '🦋'] };
   if (m === 7 && d <= 7) return { key: 'fireworks', motion: 'fireworks', pieces: [] };
   if (m === 7 || m === 8) return { key: 'summer', motion: 'fall', pieces: ['☀️', '🌻', '🍉'] };
-  if (m === 9) return d >= 22 ? { key: 'fall', motion: 'fall', pieces: ['🍂', '🍁', '🍂'] } : { key: 'school', motion: 'fall', pieces: ['🍎', '✏️', '📚'] };
-  if (m === 10) return d >= 15 ? { key: 'halloween', motion: 'fall', pieces: ['🎃', '🍂', '🦇', '🍁'] } : { key: 'fall', motion: 'fall', pieces: ['🍂', '🍁', '🍂'] };
-  if (m === 11) return { key: 'fall', motion: 'fall', pieces: ['🍁', '🍂', '🍁'] };
-  if (m === 12) return { key: 'christmas', motion: 'lights', pieces: ['❄️', '❅', '❆'] };
+  if (m === 9) return d >= 22 ? { key: 'fall', motion: 'fall', pieces: ['🍂', '🍁', '🍂'], flutter: true } : { key: 'school', motion: 'fall', pieces: ['🍎', '✏️', '📚'] };
+  if (m === 10) return d >= 15 ? { key: 'halloween', motion: 'fall', pieces: ['🍂', '🎃', '🍁', '🦇', '🍂'], flutter: true } : { key: 'fall', motion: 'fall', pieces: ['🍂', '🍁', '🍂'], flutter: true };
+  if (m === 11) return { key: 'fall', motion: 'fall', pieces: ['🍁', '🍂', '🍁'], flutter: true };
+  if (m === 12) return { key: 'christmas', motion: 'lights', pieces: ['❄️', '❅', '❆'], snow: true };
   return null;
 }
 
@@ -59,7 +63,7 @@ export function festiveFor(now = new Date()): Festive | null {
     // Ramadan: from the evening before the first fast until Eid. Sharing a month with another theme, show both
     // (February 2027: crescents and lanterns with Valentine's hearts).
     if (days(lunar.ramadan, today) >= -1 && days(today, lunar.fitr) > 0) {
-      if (base && base.motion === 'fall' && base.key !== 'snow') return { key: `ramadan+${base.key}`, motion: 'fall', pieces: [...RAMADAN, ...base.pieces.slice(0, 2)] };
+      if (base && base.motion === 'fall' && base.key !== 'snow') return { key: `ramadan+${base.key}`, motion: 'fall', pieces: [...RAMADAN, ...base.pieces.slice(0, 2)], flutter: base.flutter };
       return { key: 'ramadan', motion: 'fall', pieces: RAMADAN };
     }
   }
