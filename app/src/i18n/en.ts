@@ -61,6 +61,7 @@ export const en = {
     forYouSub: 'Because you love {category}.',
     forYouSubMixed: 'Based on what you save.',
     greeting: '{greeting},\n{name}',
+    greetingLine: '{greeting},',
     title: 'Got plans?\nGet some.',
     searchPlaceholder: 'Search events and places',
     advertise: 'Own a Dearborn business? Get featured',

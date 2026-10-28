@@ -66,6 +66,7 @@ export const ar: Dictionary = {
     forYouSub: 'لأنك تحب {category}.',
     forYouSubMixed: 'حسب ما تحفظه.',
     greeting: '{greeting}،\n{name}',
+    greetingLine: '{greeting}،',
     title: 'ما عندك خطط؟\nعندنا الكثير.',
     searchPlaceholder: 'ابحث عن فعاليات وأماكن',
     advertise: 'لديك عمل في ديربورن؟ كن مميزًا هنا',

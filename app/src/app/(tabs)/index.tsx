@@ -160,10 +160,21 @@ export default function DiscoverScreen() {
         {/* Header: logo · title · live weather */}
         <View style={styles.header}>
           <Image source={require('@/assets/images/logo-stacked.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
-          {/* Same type as the other tabs' titles; shrinks a little instead of breaking a word on narrow phones. */}
-          <ThemedText style={styles.greeting} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {firstName ? t('discover.greeting', { greeting: greeting(), name: firstName }) : t('discover.title')}
-          </ThemedText>
+          {/* “Good evening,” on one line and the name under it, each shrinking to fit its line rather than wrapping. */}
+          {firstName ? (
+            <View style={styles.greetingBox}>
+              <ThemedText style={styles.greetingLine} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {t('discover.greetingLine', { greeting: greeting() })}
+              </ThemedText>
+              <ThemedText style={styles.greetingName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                {firstName}
+              </ThemedText>
+            </View>
+          ) : (
+            <ThemedText style={styles.greeting} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {t('discover.title')}
+            </ThemedText>
+          )}
           <View style={styles.side}>
             <WeatherChip refreshKey={tick} />
           </View>
@@ -251,6 +262,9 @@ const styles = StyleSheet.create({
   side: { width: 64, alignItems: 'flex-end' },
   // Even side padding keeps the title centered and clear of the logo's overhang.
   greeting: { flex: 1, fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center', paddingHorizontal: 10 },
+  greetingBox: { flex: 1, alignItems: 'center', paddingHorizontal: 10 },
+  greetingLine: { fontSize: 26, lineHeight: 32, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center' },
+  greetingName: { fontSize: 30, lineHeight: 36, fontWeight: 800, letterSpacing: -0.7, textAlign: 'center' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginHorizontal: Spacing.three + 4, marginTop: -Spacing.two },
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, end: 13, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
