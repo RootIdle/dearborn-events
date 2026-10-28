@@ -12,6 +12,7 @@ import { FactOfDay, FeedCard, NextPlan, PickOfDay, StoriesRow, dayNumber, isNewE
 import { FeaturedCard } from '@/components/featured-card';
 import { TrendingChart } from '@/components/trending-chart';
 import { ThemedText } from '@/components/themed-text';
+import { FestiveEffect } from '@/components/festive-effect';
 import { WeatherChip } from '@/components/weather-chip';
 import { App } from '@/constants/app';
 import { CardShadow, Radius, Spacing } from '@/constants/theme';
@@ -159,7 +160,8 @@ export default function DiscoverScreen() {
         {/* Header: logo · title · live weather */}
         <View style={styles.header}>
           <Image source={require('@/assets/images/logo-stacked.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
-          <ThemedText style={styles.greeting}>
+          {/* Same type as the other tabs' titles; shrinks a little instead of breaking a word on narrow phones. */}
+          <ThemedText style={styles.greeting} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
             {firstName ? t('discover.greeting', { greeting: greeting(), name: firstName }) : t('discover.title')}
           </ThemedText>
           <View style={styles.side}>
@@ -231,6 +233,8 @@ export default function DiscoverScreen() {
           <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
         </Pressable>
       </ScrollView>
+      {/* The season, for a few seconds when the app opens. */}
+      <FestiveEffect />
     </SafeAreaView>
   );
 }
@@ -246,7 +250,7 @@ const styles = StyleSheet.create({
   logo: { width: 84, height: 94, marginTop: -15, marginBottom: -7, marginEnd: -20 },
   side: { width: 64, alignItems: 'flex-end' },
   // Even side padding keeps the title centered and clear of the logo's overhang.
-  greeting: { flex: 1, fontSize: 28, lineHeight: 33, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center', paddingHorizontal: 14 },
+  greeting: { flex: 1, fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center', paddingHorizontal: 10 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginHorizontal: Spacing.three + 4, marginTop: -Spacing.two },
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, end: 13, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
