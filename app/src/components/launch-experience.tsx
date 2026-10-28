@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedLogo, LOGO_DRIVE_MS } from '@/components/animated-logo';
 import { EventArtwork } from '@/components/event-artwork';
 import { SignInPanel, TermsCheckbox } from '@/components/sign-in-panel';
 import { ThemedText } from '@/components/themed-text';
@@ -26,7 +27,6 @@ import { eventText, getEvents, type EventItem } from '@/lib/api';
 import { acceptTerms, AuthProviders, sendWelcome, signInWithApple, signInWithGoogle, useAuth } from '@/lib/auth';
 import { startOfDay } from '@/lib/dates';
 
-const LOGO_STACKED = require('@/assets/images/logo-stacked.png');
 const MARK = require('@/assets/images/logo-mark.png');
 
 // Survives the re-mount that happens when the language changes, so the splash plays once per launch.
@@ -90,20 +90,20 @@ function Splash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     onDoneRef.current = onDone;
   });
-  const [mark] = useState(() => new Animated.Value(0));
   const [words] = useState(() => new Animated.Value(0));
   const [exit] = useState(() => new Animated.Value(1));
+  // Null until Reduce Motion is known, so the logo starts once, either driving in or already parked.
+  const [still, setStill] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (cancelled) return;
-      if (reduce) {
-        mark.setValue(1);
-        words.setValue(1);
-      }
+      setStill(reduce);
+      if (reduce) words.setValue(1);
       Animated.sequence([
-        Animated.spring(mark, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }),
+        // The car drives in and the wordmark rises (AnimatedLogo), then the tagline.
+        Animated.delay(reduce ? 0 : LOGO_DRIVE_MS),
         Animated.timing(words, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         Animated.delay(reduce ? 300 : 650),
         Animated.timing(exit, { toValue: 0, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
@@ -112,21 +112,16 @@ function Splash({ onDone }: { onDone: () => void }) {
     return () => {
       cancelled = true;
     };
-  }, [mark, words, exit]);
+  }, [words, exit]);
 
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, styles.splash, { backgroundColor: theme.background, opacity: exit }]}
       // Our first frame matches the native splash, so hide it now for a seamless hand-off.
       onLayout={() => SplashScreen.hide()}>
-      <Animated.View
-        style={{
-          // Brand rule: the logo is never rotated or distorted; a gentle scale and fade only.
-          opacity: mark,
-          transform: [{ scale: mark.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }],
-        }}>
-        <Image source={LOGO_STACKED} style={styles.splashLogo} contentFit="contain" accessibilityLabel={App.name} />
-      </Animated.View>
+      <View style={styles.splashLogo} accessible accessibilityRole="image" accessibilityLabel={App.name}>
+        {still !== null ? <AnimatedLogo width={styles.splashLogo.width} still={still} /> : null}
+      </View>
       <Animated.View
         style={{
           alignItems: 'center',

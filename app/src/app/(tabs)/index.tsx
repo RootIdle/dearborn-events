@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView } from 'expo-symbols';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
@@ -15,7 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { FestiveEffect, pickFestivePreview } from '@/components/festive-effect';
 import { WeatherChip } from '@/components/weather-chip';
 import { App } from '@/constants/app';
-import { CardShadow, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { getActiveAlerts, getEvents, getForYou, getPromotions, getSavedEvents, getTrending, logPromotion, type EventItem } from '@/lib/api';
@@ -183,22 +182,6 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        {/* Search pill + alerts */}
-        <View style={styles.searchRow}>
-          <Pressable
-            onPress={() => router.navigate({ pathname: '/explore', params: { focus: '1' } })}
-            style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <SymbolView name="magnifyingglass" tintColor={theme.textSecondary} size={17} />
-            <ThemedText style={styles.searchText} themeColor="textTertiary" numberOfLines={1}>
-              {t('discover.searchPlaceholder')}
-            </ThemedText>
-          </Pressable>
-          <Pressable onPress={() => router.push('/alerts')} style={[styles.iconBtn, { backgroundColor: theme.surface }, CardShadow]} hitSlop={6}>
-            <SymbolView name="bell" tintColor={theme.text} size={20} />
-            {data?.alerts.length ? <View style={[styles.dot, { backgroundColor: theme.tint }]} /> : null}
-          </Pressable>
-        </View>
-
         <StoriesRow events={data?.stories} />
 
         {data?.alerts[0] ? (
@@ -268,20 +251,6 @@ const styles = StyleSheet.create({
   greetingBox: { flex: 1, alignItems: 'center', paddingHorizontal: 10 },
   greetingLine: { fontSize: 26, lineHeight: 32, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center' },
   greetingName: { fontSize: 30, lineHeight: 36, fontWeight: 800, letterSpacing: -0.7, textAlign: 'center' },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginHorizontal: Spacing.three + 4, marginTop: -Spacing.two },
-  iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 11, end: 13, width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: '#fff' },
-  search: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two + 2,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 13,
-  },
-  searchText: { fontSize: 16, fontWeight: 500 },
   error: { textAlign: 'center', paddingHorizontal: Spacing.four },
   advertise: {
     marginHorizontal: Spacing.three + 4,
