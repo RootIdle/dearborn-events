@@ -23,7 +23,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { t, useI18n } from '@/i18n';
 import { eventText, getEvents, type EventItem } from '@/lib/api';
-import { acceptTerms, AuthProviders, signInWithApple, signInWithGoogle, useAuth } from '@/lib/auth';
+import { acceptTerms, AuthProviders, sendWelcome, signInWithApple, signInWithGoogle, useAuth } from '@/lib/auth';
 import { startOfDay } from '@/lib/dates';
 
 const LOGO_STACKED = require('@/assets/images/logo-stacked.png');
@@ -163,6 +163,7 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
     try {
       if (await fn()) {
         await acceptTerms(App.termsVersion);
+        sendWelcome();
         onDone();
       }
     } catch (e) {

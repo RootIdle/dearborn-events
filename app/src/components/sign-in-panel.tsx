@@ -14,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getLang, t } from '@/i18n';
 import {
   acceptTerms,
+  sendWelcome,
   AuthProviders,
   getMyProfile,
   sendEmailCode,
@@ -77,6 +78,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
     const profile = await getMyProfile();
     if (profile?.display_name) {
       await refreshProfile();
+      sendWelcome();
       onDone();
     } else {
       setStep('name');
@@ -94,6 +96,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
       const profile = await getMyProfile();
       if (profile) await updateMyProfile(profile.id, { display_name: `${first.trim()} ${last.trim()}`.trim() });
       await refreshProfile();
+      sendWelcome();
       onDone();
     });
 
@@ -210,7 +213,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
                 style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text, marginTop: 0, textAlign: getLang() === 'ar' ? 'right' : 'left' }]}
               />
               <PrimaryButton label={busy ? t('common.saving') : t('signIn.continue')} onPress={saveName} disabled={busy || !first.trim()} />
-              <Pressable onPress={onDone} hitSlop={8} style={{ alignSelf: 'center' }}>
+              <Pressable onPress={() => { sendWelcome(); onDone(); }} hitSlop={8} style={{ alignSelf: 'center' }}>
                 <ThemedText style={[styles.link, { color: theme.textSecondary }]}>{t('signIn.skip')}</ThemedText>
               </Pressable>
             </>

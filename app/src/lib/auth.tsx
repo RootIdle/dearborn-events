@@ -5,6 +5,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { Platform } from 'react-native';
 
 import { App } from '@/constants/app';
+import { getLang } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -104,6 +105,21 @@ export async function updateMyProfile(userId: string, patch: { display_name?: st
   const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
   if (error) throw error;
   if (patch.display_name) await supabase.auth.updateUser({ data: { full_name: patch.display_name } });
+}
+
+/** The welcome email; the server sends it only once per account, so calling after every sign-in is fine. */
+export function sendWelcome() {
+  supabase.functions.invoke('welcome-email', { body: { lang: getLang() } }).catch(() => {});
+}
+
+/** The weekly email with the best events (accounts only). */
+export async function getNewsletter(userId: string): Promise<boolean> {
+  const { data } = await supabase.from('profiles').select('newsletter').eq('id', userId).maybeSingle();
+  return data?.newsletter ?? true;
+}
+export async function setNewsletter(userId: string, on: boolean) {
+  const { error } = await supabase.from('profiles').update({ newsletter: on }).eq('id', userId);
+  if (error) throw error;
 }
 
 /** Records that the signed-in account agreed to this version of the Terms and Privacy Policy. */

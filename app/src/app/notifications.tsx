@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t, type TKey } from '@/i18n';
+import { getNewsletter, setNewsletter, useAuth } from '@/lib/auth';
 import {
   disableNotifications,
   enableNotifications,
@@ -32,6 +33,11 @@ export default function NotificationsScreen() {
   useEffect(() => {
     getNotifyState().then(setState);
   }, []);
+  const { user } = useAuth();
+  const [newsletter, setNewsletterState] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (user) getNewsletter(user.id).then(setNewsletterState);
+  }, [user]);
 
   if (!state) return null;
 
@@ -95,6 +101,30 @@ export default function NotificationsScreen() {
           </View>
         ))}
       </View>
+
+      {/* Email, separate from phone notifications: works without them, accounts only. */}
+      {user ? (
+        <View style={[styles.card, { backgroundColor: theme.surface }]}>
+          <View style={styles.row}>
+            <SymbolView name="envelope" tintColor={theme.text} size={20} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <ThemedText style={styles.rowTitle}>{t('notifications.newsletter.title')}</ThemedText>
+              <ThemedText style={styles.rowSub} themeColor="textSecondary">
+                {t('notifications.newsletter.sub')}
+              </ThemedText>
+            </View>
+            <Switch
+              value={newsletter ?? true}
+              disabled={newsletter === null}
+              onValueChange={(v) => {
+                setNewsletterState(v);
+                setNewsletter(user.id, v).catch(() => setNewsletterState(!v));
+              }}
+              trackColor={{ true: theme.tint }}
+            />
+          </View>
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

@@ -459,3 +459,11 @@ verify_jwt = false
 
 [functions.promotion-review]
 verify_jwt = true
+
+# Welcome email, sent once per account after sign-up (the caller must be signed in).
+[functions.welcome-email]
+verify_jwt = true
+
+# Weekly newsletter: unsubscribe links must work without sign-in; sending checks the service role or an admin itself.
+[functions.newsletter]
+verify_jwt = false

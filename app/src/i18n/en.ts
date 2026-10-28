@@ -290,6 +290,7 @@ export const en = {
     unavailable: 'Notifications arrive in the App Store version of Explore Dearborn. Your choices here are saved for then.',
     error: 'That didn’t work. Check your connection and try again.',
     on: 'Notifications are on.',
+    newsletter: { title: 'Weekly email', sub: 'Monday morning: the best events happening this week.' },
     types: {
       updates: { title: 'Updates to my events', sub: 'Time, place or cancellation changes to events you liked, saved or are going to.' },
       reminders: { title: 'Reminders', sub: 'A heads-up the day before events you’re going to.' },
