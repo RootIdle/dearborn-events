@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { getLang } from '@/i18n';
 import { getDeviceId } from '@/lib/device-id';
 import { supabase } from '@/lib/supabase';
@@ -48,6 +50,8 @@ export type EventItem = {
   kind: 'event' | 'notice' | 'observance';
   /** Possible typos found by the import's text check; the description stays hidden until reviewed. */
   text_flags: string[] | null;
+  /** What the event's own website adds (ingest/src/web-details.ts). */
+  details: EventDetails | null;
   category: Category | null;
   venue: { name: string; address: string | null; lat: number | null; lng: number | null } | null;
   source: { slug: string; name: string } | null;
@@ -55,6 +59,16 @@ export type EventItem = {
 };
 
 export type Organizer = { name: string; website: string | null; instagram: string | null; events_url: string | null };
+
+/** Read from the event's website: hours, a companion app and good-to-know lines, in English and Arabic. */
+export type EventDetails = {
+  source_url: string;
+  hours: string | null;
+  hours_ar: string | null;
+  app: { name: string; note: string; note_ar: string; ios_url: string | null; android_url: string | null } | null;
+  tips: string[];
+  tips_ar: string[];
+};
 
 export type Alert = {
   id: string;
@@ -70,7 +84,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
@@ -88,6 +102,21 @@ export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar
 export function eventStory(e: Pick<EventItem, 'why' | 'why_ar' | 'fun_fact' | 'fun_fact_ar'>) {
   const ar = getLang() === 'ar';
   return { why: (ar && e.why_ar) || e.why, funFact: (ar && e.fun_fact_ar) || e.fun_fact };
+}
+
+/** Hours, good-to-know lines and the companion app from the event's website, in the current language. */
+export function eventDetails(e: Pick<EventItem, 'details'>) {
+  const d = e.details;
+  if (!d) return { hours: null, tips: [] as string[], app: null };
+  const ar = getLang() === 'ar';
+  const tips = ar && d.tips_ar.length === d.tips.length ? d.tips_ar : d.tips;
+  const store = Platform.OS === 'android' ? d.app?.android_url : d.app?.ios_url;
+  return {
+    hours: (ar && d.hours_ar) || d.hours,
+    tips,
+    // Only an app this phone can install, and only from its own store.
+    app: d.app && store?.startsWith('https://') ? { name: d.app.name, note: (ar && d.app.note_ar) || d.app.note, url: store } : null,
+  };
 }
 
 export function alertTitle(a: Alert): string {

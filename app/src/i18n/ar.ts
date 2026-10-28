@@ -221,6 +221,8 @@ export const ar: Dictionary = {
     showLess: 'عرض أقل',
     viewInstagram: 'عرض المنشور الأصلي على إنستغرام',
     moreInfo: 'مزيد من المعلومات',
+    goodToKnow: 'معلومات مفيدة',
+    getApp: 'حمّل تطبيق {name}',
     getTickets: 'احصل على التذاكر',
     register: 'سجّل الآن',
     sourceInstagram: 'من حساب إنستغرام لأحد الأعمال المحلية. قد تتغير التفاصيل، تأكد مع المنظّم.',

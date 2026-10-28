@@ -19,7 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
-import { eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
+import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
 import { formatDayHeading, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
 import { expectations } from '@/lib/expect';
 import { useSaved } from '@/lib/saved';
@@ -91,6 +91,9 @@ export default function EventDetailScreen() {
   const story = eventStory(event);
   // What to expect: the organizer's own opening line and the listing's facts; no tile without either.
   const expect = expectations(event);
+  const details = eventDetails(event);
+  // Only web links: a listing can't make the app open another app or a scheme.
+  const webUrl = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -255,12 +258,54 @@ export default function EventDetailScreen() {
             </Pressable>
           ) : null}
 
-          {event.source_post_url || (event.url && event.url !== event.ticket_url) ? (
+          {/* From the event's own website (ingest/src/web-details.ts): hours and what's worth knowing. */}
+          {details.hours || details.tips.length ? (
+            <View style={[styles.goodToKnow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <ThemedText style={styles.goodToKnowTitle}>{t('event.goodToKnow')}</ThemedText>
+              {details.hours ? (
+                <View style={styles.goodToKnowRow}>
+                  <SymbolView name="clock" tintColor={theme.tint} size={15} />
+                  <ThemedText style={styles.goodToKnowText}>{details.hours}</ThemedText>
+                </View>
+              ) : null}
+              {details.tips.map((tip) => (
+                <View key={tip} style={styles.goodToKnowRow}>
+                  <SymbolView name="checkmark.circle" tintColor={theme.tint} size={15} />
+                  <ThemedText style={styles.goodToKnowText}>{tip}</ThemedText>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {details.app && !cancelled ? (
             <Pressable
-              onPress={() => Linking.openURL((event.source_post_url ?? event.url)!)}
+              onPress={() => Linking.openURL(details.app!.url).catch(() => {})}
+              accessibilityRole="link"
+              style={({ pressed }) => [styles.linkRow, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+              <SymbolView name="iphone" tintColor={theme.text} size={17} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <ThemedText style={styles.linkText}>{t('event.getApp', { name: details.app.name })}</ThemedText>
+                <ThemedText style={styles.linkSub} themeColor="textSecondary">
+                  {details.app.note}
+                </ThemedText>
+              </View>
+              <SymbolView name="arrow.down.circle" tintColor={theme.textTertiary} size={17} />
+            </Pressable>
+          ) : null}
+
+          {event.source_post_url || (webUrl && webUrl !== event.ticket_url) ? (
+            <Pressable
+              onPress={() => Linking.openURL((event.source_post_url ?? webUrl)!).catch(() => {})}
               style={[styles.linkRow, { borderColor: theme.border }]}>
               <SymbolView name={event.source_post_url ? 'camera' : 'link'} tintColor={theme.text} size={17} />
-              <ThemedText style={styles.linkText}>{event.source_post_url ? t('event.viewInstagram') : t('event.moreInfo')}</ThemedText>
+              <View style={{ flex: 1, gap: 2 }}>
+                <ThemedText style={styles.linkText}>{event.source_post_url ? t('event.viewInstagram') : t('event.moreInfo')}</ThemedText>
+                {!event.source_post_url && webUrl ? (
+                  <ThemedText style={styles.linkSub} themeColor="textSecondary" numberOfLines={1}>
+                    {siteName(webUrl)}
+                  </ThemedText>
+                ) : null}
+              </View>
               <SymbolView name="arrow.up.right" tintColor={theme.textTertiary} size={13} />
             </Pressable>
           ) : null}
@@ -328,6 +373,15 @@ function saleLines(e: EventItem): string[] {
   if (e.presale_at && Date.parse(e.presale_at) > now) lines.push(t('event.presale', { when: at(e.presale_at) }));
   if (e.sale_queue_at && Date.parse(e.sale_queue_at) > now) lines.push(t('event.queue', { time: formatTime(e.sale_queue_at) }));
   return lines;
+}
+
+/** "mibrightlights.com" from a link, so people see where it goes. */
+function siteName(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 }
 
 function openMaps(e: EventItem) {
@@ -489,6 +543,11 @@ const styles = StyleSheet.create({
   ticketsText: { color: Brand.ink, fontSize: 16, fontWeight: 800 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three },
   linkText: { flex: 1, fontSize: 15, fontWeight: 600 },
+  linkSub: { fontSize: 13, lineHeight: 18 },
+  goodToKnow: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
+  goodToKnowTitle: { fontSize: 15, fontWeight: 700 },
+  goodToKnowRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  goodToKnowText: { flex: 1, fontSize: 15, lineHeight: 21 },
   source: { fontSize: 12, lineHeight: 17 },
   topBar: { position: 'absolute', start: Spacing.three, end: Spacing.three, flexDirection: 'row', justifyContent: 'space-between' },
   likePill: { height: 40, minWidth: 40, borderRadius: 20, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },

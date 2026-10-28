@@ -188,6 +188,8 @@ export const en = {
     showLess: 'Show less',
     viewInstagram: 'View original post on Instagram',
     moreInfo: 'More info',
+    goodToKnow: 'Good to know',
+    getApp: 'Get the {name} app',
     getTickets: 'Get tickets',
     register: 'Register',
     sourceInstagram: 'Found on a local business’s Instagram. Details can change, so check with the organizer.',
