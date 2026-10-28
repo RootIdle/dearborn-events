@@ -346,6 +346,8 @@ const CIVIC_CATEGORIES = ['government', 'city-services', 'elections', 'food-help
 
 export function kindOf(title: string, categorySlug: string | null, sourceSlug: string): Kind {
   if (sourceSlug === 'us-holidays') return 'observance';
+  // The Mayor's neighborhood walks: city business, on the City tab.
+  if (sourceSlug === 'mayors-neighborhood-walks') return 'notice';
   if (sourceSlug !== 'dearborn-city-calendar') return 'event';
   if (CIVIC_CATEGORIES.includes(categorySlug ?? '')) return 'notice';
   if (NOTICE.test(title) || FACILITY_OPEN.test(title)) return 'notice';

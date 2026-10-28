@@ -282,10 +282,18 @@ export const en = {
   // "Why go" when an event has no story of its own, by category.
   city: {
     title: 'City',
-    sub: 'Meetings, closures, pickups and elections, straight from the city’s public calendar. Explore Dearborn isn’t affiliated with the City.',
-    filters: { all: 'All', meetings: 'Meetings', notices: 'Notices', elections: 'Elections' },
+    sub: 'Meetings, pickups, closures, elections and the Mayor’s neighborhood walks, straight from the city. Explore Dearborn isn’t affiliated with the City.',
+    filters: { all: 'All', meetings: 'Meetings', walks: 'Mayor’s walks', notices: 'Notices', elections: 'Elections' },
     emptyTitle: 'Nothing on the city calendar',
     emptyMsg: 'Try another filter.',
+    walksEmptyTitle: 'No walks posted yet',
+    walksEmptyMsg: 'The city posts the Mayor’s neighborhood walks month by month. New ones show up here as soon as they’re announced.',
+    count: { one: '{count} item', other: '{count} items' },
+    todayKicker: 'Today in Dearborn',
+    todayCount: { one: '{count} thing on the city’s plate', other: '{count} things on the city’s plate' },
+    todayQuiet: 'A quiet day at City Hall',
+    todayNext: 'Next: {title} · {time}',
+    types: { walk: 'Mayor’s walk', meeting: 'Meeting', election: 'Election', pickup: 'Pickup', closure: 'Closure', roads: 'Roads & water', notice: 'Notice' },
   },
   notifications: {
     lead: 'Hear about changes to your plans, get a heads-up the day before, and see what’s new. You choose what comes through.',

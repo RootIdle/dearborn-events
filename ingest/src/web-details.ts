@@ -142,6 +142,28 @@ function linkFrom(page: Page, url: string | null | undefined, host?: string): st
   return u.href === new URL(page.url).href || page.links.some((l) => l.href === u.href) ? u.href : null;
 }
 
+const CITY_EVENTS = 'https://dearborn.gov/explore/events';
+// Words that don't tell one city event from another.
+const FILLER = /\b(dearborn|city of|mayor'?s|the|annual|community|\d{4})\b/gi;
+const words = (s: string) => s.toLowerCase().replace(/’/g, "'").replace(FILLER, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/**
+ * The city's signature event pages, read from its Events page each run so new ones are picked up: each with a
+ * test for listings of that event ("Dearborn Wanderlights at PPW" → the Wanderlights page).
+ */
+export async function cityEventPages(): Promise<{ url: string; match: (title: string) => boolean }[]> {
+  const page = await readPage(CITY_EVENTS);
+  if (!page) return [];
+  const seen = new Set<string>();
+  return page.links
+    .filter((l) => /^https:\/\/dearborn\.gov\/explore\/events\/[a-z0-9-]+\/?$/i.test(l.href) && l.text)
+    .filter((l) => !seen.has(l.href.toLowerCase()) && seen.add(l.href.toLowerCase()))
+    .map((l) => {
+      const name = words(l.text.replace(/\blearn more\b/i, ''));
+      return { url: l.href, match: (title: string) => name.length >= 4 && ` ${words(title)} `.includes(` ${name} `) };
+    });
+}
+
 let client: Anthropic | null = null;
 
 async function readDetails(e: Row, page: Page): Promise<Details | null> {
@@ -189,16 +211,19 @@ export async function webDetails(db: SupabaseClient) {
     .returns<Row[]>();
   if (error) throw error;
 
-  const due = data.filter(
-    (e) => (e.url || e.organizer?.website) && (!e.details_checked_at || Date.now() - Date.parse(e.details_checked_at) > RECHECK_MS),
-  );
+  // The city's signature events (Wanderlights, the Haunted Trail, the Memorial Day parade…) each have a page
+  // under dearborn.gov/explore/events; its calendar listings of them don't link there, so match by name.
+  const signature = await cityEventPages();
+  const pageFor = (e: Row) => e.url ?? signature.find((s) => s.match(e.title))?.url ?? e.organizer?.website ?? null;
+
+  const due = data.filter((e) => pageFor(e) && (!e.details_checked_at || Date.now() - Date.parse(e.details_checked_at) > RECHECK_MS));
   console.log(`[web details] ${due.length} of ${data.length} upcoming events due for a look at their website`);
 
   const pages = new Map<string, Page | null>();
   let asked = 0;
   let added = 0;
   for (const e of due) {
-    const url = e.url ?? e.organizer!.website!;
+    const url = pageFor(e)!;
     if (!pages.has(url)) pages.set(url, await readPage(url));
     const page = pages.get(url)!;
     const now = new Date().toISOString();

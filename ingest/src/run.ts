@@ -16,6 +16,7 @@ import type { OnSale } from './lib/on-sale.js';
 import { holidayEvents } from './sources/holidays.js';
 import { fetchHenryFordEvents, type HenryFordEvent } from './sources/thf.js';
 import { fetchBrassBandEvents, fetchConcertBandEvents } from './sources/bands.js';
+import { fetchMayorWalks } from './sources/city-walks.js';
 import { fetchTribeEvents, type TribeEvent } from './sources/tribe.js';
 
 type Source = { id: number; slug: string; kind: string; url: string; default_location: string | null };
@@ -34,6 +35,7 @@ const DEFAULT_SOURCES: Source[] = [
   { id: 0, slug: 'the-henry-ford', kind: 'thf', url: 'https://www.thehenryford.org/visit/things-to-do/calendar', default_location: null },
   { id: 0, slug: 'dearborn-community-concert-band', kind: 'band', url: 'https://dearborncommunityconcertband.behappyaboutit.com/concerts.html', default_location: null },
   { id: 0, slug: 'motor-city-brass-band', kind: 'band', url: 'https://www.mcbb.org/about/performances.html', default_location: null },
+  { id: 0, slug: 'mayors-neighborhood-walks', kind: 'walks', url: 'https://dearborn.gov/explore/events/mayors-neighborhood-walks', default_location: null },
   { id: 0, slug: 'dearborn-chamber', kind: 'tribe', url: 'https://www.dearbornareachamber.org/wp-json/tribe/events/v1/events', default_location: null },
 ];
 
@@ -46,6 +48,7 @@ async function fetchSource(src: Source, window: { from: Date; to: Date }): Promi
 function fetchRaw(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent | HenryFordEvent)[]> {
   if (src.kind === 'holidays') return Promise.resolve(holidayEvents(window));
   if (src.kind === 'thf') return fetchHenryFordEvents(window);
+  if (src.kind === 'walks') return fetchMayorWalks(src.url, window);
   if (src.slug === 'dearborn-community-concert-band') return fetchConcertBandEvents(window);
   if (src.slug === 'motor-city-brass-band') return fetchBrassBandEvents(window);
   return src.kind === 'tribe' ? fetchTribeEvents(src.url, window, src.default_location) : fetchIcalEvents(src.url, window);
@@ -104,7 +107,7 @@ async function main() {
   const categoryId = new Map(categories.map((c) => [c.slug, c.id]));
 
   const { data: sources, error: srcErr } = await db.from('sources')
-    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe', 'holidays', 'thf', 'band']).returns<Source[]>();
+    .select('id, slug, kind, url, default_location').eq('active', true).in('kind', ['ical', 'tribe', 'holidays', 'thf', 'band', 'walks']).returns<Source[]>();
   if (srcErr) throw srcErr;
 
   for (const src of sources) {
