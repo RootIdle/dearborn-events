@@ -27,6 +27,32 @@ if ($cfg['supabaseUrl'] && $cfg['supabaseAnonKey']) {
 }
 
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+// Event text keeps the import's formatting (ingest/src/lib/clean-text.ts): blank line between paragraphs,
+// "- " bullets (lines right under a bullet belong to it), **bold**. Escaped first, then formatted.
+$rich = function ($text) use ($h) {
+  $inline = fn($s) => preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', nl2br($h($s), false));
+  $out = '';
+  $list = [];
+  $flush = function () use (&$list, &$out, $inline) {
+    if ($list) $out .= '<ul>' . implode('', array_map(fn($i) => '<li>' . $inline($i) . '</li>', $list)) . '</ul>';
+    $list = [];
+  };
+  foreach (preg_split('/\n{2,}/', trim((string)$text)) as $chunk) {
+    $lines = array_values(array_filter(array_map('trim', explode("\n", $chunk)), 'strlen'));
+    if (!$lines) continue;
+    if (preg_match('/^[-•]\s/u', $lines[0])) {
+      foreach ($lines as $l) {
+        if (preg_match('/^[-•]\s+(.*)$/u', $l, $m)) $list[] = $m[1];
+        elseif ($list) $list[count($list) - 1] .= "\n" . $l;
+      }
+    } else {
+      $flush();
+      $out .= '<p>' . $inline(implode("\n", $lines)) . '</p>';
+    }
+  }
+  $flush();
+  return $out;
+};
 $tz = new DateTimeZone('America/Detroit');
 $when = '';
 if ($event) {
@@ -83,7 +109,7 @@ $self = $cfg['url'] . '/e/' . $id;
     <?php endif; ?>
   </div>
   <?php // Held back while the import's typo check has open questions. ?>
-  <?php if (!empty($event['description']) && empty($event['text_flags'])): ?><p><?= nl2br($h($event['description'])) ?></p><?php endif; ?>
+  <?php if (!empty($event['description']) && empty($event['text_flags'])): ?><div class="event-text"><?= $rich($event['description']) ?></div><?php endif; ?>
 </main>
 <footer class="site-footer"><div class="wrap"><span>Explore Dearborn is independent and not affiliated with the City of Dearborn.</span></div></footer>
 </body>

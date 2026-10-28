@@ -52,6 +52,8 @@ export type EventItem = {
   text_flags: string[] | null;
   /** What the event's own website adds (ingest/src/web-details.ts). */
   details: EventDetails | null;
+  /** Daily hours of a long run listed as one all-day event ("9:30 AM – 5 PM"), from the venue. */
+  hours_text: string | null;
   category: Category | null;
   venue: { name: string; address: string | null; lat: number | null; lng: number | null } | null;
   source: { slug: string; name: string } | null;
@@ -84,7 +86,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 

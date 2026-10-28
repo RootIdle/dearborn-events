@@ -1,4 +1,4 @@
-import { tidyText } from '../lib/clean-text.js';
+import { htmlToRichText, plainOf, tidyText } from '../lib/clean-text.js';
 import { categorize, dedupeHash, detroitWallTimeToUtc } from '../lib/normalize.js';
 import type { NormalizedEvent } from './ical.js';
 import { decodeEntities, plainText, type TribeEvent } from './tribe.js';
@@ -12,7 +12,8 @@ import { parseOnSale, type OnSale } from '../lib/on-sale.js';
  * Only Events and Exhibits come in: daily activities, films and tours are attractions, not events.
  * Members-only events and permanent exhibits ("Now Open") are left out.
  */
-export type HenryFordEvent = TribeEvent & { ticket_url: string | null; sold_out?: boolean } & Partial<OnSale>;
+/** hours_text: daily opening hours of a long run (an exhibit open 9:30 AM – 5 PM every day). */
+export type HenryFordEvent = TribeEvent & { ticket_url: string | null; sold_out?: boolean; hours_text?: string | null } & Partial<OnSale>;
 
 /** The answer to the page's "What time will tickets go on sale?", read with the description's queue time. */
 async function onSaleFromPage(page: string, content: string, firstShowing: Date): Promise<OnSale | null> {
@@ -105,6 +106,15 @@ function eachDay(a: Ymd, b: Ymd): Ymd[] {
   return out;
 }
 
+/** "9:30 a.m-5 p.m." → "9:30 AM – 5 PM", the way the app writes times. */
+export function tidyHours(timeCopy: string): string {
+  return timeCopy
+    .replace(/\b([ap])\.?\s?m\.?(?=\s|$|[-–,&])/gi, (_, a: string) => ` ${a.toUpperCase()}M`)
+    .replace(/\s*[-–—]\s*/g, ' – ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 /** End time of the first range in "5-7 p.m. & 7:30-9:30 p.m." or "9:30 a.m.-5 p.m.", as [hour, minute]. */
 export function endTime(timeCopy: string): [number, number] | null {
   const m = timeCopy.match(/\d{1,2}(?::\d{2})?\s*(?:[ap]\.m\.)?\s*[-–]\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.m\./i);
@@ -120,8 +130,7 @@ function priceOf(item: Item): { price_text: string | null; is_free: boolean | nu
   if (!text) return { price_text: null, is_free: null };
   // "Free admission for active-duty military" is free for some, not everyone.
   const free = /^(this event is )?free (to the public|museum admission)|^free admission(?! for)|is free to the public/i.test(text);
-  // "Free for members or with museum admission." is what most museum days say: it comes with admission.
-  if (/^((free for members or )?with (museum )?admission|included with (museum )?admission)\.?$/i.test(text)) return { price_text: 'Included with admission', is_free: false };
+  // The venue's own words ("Free for members or with museum admission."), which say who gets in how.
   return { price_text: text.length > 90 ? `${text.slice(0, 87).replace(/\s+\S*$/, '')}…` : text, is_free: free ? true : /admission|\$\d/i.test(text) ? false : null };
 }
 
@@ -162,17 +171,18 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
     // The venue names the place on cards; the spot inside it ("Anderson Theater") opens the description.
     const location = `${venue || 'The Henry Ford'}, ${ADDRESS}`;
     const times = item.TimeCopy ? decodeEntities(item.TimeCopy).trim() : '';
+    // Formatted like the page: paragraphs, the bulleted lists, bold names. The summary usually repeats the
+    // content's opening, and tidyText drops it then.
     const description = tidyText(
       [
-        spot ? `Where: ${spot}` : '',
-        // The summary is HTML too (<p>, <em>), sometimes entity-encoded: clean it like the content.
-        plainText(item.CardSummary || item.OverviewText || '') ?? '',
-        /[&,]/.test(times) ? `Times: ${times}` : '',
-        item.Content ? plainText(item.Content) : '',
+        spot ? `**Where:** ${spot}` : '',
+        htmlToRichText(item.CardSummary || item.OverviewText || '') ?? '',
+        /[&,]/.test(times) ? `**Times:** ${tidyHours(times)}` : '',
+        item.Content ? htmlToRichText(item.Content) : '',
       ].filter(Boolean).join('\n\n'),
     );
     // Seasonal dinners and nights out read as "meal" to the keyword rules; they're festivities here.
-    const category = type === 'Exhibit' ? 'arts-culture' : FESTIVE.test(title) ? 'festivals' : categorize(title, description);
+    const category = type === 'Exhibit' ? 'arts-culture' : FESTIVE.test(title) ? 'festivals' : categorize(title, plainOf(description));
     const end = endTime(times);
     const base = {
       title,
@@ -216,6 +226,8 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
         starts_at: o.start,
         ends_at: o.end,
         all_day: o.allDay,
+        // A long run (an exhibit) is one all-day listing; its daily hours say when to go.
+        hours_text: o.allDay && times ? tidyHours(times) : null,
         dedupe_hash: dedupeHash(`${title} ${o.start.toISOString().slice(11, 16)}`, o.start, location),
       } satisfies NormalizedEvent & HenryFordEvent);
     }

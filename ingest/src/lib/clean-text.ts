@@ -41,6 +41,57 @@ export function stripPageFurniture(html: string): string {
     .replace(/<div[^>]*class="[^"]*tribe-events-c-subscribe-dropdown[\s\S]*$/gi, '');
 }
 
+/**
+ * Event descriptions keep a small set of formatting, which the app, the share page and the translations all
+ * understand: paragraphs (separated by a blank line), bullets (lines starting "- "), **bold**, and line breaks.
+ * Lines right under a bullet, without a blank line between, belong to that bullet.
+ *
+ * This turns a page's HTML into that: paragraphs and headings stay apart, lists become bullets, bold stays bold.
+ * Whitespace inside the HTML (including line wraps some sites type into a paragraph) is just a space, as in a
+ * browser, so sentences are never broken mid-line.
+ */
+export function htmlToRichText(html: string): string | null {
+  let s = stripPageFurniture(html).replace(/<!--[\s\S]*?-->/g, '');
+  // A feed that sends the whole HTML encoded ("&lt;p&gt;…"): decode it once so its tags can be read.
+  if (!/<[a-z]/i.test(s) && /&lt;\/?[a-z]/i.test(s)) s = decodeEntities(s);
+  s = s
+    .replace(/\s+/g, ' ')
+    .replace(/<h[1-6]\b[^>]*>/gi, '\n\n**')
+    .replace(/<\/h[1-6]>/gi, '**\n\n')
+    .replace(/<\/?(strong|b)\b[^>]*>/gi, '**')
+    .replace(/<li\b[^>]*>/gi, '\n- ')
+    .replace(/<\/li>/gi, '\n')
+    .replace(/<\/?(ul|ol)\b[^>]*>/gi, '\n\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(p|div|section|article|blockquote|table|tr|header|footer|figure)\b[^>]*>/gi, '\n\n');
+  return tidyFormatting(stripMarkup(s));
+}
+
+/** Tidies the formatting: bold that hugs its words, no empty or unmatched bold, no empty bullets, clean spacing. */
+export function tidyFormatting(text: string | null): string | null {
+  if (!text) return text;
+  const lines = text.split('\n').map((raw) => {
+    let l = raw.replace(/[ \t]+/g, ' ').trim();
+    // "** Folk Art **" → "**Folk Art**", keeping the spaces that separate it from the words around it.
+    l = l.replace(/\*\*([^*]*?)\*\*/g, (_, inner: string) => {
+      const t = inner.trim();
+      if (!t) return inner;
+      return `${/^\s/.test(inner) ? ' ' : ''}**${t}**${/\s$/.test(inner) ? ' ' : ''}`;
+    });
+    // Bold that never closes on its line isn't bold.
+    if ((l.match(/\*\*/g) ?? []).length % 2) l = l.replace(/\*\*/g, '');
+    l = l.replace(/[ \t]+/g, ' ').trim();
+    return /^-\s*$/.test(l) ? '' : l.replace(/^-(?=\S)/, '- ');
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() || null;
+}
+
+/** The formatted text as plain sentences, for matching and one-line uses (taglines, highlights, alert bodies). */
+export function plainOf(text: string | null): string | null {
+  if (!text) return text;
+  return text.replace(/\*\*/g, '').replace(/^- /gm, '');
+}
+
 // Text that was UTF-8 but got decoded as Windows-1252 somewhere upstream.
 const MOJIBAKE: [RegExp, string][] = [
   [/â€™/g, '’'], [/â€˜/g, '‘'], [/â€œ/g, '“'], [/â€\u009d|â€\x9d/g, '”'], [/â€“/g, '–'], [/â€”/g, '–'], [/â€¦/g, '…'],
@@ -65,9 +116,24 @@ export function tidyText(input: string | null, repeats: (string | null | undefin
   lines = lines.filter((l) => !l || /[\p{L}\p{N}]/u.test(l));
   // A first line that only repeats the venue or host ("Michael A. Guido Theater") is already shown elsewhere.
   const first = lines.findIndex(Boolean);
-  if (first >= 0 && repeats.some((r) => r && lines[first].toLowerCase() === r.toLowerCase())) lines.splice(first, 1);
+  if (first >= 0 && repeats.some((r) => r && plainOf(lines[first])!.toLowerCase() === r.toLowerCase())) lines.splice(first, 1);
+  // Web leftovers: image and photo credits, and "click here" sentences whose link is gone.
+  lines = lines
+    .filter((l) => !/^(\*\*)?(image|photo)s?\s+(credits?|courtesy)\b/i.test(l))
+    .map((l) => l.replace(/[^.!?\n]*\b(click|tap) here\b[^.!?\n]*[.!?]?\s*/gi, '').trim());
 
-  const out = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  // A paragraph that only repeats the start of a later one (a summary above the full text) goes.
+  const key = (p: string) => plainOf(p)!.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const paras = lines.join('\n').split(/\n{2,}/);
+  const kept = paras.filter((p, i) => {
+    const k = key(p);
+    if (!k) return false;
+    // Only real sentences count as repeats; a short line ("Free") may well start a longer one ("Free parking…").
+    if (k.length < 40) return true;
+    return !paras.some((q, j) => j !== i && (j > i ? key(q).startsWith(k) : key(q) === k));
+  });
+
+  const out = tidyFormatting(kept.join('\n\n'));
   return out || null;
 }
 
@@ -94,7 +160,9 @@ export function rejoinWrappedLines(text: string | null): string | null {
     let k = out.length - 1;
     while (k >= 0 && !out[k]) k--;
     const prev = k >= 0 ? out[k] : null;
-    if (prev && !/[.!?:]$/.test(prev) && (/,$/.test(prev) || OPEN_END.test(prev) || /^[a-z]/.test(line))) {
+    // Bullets and bold headings are structure, not a sentence someone broke.
+    const structure = /^(- |\*\*)/.test(line) || /^\*\*.*\*\*:?$/.test(prev ?? '');
+    if (prev && !structure && !/[.!?:]$/.test(prev) && (/,$/.test(prev) || OPEN_END.test(prev) || /^[a-z]/.test(line))) {
       out.splice(k + 1);
       out[k] = `${prev} ${line}`;
       continue;

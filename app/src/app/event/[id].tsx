@@ -11,6 +11,7 @@ import { priceDetailOf, priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
+import { RichText } from '@/components/rich-text';
 import { ThemedText } from '@/components/themed-text';
 import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, Radius, Spacing } from '@/constants/theme';
@@ -217,9 +218,8 @@ export default function EventDetailScreen() {
           {description ? (
             <View style={styles.about}>
               <ThemedText style={styles.sectionTitle}>{t('event.about')}</ThemedText>
-              <ThemedText style={styles.description} numberOfLines={expanded ? undefined : 6}>
-                {description}
-              </ThemedText>
+              {/* Paragraphs, bullets and bold as the venue wrote them; the opening until "Read more". */}
+              <RichText text={description} style={styles.description} maxChars={expanded ? undefined : 280} />
               {description.length > 280 ? (
                 <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8}>
                   <ThemedText style={[styles.more, { color: theme.tint }]}>{expanded ? t('event.showLess') : t('event.readMore')}</ThemedText>

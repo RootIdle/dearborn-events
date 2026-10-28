@@ -20,6 +20,7 @@ export const ar: Dictionary = {
     tomorrow: 'غدًا',
     happeningNow: 'يحدث الآن',
     allDay: 'طوال اليوم',
+    daily: 'يوميًا، {hours}',
     until: 'حتى {time}',
     late: 'وقت متأخر',
     goodMorning: 'صباح الخير',

@@ -15,6 +15,7 @@ export const en = {
     tomorrow: 'Tomorrow',
     happeningNow: 'Happening now',
     allDay: 'All day',
+    daily: 'Daily, {hours}',
     until: 'until {time}',
     late: 'late',
     goodMorning: 'Good morning',

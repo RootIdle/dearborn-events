@@ -7,7 +7,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
-import { stripMarkup } from './lib/clean-text.js';
+import { plainOf, stripMarkup } from './lib/clean-text.js';
 import { alertRuleFor, normalizeText } from './lib/normalize.js';
 import { enrich } from './enrich.js';
 import { checkTickets } from './tickets.js';
@@ -155,6 +155,7 @@ async function main() {
           ? { price_text: e.price_text, is_free: e.is_free, organizer_name: e.organizer_name, image_origin_url: e.image_url }
           : {}),
         ...('ticket_url' in e ? { ticket_url: e.ticket_url } : {}),
+        ...('hours_text' in e ? { hours_text: e.hours_text ?? null } : {}),
         ...('sold_out' in e && e.sold_out !== undefined ? { sold_out: e.sold_out, sold_out_checked_at: runStartedAt } : {}),
         // When tickets go on sale, when the source says (The Henry Ford's event pages).
         ...(hasSale(e) ? { presale_at: e.presale_at?.toISOString() ?? null, on_sale_at: e.on_sale_at?.toISOString() ?? null, sale_queue_at: e.sale_queue_at?.toISOString() ?? null, sale_time_known: e.sale_time_known } : {}),
@@ -211,7 +212,8 @@ async function main() {
           event_id: eventId,
           source_id: src.id,
           title: e.title,
-          body: [e.location_text, e.description].filter(Boolean).join('\n') || null,
+          // Alerts show plain text: no bullet or bold markers.
+          body: [e.location_text, plainOf(e.description)].filter(Boolean).join('\n') || null,
           priority: rule.priority,
           starts_at: new Date(e.starts_at.getTime() - rule.leadDays * DAY).toISOString(),
           expires_at: (e.ends_at ?? new Date(e.starts_at.getTime() + DAY)).toISOString(),

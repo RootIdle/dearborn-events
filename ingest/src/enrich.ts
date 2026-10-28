@@ -18,7 +18,7 @@ import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
 import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
-import { suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
+import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
 import { localDate } from './lib/normalize.js';
@@ -329,15 +329,17 @@ export async function enrich(db: SupabaseClient) {
     // Sentences some sites break across lines ("…presented by" / "Howe-Peterson Funeral Home…") read as one again.
     let description = rejoinWrappedLines(tidyText(e.description, [e.venue?.name, organizer?.name, e.source.name]));
     for (const f of TEXT_FIXES) if (description) description = description.replace(f.match, f.replace);
-    const flags = suspiciousWords(description, allowedFor.get(`${e.source_id}|${e.external_uid}`));
+    // The checks below read sentences, not formatting (bullets, bold).
+    const plain = plainOf(description);
+    const flags = suspiciousWords(plain, allowedFor.get(`${e.source_id}|${e.external_uid}`));
     if (description !== e.description) patch.description = description;
     // The line under the event on Discover: from its own description, or none (held descriptions give none).
-    patch.tagline = flags.length ? null : tagline(description, title, e.location_text);
+    patch.tagline = flags.length ? null : tagline(plain, title, e.location_text);
     // "What to expect": facts the description states (registration, ages, dinner, live music…).
-    patch.highlights = flags.length ? [] : highlights(description);
+    patch.highlights = flags.length ? [] : highlights(plain);
     // "Tickets go on sale Nov 15 at 10 a.m." in a description (The Henry Ford's come from its pages instead).
     if (e.source.slug !== 'the-henry-ford') {
-      const sale = parseOnSale(description, new Date(e.starts_at));
+      const sale = parseOnSale(plain, new Date(e.starts_at));
       if (sale) Object.assign(patch, { presale_at: sale.presale_at?.toISOString() ?? null, on_sale_at: sale.on_sale_at?.toISOString() ?? null, sale_queue_at: sale.sale_queue_at?.toISOString() ?? null, sale_time_known: sale.sale_time_known });
     }
     patch.text_flags = flags.length ? flags : null;

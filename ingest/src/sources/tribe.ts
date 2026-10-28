@@ -1,5 +1,5 @@
 import { categorize, dedupeHash, detroitWallTimeToUtc, isCancelledTitle, stripStatusPrefix } from '../lib/normalize.js';
-import { decodeEntities, stripMarkup, stripPageFurniture } from '../lib/clean-text.js';
+import { decodeEntities, htmlToRichText, stripMarkup, stripPageFurniture } from '../lib/clean-text.js';
 import type { NormalizedEvent } from './ical.js';
 
 // Shared with the other sources; lives with the rest of the text cleanup.
@@ -94,7 +94,8 @@ export async function fetchTribeEvents(
       const title = tameCaps(stripStatusPrefix(rawTitle));
       const startsAt = wallTime(e.start_date);
       const endsAt = e.end_date ? wallTime(e.end_date) : null;
-      const description = plainText(e.description ?? '');
+      // Kept formatted: paragraphs, bullets, bold (see lib/clean-text htmlToRichText).
+      const description = htmlToRichText(e.description ?? '');
       const location = venueText(e.venue) ?? defaultLocation;
       out.push({
         external_uid: String(e.id),

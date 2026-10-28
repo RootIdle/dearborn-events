@@ -31,6 +31,7 @@ Write clear Modern Standard Arabic that reads naturally to everyday readers — 
 - City bodies get their usual Arabic names (City Council → مجلس المدينة, Planning Commission → لجنة التخطيط, Zoning Board of Appeals → مجلس استئناف تقسيم المناطق).
 - Keep proper names of venues, businesses, organizations and people in their original form unless they have a well-known Arabic name.
 - Keep numbers, times, addresses, phone numbers and URLs exactly as written, with Western digits.
+- Descriptions are formatted: a blank line between paragraphs, lines starting with "- " are bullets (a line right under a bullet belongs to it), and **bold** marks names and labels. Keep exactly the same structure in Arabic: the same paragraphs, bullets and bold, with "- " and "**" unchanged.
 - The tagline is the one line under the event in the feed: translate it as a short line, under 45 characters.
 - Never add or drop information. If a description or tagline is null, return null.
 Return one item per input id.`;

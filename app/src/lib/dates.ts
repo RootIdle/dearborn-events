@@ -66,21 +66,23 @@ export function dateBadge(d: string | Date) {
   return { month: getLang() === 'en' ? month.toUpperCase() : month, day: dayNumFmt().format(new Date(d)) };
 }
 
-export function formatEventWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean }): string {
+export function formatEventWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean; hours_text?: string | null }): string {
   if (e.all_day) {
     const last = e.ends_at ? new Date(new Date(e.ends_at).getTime() - 1) : null;
-    return last && dayKey(last) !== dayKey(e.starts_at)
-      ? `${shortDateFmt().format(new Date(e.starts_at))} – ${shortDateFmt().format(last)}`
-      : t('dates.allDay');
+    // A long run (an exhibit): its dates, then its daily hours when the venue gives them.
+    const span = last && dayKey(last) !== dayKey(e.starts_at) ? `${shortDateFmt().format(new Date(e.starts_at))} – ${shortDateFmt().format(last)}` : null;
+    if (e.hours_text) return span ? `${span}\n${t('dates.daily', { hours: e.hours_text })}` : e.hours_text;
+    return span ?? t('dates.allDay');
   }
   return e.ends_at ? `${formatTime(e.starts_at)} – ${formatTime(e.ends_at)}` : formatTime(e.starts_at);
 }
 
 /** "Sat, Oct 20 · 8:00 PM" — the accent line on event cards. */
-export function formatCardWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean }): string {
+export function formatCardWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean; hours_text?: string | null }): string {
   const running = isHappeningNow(e);
   const day = running ? t('dates.happeningNow') : formatDayHeading(e.starts_at);
-  if (e.all_day) return running ? day : `${day} · ${t('dates.allDay')}`;
+  // An exhibit's daily hours say more than "All day".
+  if (e.all_day) return e.hours_text ? `${day} · ${e.hours_text}` : running ? day : `${day} · ${t('dates.allDay')}`;
   if (running) return `${day} · ${t('dates.until', { time: e.ends_at ? formatTime(e.ends_at) : t('dates.late') })}`;
   return `${day} · ${formatTime(e.starts_at)}`;
 }
