@@ -2,17 +2,29 @@
 const TZ = 'America/Detroit';
 
 /**
- * The seasonal effect shown on Discover when the app opens (components/festive-effect.tsx): what falls,
- * rises or twinkles, by date in Dearborn. Ramadan and the Eids follow the lunar calendar, so they move
- * about 11 days earlier each year and can share a month with another theme (Ramadan 2027 starts around
- * Feb 7, a week before Valentine's Day): then both show together.
+ * The seasonal scene shown on Discover when the app opens (components/festive-effect.tsx draws it): what
+ * falls, floats, flies or glows, by date in Dearborn. Ramadan and the Eids follow the lunar calendar, so they
+ * move about 11 days earlier each year and can share a month with another theme (Ramadan 2027 starts around
+ * Feb 8, a week before Valentine's Day): then both show together.
  */
-export type Motion = 'fall' | 'fireworks' | 'lights';
-/**
- * snow: soft glowing flakes fill the air around the pieces (winter, Christmas).
- * flutter: pieces tumble in 3D as they fall, like leaves, petals and paper hearts.
- */
-export type Festive = { key: string; motion: Motion; pieces: string[]; snow?: boolean; flutter?: boolean };
+export type Layer =
+  | 'snow' // soft flakes with depth, crystals up close
+  | 'leaves' // autumn maple and oak leaves tumbling in 3D
+  | 'leavesEarly' // late-summer greens turning gold
+  | 'leavesHalloween' // deep orange and crimson
+  | 'bats'
+  | 'petals' // cherry blossom
+  | 'hearts' // glossy hearts floating up
+  | 'clover' // shamrocks
+  | 'sunlight' // warm light leak and drifting bokeh
+  | 'butterflies'
+  | 'fireworks'
+  | 'lights' // string of Christmas bulbs
+  | 'moon' // glowing crescent
+  | 'lanterns' // Ramadan lanterns swaying on chains
+  | 'stars' // golden twinkles
+  | 'confetti'; // metallic confetti bursts
+export type Festive = { key: string; layers: Layer[] };
 
 /**
  * Approximate start of Ramadan (first fast) and Eid al-Fitr / Eid al-Adha, from the Umm al-Qura calendar.
@@ -26,26 +38,23 @@ const LUNAR: Record<number, { ramadan: string; fitr: string; adha: string }> = {
   2030: { ramadan: '2030-01-06', fitr: '2030-02-05', adha: '2030-04-13' },
 };
 
-const RAMADAN = ['🌙', '⭐', '🏮', '✨'];
-const EID = ['🌙', '✨', '🎉', '⭐'];
-
 /** Days between two YYYY-MM-DD dates (b - a). */
 const days = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
 
-/** Month themes, with a few dated ones (the week around the 4th of July, Halloween, Valentine's). */
+/** Month themes, with a few dated ones (the week around the 4th of July, Halloween). */
 function monthTheme(m: number, d: number): Festive | null {
-  if (m === 1) return { key: 'snow', motion: 'fall', pieces: ['❄️', '❅', '❆'], snow: true };
-  if (m === 2) return { key: 'love', motion: 'fall', pieces: ['💕', '❤️', '💘', '💗'], flutter: true };
-  if (m === 3) return { key: 'clover', motion: 'fall', pieces: ['☘️', '🍀', '☘️'], flutter: true };
-  if (m === 4) return { key: 'spring', motion: 'fall', pieces: ['🌸', '🌷', '🌼'], flutter: true };
-  if (m === 5) return { key: 'bloom', motion: 'fall', pieces: ['🌷', '🌸', '🦋'], flutter: true };
-  if (m === 6) return { key: 'summer', motion: 'fall', pieces: ['☀️', '🌻', '🦋'] };
-  if (m === 7 && d <= 7) return { key: 'fireworks', motion: 'fireworks', pieces: [] };
-  if (m === 7 || m === 8) return { key: 'summer', motion: 'fall', pieces: ['☀️', '🌻', '🍉'] };
-  if (m === 9) return d >= 22 ? { key: 'fall', motion: 'fall', pieces: ['🍂', '🍁', '🍂'], flutter: true } : { key: 'school', motion: 'fall', pieces: ['🍎', '✏️', '📚'] };
-  if (m === 10) return d >= 15 ? { key: 'halloween', motion: 'fall', pieces: ['🍂', '🎃', '🍁', '🦇', '🍂'], flutter: true } : { key: 'fall', motion: 'fall', pieces: ['🍂', '🍁', '🍂'], flutter: true };
-  if (m === 11) return { key: 'fall', motion: 'fall', pieces: ['🍁', '🍂', '🍁'], flutter: true };
-  if (m === 12) return { key: 'christmas', motion: 'lights', pieces: ['❄️', '❅', '❆'], snow: true };
+  if (m === 1) return { key: 'snow', layers: ['snow'] };
+  if (m === 2) return { key: 'love', layers: ['hearts'] };
+  if (m === 3) return { key: 'clover', layers: ['clover', 'stars'] };
+  if (m === 4) return { key: 'spring', layers: ['petals'] };
+  if (m === 5) return { key: 'bloom', layers: ['sunlight', 'petals'] };
+  if (m === 6) return { key: 'summer', layers: ['sunlight', 'butterflies'] };
+  if (m === 7 && d <= 7) return { key: 'fireworks', layers: ['fireworks'] };
+  if (m === 7 || m === 8) return { key: 'summer', layers: ['sunlight', 'butterflies'] };
+  if (m === 9) return d >= 22 ? { key: 'fall', layers: ['leaves'] } : { key: 'lateSummer', layers: ['sunlight', 'leavesEarly'] };
+  if (m === 10) return d >= 15 ? { key: 'halloween', layers: ['leavesHalloween', 'bats'] } : { key: 'fall', layers: ['leaves'] };
+  if (m === 11) return { key: 'fall', layers: ['leaves'] };
+  if (m === 12) return { key: 'christmas', layers: ['lights', 'snow'] };
   return null;
 }
 
@@ -58,13 +67,14 @@ export function festiveFor(now = new Date()): Festive | null {
     // Eid: three days of celebration.
     for (const eid of [lunar.fitr, lunar.adha]) {
       const n = days(eid, today);
-      if (n >= 0 && n < 3) return { key: 'eid', motion: 'fall', pieces: EID };
+      if (n >= 0 && n < 3) return { key: 'eid', layers: ['moon', 'confetti', 'stars'] };
     }
     // Ramadan: from the evening before the first fast until Eid. Sharing a month with another theme, show both
-    // (February 2027: crescents and lanterns with Valentine's hearts).
+    // (February 2027: lanterns with Valentine's hearts).
     if (days(lunar.ramadan, today) >= -1 && days(today, lunar.fitr) > 0) {
-      if (base && base.motion === 'fall' && base.key !== 'snow') return { key: `ramadan+${base.key}`, motion: 'fall', pieces: [...RAMADAN, ...base.pieces.slice(0, 2)], flutter: base.flutter };
-      return { key: 'ramadan', motion: 'fall', pieces: RAMADAN };
+      const ramadan: Layer[] = ['moon', 'lanterns', 'stars'];
+      if (base && !base.layers.some((l) => l === 'fireworks' || l === 'lights')) return { key: `ramadan+${base.key}`, layers: [...ramadan, ...base.layers] };
+      return { key: 'ramadan', layers: ramadan };
     }
   }
   return base;
