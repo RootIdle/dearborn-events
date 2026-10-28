@@ -77,6 +77,8 @@ async function main() {
         messages: [{ role: 'user', content: JSON.stringify(input) }],
       });
     } catch (err) {
+      // Account or request problems (no credit, bad key, rate limit) won't get better by splitting: stop here.
+      if (err instanceof Anthropic.APIError) throw err;
       if (batch.length > 1) {
         const half = Math.ceil(batch.length / 2);
         console.warn(`  ${label}: too long or unreadable, splitting (${(err as Error).message.slice(0, 80)})`);
