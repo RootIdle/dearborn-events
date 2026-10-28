@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -172,8 +173,30 @@ export async function signInWithApple(): Promise<boolean> {
   }
 }
 
-/** Google via Supabase OAuth in an in-app browser sheet (works in Expo Go). Returns false if cancelled. */
+/** Google's native sign-in (not in Expo Go), so iOS asks to use "google.com" rather than our Supabase address. */
+const nativeGoogle = Platform.OS === 'ios' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient;
+
+/** Google sign-in. Returns false if the user cancelled. */
 export async function signInWithGoogle(): Promise<boolean> {
+  if (!nativeGoogle) return signInWithGoogleWeb();
+  const { GoogleSignin, isErrorWithCode, statusCodes } = await import('@react-native-google-signin/google-signin');
+  // The ID token is issued for the web client (already trusted by Supabase); the iOS client runs the sheet.
+  GoogleSignin.configure({ iosClientId: App.googleIosClientId, webClientId: App.googleWebClientId });
+  try {
+    const res = await GoogleSignin.signIn();
+    if (res.type === 'cancelled') return false;
+    if (!res.data.idToken) throw new Error('Google did not return an identity token.');
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: res.data.idToken });
+    if (error) throw error;
+    return true;
+  } catch (e) {
+    if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return false;
+    throw e;
+  }
+}
+
+/** Google via Supabase OAuth in an in-app browser sheet: Expo Go and Android. Returns false if cancelled. */
+async function signInWithGoogleWeb(): Promise<boolean> {
   const redirectTo = Linking.createURL('auth-callback');
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -194,6 +217,11 @@ export async function signInWithGoogle(): Promise<boolean> {
 
 export async function signOut() {
   await supabase.auth.signOut();
+  // Forget the Google account too, so the next sign-in offers the account picker again.
+  if (nativeGoogle) {
+    const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+    await GoogleSignin.signOut().catch(() => {});
+  }
 }
 
 export async function deleteAccount() {

@@ -14,6 +14,9 @@
       "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleName": "Explore Dearborn"
       }
     },
     "android": {
@@ -47,7 +50,8 @@
         "expo-calendar",
         {
           "writeOnlyAccess": true,
-          "writeOnlyCalendarPermission": "Allow $(PRODUCT_NAME) to add events you choose to your calendar."
+          "calendarPermission": "Allow Explore Dearborn to add events you choose to your calendar.",
+          "writeOnlyCalendarPermission": "Allow Explore Dearborn to add events you choose to your calendar."
         }
       ],
       "expo-font",
@@ -55,6 +59,10 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-apple-authentication",
+      [
+        "@react-native-google-signin/google-signin",
+        { "iosUrlScheme": "com.googleusercontent.apps.1078197152560-i0cmuir2pi64o0e71q7nd6uql88rmcuu" }
+      ],
       [
         "expo-localization",
         {
