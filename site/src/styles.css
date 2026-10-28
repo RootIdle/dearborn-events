@@ -272,3 +272,12 @@ section { padding: 56px 0; }
 .report-event .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
 .report-event .btn { margin-top: var(--space-2); }
 @media (max-width: 560px) { .report-event { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- My promotions (/promote/my/) */
+.report-event:not(:has(img)) { grid-template-columns: 1fr; }
+.mp-list .report-event { margin: var(--space-4) 0; }
+.mp-list .report-event .btn { margin-top: var(--space-2); }
+.card-empty { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); color: var(--ink-muted); }
+#my-promotions .submit-form { margin: var(--space-6) 0; }
+#my-promotions .submit-form .btn.ghost { margin-inline-start: var(--space-2); }
+.mp-step[hidden] { display: none !important; }

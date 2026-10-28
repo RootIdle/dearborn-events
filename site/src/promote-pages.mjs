@@ -150,8 +150,97 @@ export function reportPage(cfg) {
   <h2>Day by day</h2>
   <div class="report-chart" data-r="chart"></div>
   <p class="hint">Views count each person once a day. Taps are opens of your event; ticket taps are taps on Get tickets. Saves and likes are what people did with your event during the promotion.</p>
-  <p class="no-print"><button class="btn ghost" type="button" onclick="print()">Save as PDF</button></p>
+  <p class="no-print"><button class="btn ghost" type="button" onclick="print()">Save as PDF</button> <a class="btn ghost" href="/promote/my/">All my promotions</a></p>
 </article>
 <script src="/assets/report.js?v=${cfg.buildId}" defer></script>`;
   return layout({ lang: 'en', page: 'report', title: 'Promotion results | Explore Dearborn', description: 'Your promotion results.', body, cfg, noindex: true });
+}
+
+/** The organizer portal: sign in with an emailed code, then every promotion booked under that email. */
+export function myPromotionsPage(cfg) {
+  const body = `
+<article class="legal report" id="my-promotions" data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}">
+  <p class="meta">Explore Dearborn · For organizers</p>
+  <h1>My promotions</h1>
+  <p class="lead">See the status and results of every promotion booked with your email.</p>
+  <form class="submit-form mp-step" data-step="email" novalidate>
+    <label class="f" for="mp-email"><span>Your email</span><input id="mp-email" name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr"></label>
+    <p class="hint">Use the email you booked with. We’ll send you a 6-digit code.</p>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+    <button class="btn" type="submit">Email me a code</button>
+  </form>
+  <form class="submit-form mp-step" data-step="code" hidden novalidate>
+    <label class="f" for="mp-code"><span>6-digit code</span><input id="mp-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required dir="ltr"></label>
+    <p class="hint" data-mp="sent"></p>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+    <button class="btn" type="submit">Show my promotions</button>
+    <button class="btn ghost" type="button" data-mp="back">Use a different email</button>
+  </form>
+  <div class="mp-step" data-step="list" hidden>
+    <p class="hint" data-mp="who"></p>
+    <div class="mp-list" data-mp="list"></div>
+    <p><a class="btn ghost" href="/promote/">Promote another event</a> <button class="btn ghost" type="button" data-mp="out">Sign out</button></p>
+  </div>
+  <p class="hint">Questions about a promotion? <a href="/contact/?topic=promote">Contact us</a>. See the <a href="/promote/terms/">Promotion Terms</a>.</p>
+</article>
+<script src="/assets/my-promotions.js?v=${cfg.buildId}" defer></script>`;
+  return layout({ lang: 'en', page: 'promote/my', title: 'My promotions | Explore Dearborn', description: 'Status and results of your Explore Dearborn promotions.', body, cfg, noindex: true });
+}
+
+/** The terms for buying a promotion. Draft for legal review; prices themselves live on /promote/. */
+export function promoteTermsPage(cfg) {
+  const mail = '<a href="mailto:admin@spectecle.com">admin@spectecle.com</a>';
+  const body = `
+<article class="legal">
+<h1>Promotion Terms</h1>
+<p class="meta">Effective October 27, 2026</p>
+<p>These Promotion Terms apply when you buy or receive a Boost or Featured promotion (a “Promotion”) for an event in Explore Dearborn, a product developed by Spectecle LLC (“Spectecle,” “we,” “us”). They add to our <a href="/terms/">Terms of Use</a> and <a href="/privacy/">Privacy Policy</a>, which also apply. Where they differ about a Promotion, these Promotion Terms control.</p>
+
+<h2>1. What a Promotion is</h2>
+<p><strong>Boost</strong> places your event first in “Happening soon,” the row at the top of the Discover screen, and near the top of the Discover feed, for 7 or 14 days. <strong>Featured</strong> places your event in the large Featured card on Discover for 1 or 2 weeks, shared in turns with up to two other Featured events, and includes everything in Boost. Placements are limited (3 Featured and 6 Boost at a time). Current prices are shown on the <a href="/promote/">Promote</a> page and at checkout; the price at checkout is the price you pay.</p>
+
+<h2>2. What can be promoted</h2>
+<p>Events people can attend in or near Dearborn, Michigan: concerts, shows, festivals, markets, classes, fundraisers, sports, grand openings and similar. We do not sell general advertising for businesses, products or services. You must be at least 18 and authorized to promote the event.</p>
+
+<h2>3. Review and approval</h2>
+<p>Every Promotion is reviewed before it runs, usually within one business day. We may approve, decline or remove any Promotion at our discretion, including if the event or its content is inaccurate, unlawful, misleading, offensive, unsafe, or not a good fit for the app. Paying for a Promotion does not change how we present an event’s name, date, time or place, and does not let you edit them.</p>
+
+<h2>4. Your content and responsibilities</h2>
+<p>You are responsible for your event and for the information and images you provide. You confirm they are accurate, lawful and yours to use, and you grant us the license described in our Terms of Use to display them in the Product and in our marketing of the Product. Tell us promptly if your event changes or is cancelled.</p>
+
+<h2>5. Labeling</h2>
+<p>Featured placements are labeled “Featured.” A Promotion is a paid placement and is not a recommendation or endorsement by Spectecle.</p>
+
+<h2>6. Payment</h2>
+<p>Payments are processed by Stripe. At checkout your card is authorized, not charged. We charge it when we approve your Promotion. If we decline it, the authorization is released and you pay nothing. Authorizations expire after about 7 days; if we have not reviewed your Promotion by then, it is declined and you are not charged.</p>
+
+<h2>7. Timing</h2>
+<p>Boost starts on the day it is approved. Featured starts on the start date you chose. A Promotion ends at the end of its term or when your event ends, whichever comes first. Promotions step aside automatically while an event is sold out or cancelled.</p>
+
+<h2>8. Cancellations and refunds</h2>
+<ul>
+<li><strong>Declined by us:</strong> nothing is charged.</li>
+<li><strong>Your event is cancelled:</strong> a full refund if the Promotion has not started, or a refund for the unused days if it has.</li>
+<li><strong>You cancel before the Promotion starts:</strong> a full refund. Email us before the start date.</li>
+<li><strong>You cancel after it starts:</strong> no refund, except as required by law.</li>
+<li><strong>We remove a Promotion</strong> for reasons other than a breach of these terms: a refund for the unused days.</li>
+</ul>
+<p>Refunds go back to the original payment method. Card processing fees are not refundable where the law allows.</p>
+
+<h2>9. Results</h2>
+<p>You get a private results link and can see all your Promotions at <a href="/promote/my/">My promotions</a>. Views count each person once a day; taps are opens of your event; ticket taps are taps on its ticket button. Results are estimates from the app and may differ from other tools. <strong>We do not guarantee any number of views, taps, ticket sales or attendance.</strong> Results never identify individual people.</p>
+
+<h2>10. Availability</h2>
+<p>We try to keep the app running and your Promotion visible, but we do not guarantee it will be shown to any particular person, in any particular position, or without interruption. If the app is unavailable for a significant part of your Promotion because of a problem on our side, contact us and we will extend it or refund the affected days.</p>
+
+<h2>11. Limits on our liability</h2>
+<p>The disclaimers and limits of liability in our Terms of Use apply to Promotions. Our total liability for any Promotion will not exceed the amount you paid for it.</p>
+
+<h2>12. Changes</h2>
+<p>We may change these Promotion Terms or our prices by posting a new version. A Promotion you have already bought keeps the terms and price in effect when you bought it.</p>
+
+<h2>13. Contact</h2>
+<p>Spectecle LLC, ${mail}. For a specific Promotion, include the event name and the email you booked with.</p>
+</article>`;
+  return layout({ lang: 'en', page: 'promote/terms', title: 'Promotion Terms | Explore Dearborn', description: 'The terms for promoting an event in Explore Dearborn.', body, cfg });
 }

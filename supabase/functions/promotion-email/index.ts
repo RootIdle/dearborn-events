@@ -52,7 +52,7 @@ function message(p: { contact_name: string; kind: string; starts_on: string; end
     : `Your ${what} promotion for “${title}” starts ${day(p.starts_on)} and runs through ${day(p.ends_on)}.`;
   const subject = `Your Explore Dearborn results: ${title}`;
   const details = p.event ? `${p.event.title}\n${whenOf(p.event)}${p.event.location_text ? `\n${p.event.location_text}` : ''}\n\n` : '';
-  const text = `Hi ${p.contact_name},\n\n${intro}\n\n${details}Follow its results here, updated every day: views, people reached, taps and ticket taps.\n${link}\n\nThanks for being part of Explore Dearborn.\nhello@exploredearborn.com`;
+  const text = `Hi ${p.contact_name},\n\n${intro}\n\n${details}Follow its results here, updated every day: views, people reached, taps and ticket taps.\n${link}\n\nAll your promotions, any time: ${SITE()}/promote/my/\n\nThanks for being part of Explore Dearborn.\nhello@exploredearborn.com`;
   const html = `<!doctype html><html><body style="margin:0;background:#f7f4ee;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#12232b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
@@ -63,6 +63,7 @@ function message(p: { contact_name: string; kind: string; starts_on: string; end
 ${eventCard(p.event)}
 <p style="margin:0 0 22px">Follow its results here, updated every day: views, people reached, taps and ticket taps.</p>
 <p style="margin:0 0 26px"><a href="${link}" style="display:inline-block;background:#0e4a5c;color:#ffffff;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:10px">See your results</a></p>
+<p style="margin:0 0 14px;color:#4f6670;font-size:14px">See all your promotions any time at <a href="${SITE()}/promote/my/" style="color:#0e4a5c">My promotions</a>.</p>
 <p style="margin:0;color:#4f6670;font-size:14px">Thanks for being part of Explore Dearborn.<br>Questions? Just reply to this email.</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, text, html };

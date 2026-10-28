@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { contactPage, homePage, notFoundPage, privacyPage, submitPage, supportPage, termsPage } from './src/pages.mjs';
-import { promotePage, promoteThanksPage, reportPage } from './src/promote-pages.mjs';
+import { myPromotionsPage, promotePage, promoteTermsPage, promoteThanksPage, reportPage } from './src/promote-pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
@@ -37,6 +37,9 @@ write('ar/advertise/index.html', promotePage('ar', cfg, 'advertise'));
 write('promote/thanks/index.html', promoteThanksPage('en', cfg));
 write('ar/promote/thanks/index.html', promoteThanksPage('ar', cfg));
 write('report/index.html', reportPage(cfg));
+write('promote/my/index.html', myPromotionsPage(cfg));
+write('promote/terms/index.html', promoteTermsPage(cfg));
+write('assets/my-promotions.js', readFileSync(join(here, 'src/my-promotions.js')));
 write('assets/promote.js', readFileSync(join(here, 'src/promote.js')));
 write('assets/report.js', readFileSync(join(here, 'src/report.js')));
 write('submit/index.html', submitPage('en', cfg));
@@ -94,7 +97,7 @@ if (cfg.appleTeamId) {
 write('robots.txt', `User-agent: *\nDisallow: /e/\nDisallow: /admin/\nDisallow: /report/\nDisallow: /promote/thanks/\nSitemap: ${cfg.url}/sitemap.xml\n`);
 write(
   'sitemap.xml',
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/promote/', '/ar/promote/', '/privacy/', '/terms/', '/support/', '/contact/', '/ar/contact/', '/submit/', '/ar/submit/']
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['/', '/ar/', '/promote/', '/ar/promote/', '/promote/terms/', '/privacy/', '/terms/', '/support/', '/contact/', '/ar/contact/', '/submit/', '/ar/submit/']
     .map((p) => `  <url><loc>${cfg.url}${p}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 );
