@@ -1,6 +1,9 @@
 import { categorize, dedupeHash, detroitWallTimeToUtc, isCancelledTitle, stripStatusPrefix } from '../lib/normalize.js';
-import { stripPageFurniture } from '../lib/clean-text.js';
+import { decodeEntities, stripMarkup, stripPageFurniture } from '../lib/clean-text.js';
 import type { NormalizedEvent } from './ical.js';
+
+// Shared with the other sources; lives with the rest of the text cleanup.
+export { decodeEntities };
 
 /** A feed event plus the extras The Events Calendar sends (image, price, organizer). */
 export type TribeEvent = NormalizedEvent & {
@@ -37,23 +40,9 @@ function wallTime(s: string): Date {
 
 const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
 
-const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '–', mdash: '–', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…',
-  eacute: 'é', egrave: 'è', aacute: 'á', agrave: 'à', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', ccedil: 'ç', uuml: 'ü', ouml: 'ö', auml: 'ä',
-  reg: '®', trade: '™', copy: '©', bull: '•', middot: '·', deg: '°' };
-
-export function decodeEntities(s: string): string {
-  return s
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
-}
-
 export function plainText(html: string): string | null {
-  const text = decodeEntities(
-    stripPageFurniture(html)
-      .replace(/<br\s*\/?>|<\/p>|<\/h\d>|<\/li>/gi, '\n')
-      .replace(/<[^>]+>/g, ''),
-  )
+  // stripMarkup also catches tags the feed sent encoded ("&lt;em&gt;"), which decoding alone would bring back.
+  const text = stripMarkup(stripPageFurniture(html))
     .replace(/[ \t]+/g, ' ')
     .replace(/\n\s*\n+/g, '\n\n')
     .trim();

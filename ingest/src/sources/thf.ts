@@ -165,7 +165,8 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
     const description = tidyText(
       [
         spot ? `Where: ${spot}` : '',
-        decodeEntities(item.CardSummary || item.OverviewText || '').trim(),
+        // The summary is HTML too (<p>, <em>), sometimes entity-encoded: clean it like the content.
+        plainText(item.CardSummary || item.OverviewText || '') ?? '',
         /[&,]/.test(times) ? `Times: ${times}` : '',
         item.Content ? plainText(item.Content) : '',
       ].filter(Boolean).join('\n\n'),

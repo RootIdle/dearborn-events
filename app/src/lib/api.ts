@@ -92,10 +92,23 @@ const EVENT_SELECT =
 export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar' | 'description_ar'> & Partial<Pick<EventItem, 'tagline' | 'tagline_ar'>>) {
   const ar = getLang() === 'ar';
   return {
-    title: (ar && e.title_ar) || e.title,
-    description: (ar && e.title_ar ? e.description_ar : null) ?? e.description,
-    tagline: (ar && e.tagline_ar) || e.tagline || null,
+    title: noMarkup((ar && e.title_ar) || e.title),
+    description: noMarkup((ar && e.title_ar ? e.description_ar : null) ?? e.description),
+    tagline: noMarkup((ar && e.tagline_ar) || e.tagline || null),
   };
+}
+
+/**
+ * Last line of defense: the import already removes HTML from feeds (ingest/src/lib/clean-text.ts stripMarkup),
+ * but a stray "<p>" or "<em>" should never reach the screen. Line-breaking tags become new lines.
+ */
+function noMarkup<T extends string | null>(s: T): T {
+  if (!s || !/<\/?[a-z][^>]*>/i.test(s)) return s;
+  return s
+    .replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li)>/gi, '\n')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim() as T;
 }
 
 /** "Why go" and the fun fact, in the current language (English until translated). */

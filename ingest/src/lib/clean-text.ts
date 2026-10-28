@@ -1,5 +1,34 @@
 import words from 'an-array-of-english-words' with { type: 'json' };
 
+const ENTITIES: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', ndash: '–', mdash: '–', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…',
+  eacute: 'é', egrave: 'è', aacute: 'á', agrave: 'à', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', ccedil: 'ç', uuml: 'ü', ouml: 'ö', auml: 'ä',
+  reg: '®', trade: '™', copy: '©', bull: '•', middot: '·', deg: '°' };
+
+/** Decodes HTML entities (&amp; &#8217; &rsquo; …); unknown names stay as written. */
+export function decodeEntities(s: string): string {
+  return s
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
+}
+
+/**
+ * Removes any HTML a feed left in the text, including tags that only appear once entities are decoded
+ * (a feed sending "&lt;em&gt;" instead of "<em>"), and decodes entities. Line-breaking tags become new lines.
+ * A "<" not followed by a letter ("Kids <12 free") is left alone.
+ */
+export function stripMarkup(text: string): string;
+export function stripMarkup(text: string | null): string | null;
+export function stripMarkup(text: string | null): string | null {
+  if (!text) return text;
+  let s = text;
+  // Up to three passes: each decode can reveal another layer ("&amp;lt;em&amp;gt;" → "&lt;em&gt;" → "<em>").
+  for (let pass = 0; pass < 3 && /<\/?[a-z][^>]*>|&(#x?[0-9a-f]+|[a-z]+);/i.test(s); pass++) {
+    s = decodeEntities(s.replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li|tr)>/gi, '\n').replace(/<\/?[a-z][^>]*>/gi, ''));
+  }
+  return s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /**
  * Venue websites wrap the description in page furniture. Strip it before it becomes text:
  * The Events Calendar's date line (empty spans around an "@"), its "Add to calendar" export menu,

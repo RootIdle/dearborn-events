@@ -7,6 +7,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 
+import { stripMarkup } from './lib/clean-text.js';
 import { alertRuleFor, normalizeText } from './lib/normalize.js';
 import { enrich } from './enrich.js';
 import { checkTickets } from './tickets.js';
@@ -36,7 +37,13 @@ const DEFAULT_SOURCES: Source[] = [
   { id: 0, slug: 'dearborn-chamber', kind: 'tribe', url: 'https://www.dearbornareachamber.org/wp-json/tribe/events/v1/events', default_location: null },
 ];
 
-function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent | HenryFordEvent)[]> {
+/** Every source's events, with any HTML a feed left in titles and descriptions removed before anything is saved. */
+async function fetchSource(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent | HenryFordEvent)[]> {
+  const events = await fetchRaw(src, window);
+  return events.map((e) => ({ ...e, title: stripMarkup(e.title), description: stripMarkup(e.description) }));
+}
+
+function fetchRaw(src: Source, window: { from: Date; to: Date }): Promise<(NormalizedEvent | TribeEvent | HenryFordEvent)[]> {
   if (src.kind === 'holidays') return Promise.resolve(holidayEvents(window));
   if (src.kind === 'thf') return fetchHenryFordEvents(window);
   if (src.slug === 'dearborn-community-concert-band') return fetchConcertBandEvents(window);
