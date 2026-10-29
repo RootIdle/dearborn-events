@@ -16,7 +16,8 @@ export async function loadEditorContext(): Promise<{ categories: Category[]; adm
   return { categories: c.data ?? [], adminSource: s.data?.id ?? null };
 }
 
-type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: 'scheduled' | 'cancelled' };
+/** One date of an event; label names a special one ("Preview Gala"), location one held elsewhere. */
+type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: 'scheduled' | 'cancelled'; label?: string; location?: string };
 
 export type EventRow = {
   id: string;
@@ -65,8 +66,9 @@ const OVERRIDABLE = [
 ] as const;
 type Overridable = (typeof OVERRIDABLE)[number];
 
-type DateRow = { starts_at: string; ends_at: string; all_day: boolean; status: Session['status'] };
-type Form = Omit<Record<Overridable, unknown>, 'sessions'> & { venue_name: string; address: string; dates: DateRow[] };
+type DateRow = { starts_at: string; ends_at: string; all_day: boolean; status: Session['status']; label: string; location: string };
+/** merged: other listings of the same event folded into this one (hidden on save). */
+type Form = Omit<Record<Overridable, unknown>, 'sessions'> & { venue_name: string; address: string; dates: DateRow[]; merged: { id: string; title: string }[] };
 
 /** Reviewed, and nothing the app shows has changed since. */
 const isReviewed = (e: EventRow) => !!e.reviewed_fp && e.reviewed_fp === fingerprint(e);
@@ -87,8 +89,9 @@ function toForm(e: EventRow | null): Form {
     hidden: e?.hidden ?? false,
     status: e?.status ?? 'scheduled',
     dates: (e?.sessions?.length ?? 0) > 1
-      ? e!.sessions!.map((s) => ({ starts_at: toLocalInput(s.starts_at), ends_at: toLocalInput(s.ends_at), all_day: s.all_day, status: s.status }))
+      ? e!.sessions!.map((s) => ({ starts_at: toLocalInput(s.starts_at), ends_at: toLocalInput(s.ends_at), all_day: s.all_day, status: s.status, label: s.label ?? '', location: s.location ?? '' }))
       : [],
+    merged: [],
     ...(e ? placeOf(e) : { venue_name: '', address: '' }),
   };
 }
@@ -118,7 +121,7 @@ function toDb(f: Form): Record<Overridable, unknown> {
     .map((d) => {
       const starts_at = fromLocalInput(d.starts_at)!;
       const ends_at = d.ends_at ? fromLocalInput(d.ends_at) : d.all_day ? endOfDay(starts_at) : null;
-      return { starts_at, ends_at, all_day: d.all_day, status: d.status };
+      return { starts_at, ends_at, all_day: d.all_day, status: d.status, ...(d.label.trim() ? { label: d.label.trim() } : {}), ...(d.location.trim() ? { location: d.location.trim() } : {}) };
     })
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   out.sessions = sessions.length > 1 ? sessions : null;
@@ -424,9 +427,11 @@ export function EventEditor({
       if (error) throw error;
       // Dates kept as an edit too, so the event moves on to its next date as they pass.
       await saveCorrections(adminSource, uid, data.id, next.sessions ? { sessions: next.sessions } : {}, place);
+      await hideMerged(data.id);
       return data.id;
     }
     if (!dirty) return event.id;
+    if (f.merged.length && !next.sessions) throw new Error('Merging needs the dates list: keep at least two dates.');
     const before = toDb(initial);
     const changes = Object.fromEntries(OVERRIDABLE.filter((k) => JSON.stringify(next[k]) !== JSON.stringify(before[k])).map((k) => [k, next[k]]));
     // Dates edited: send the whole schedule (the database works out the next date from it).
@@ -434,7 +439,23 @@ export function EventEditor({
       if (next.sessions) changes.sessions = next.sessions;
     }
     await saveCorrections(event.source_id, event.external_uid, event.id, changes, place);
+    await hideMerged(event.id);
     return event.id;
+  };
+
+  /** Listings merged into this one: hidden through an edit (kept through imports) and pointed at this event. */
+  const hideMerged = async (into: string) => {
+    for (const m of f.merged) {
+      const other = await loadEventForEdit(m.id);
+      if (!other) continue;
+      const now = new Date().toISOString();
+      const { error } = await supabase.from('event_corrections').insert({
+        source_id: other.source_id, external_uid: other.external_uid, event_id: other.id, field: 'override',
+        proposed_value: { hidden: true }, status: 'approved', reviewed_at: now, note: `Merged into “${String(f.title)}”`,
+      });
+      if (error && error.code !== '23505') throw error;
+      await supabase.from('events').update({ hidden: true, duplicate_of: into }).eq('id', other.id);
+    }
   };
 
   const run = async (fn: () => Promise<void>) => {
@@ -560,10 +581,12 @@ export function EventEditor({
                   <label className="check"><input type="checkbox" checked={d.all_day} onChange={(e) => setDate(i, { all_day: e.target.checked })} /> All day</label>
                   <label className="check"><input type="checkbox" checked={d.status === 'cancelled'} onChange={(e) => setDate(i, { status: e.target.checked ? 'cancelled' : 'scheduled' })} /> Cancelled</label>
                   <button className="btn small danger" onClick={() => set('dates', f.dates.filter((_, j) => j !== i))} aria-label="Remove this date">✕</button>
+                  <input className="date-label" placeholder="Label (optional): Preview Gala, Opening day…" value={d.label} onChange={(e) => setDate(i, { label: e.target.value })} />
+                  <input className="date-place" placeholder="Different place for this date (optional)" value={d.location} onChange={(e) => setDate(i, { location: e.target.value })} />
                 </div>
               ))}
               <div className="row">
-                <button className="btn small" onClick={() => set('dates', [...f.dates, { ...f.dates[f.dates.length - 1], status: 'scheduled' }])}>+ Add a date</button>
+                <button className="btn small" onClick={() => set('dates', [...f.dates, { ...f.dates[f.dates.length - 1], status: 'scheduled', label: '' }])}>+ Add a date</button>
                 <span className="faint">One listing in the app, with every date inside it. It shows under its next date.</span>
               </div>
             </div>
@@ -578,7 +601,7 @@ export function EventEditor({
                 <button
                   className="btn small"
                   onClick={() => {
-                    const first: DateRow = { starts_at: String(f.starts_at ?? ''), ends_at: String(f.ends_at ?? ''), all_day: !!f.all_day, status: 'scheduled' };
+                    const first: DateRow = { starts_at: String(f.starts_at ?? ''), ends_at: String(f.ends_at ?? ''), all_day: !!f.all_day, status: 'scheduled', label: '', location: '' };
                     set('dates', [first, { ...first }]);
                   }}>
                   + It's on more than one date
@@ -587,6 +610,29 @@ export function EventEditor({
             </>
           )}
           {text('hours_text', 'Daily hours (long runs, e.g. “10 AM – 5 PM”)', { full: true, placeholder: 'Only for exhibits and runs listed as all day' })}
+          {event ? (
+            <MergeListings
+              eventId={event.id}
+              merged={f.merged}
+              onMerge={(other) => {
+                // Its dates join this event's list (with its place when it's elsewhere); it's hidden on save.
+                const here = f.venue_name.trim().toLowerCase();
+                const place = other.venue?.name ?? other.location_text?.split(',')[0] ?? '';
+                const elsewhere = place && place.trim().toLowerCase() !== here ? (other.location_text ?? place) : '';
+                const theirs: DateRow[] = (other.sessions?.length ?? 0) > 1
+                  ? other.sessions!.map((s) => ({ starts_at: toLocalInput(s.starts_at), ends_at: toLocalInput(s.ends_at), all_day: s.all_day, status: s.status, label: s.label ?? '', location: s.location ?? elsewhere }))
+                  : [{ starts_at: toLocalInput(other.starts_at), ends_at: toLocalInput(other.ends_at), all_day: other.all_day, status: other.status === 'cancelled' ? 'cancelled' : 'scheduled', label: '', location: elsewhere }];
+                const mine: DateRow[] = f.dates.length
+                  ? f.dates
+                  : [{ starts_at: String(f.starts_at ?? ''), ends_at: String(f.ends_at ?? ''), all_day: !!f.all_day, status: 'scheduled', label: '', location: '' }];
+                setF((prev) => ({
+                  ...prev,
+                  dates: [...mine, ...theirs].sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+                  merged: [...prev.merged, { id: other.id, title: other.title }],
+                }));
+              }}
+            />
+          ) : null}
         </Section>
 
         <Section title="Where">
@@ -666,6 +712,57 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3>{title}</h3>
       <div className="form">{children}</div>
     </section>
+  );
+}
+
+/** Finds another listing of the same event (any source) to fold into this one. */
+function MergeListings({ eventId, merged, onMerge }: { eventId: string; merged: { id: string; title: string }[]; onMerge: (e: EventRow) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<EventRow[]>([]);
+
+  useEffect(() => {
+    if (!open || q.trim().length < 2) return setFound([]);
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('events').select(SELECT)
+        .ilike('title', `%${q.trim().replace(/[%_]/g, ' ')}%`)
+        .neq('id', eventId).is('duplicate_of', null).eq('hidden', false)
+        .gte('starts_at', new Date(Date.now() - 86_400_000).toISOString())
+        .order('starts_at').limit(12).returns<EventRow[]>();
+      setFound((data ?? []).filter((e) => !merged.some((m) => m.id === e.id)));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [open, q, eventId, merged]);
+
+  return (
+    <div className="field full merge">
+      {merged.length ? (
+        <div className="notice warn">
+          Merging on save: {merged.map((m) => `“${m.title}”`).join(', ')}. Their dates are in the list above; they’ll be hidden from the app.
+        </div>
+      ) : null}
+      {open ? (
+        <>
+          <label>Same event listed again? Find the other listing</label>
+          <input autoFocus placeholder="Search by title" value={q} onChange={(e) => setQ(e.target.value)} />
+          {found.map((e) => (
+            <div key={e.id} className="merge-row">
+              <div>
+                <b>{e.title}</b>{' '}
+                <span className="faint">
+                  {fmtDate(e.starts_at, !e.all_day)}
+                  {(e.sessions?.length ?? 0) > 1 ? ` · ${e.sessions!.length} dates` : ''} · {e.venue?.name ?? e.location_text ?? 'no place'} · {e.source?.slug === 'admin' ? 'you' : e.source?.name}
+                </span>
+              </div>
+              <button className="btn small" onClick={() => onMerge(e)}>Merge into this one</button>
+            </div>
+          ))}
+          {q.trim().length >= 2 && !found.length ? <span className="faint">No other upcoming listings match.</span> : null}
+        </>
+      ) : (
+        <button className="btn small" onClick={() => setOpen(true)}>⇄ Merge another listing of this event into this one</button>
+      )}
+    </div>
   );
 }
 

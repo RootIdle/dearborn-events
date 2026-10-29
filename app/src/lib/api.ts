@@ -65,7 +65,8 @@ export type EventItem = {
 export type Organizer = { name: string; website: string | null; instagram: string | null; events_url: string | null };
 
 /** Read from the event's website: hours, a companion app and good-to-know lines, in English and Arabic. */
-export type EventSession = { starts_at: string; ends_at: string | null; all_day: boolean; status: 'scheduled' | 'cancelled' };
+/** One date of an event; label names a special one ("Preview Gala"), location one held elsewhere. */
+export type EventSession = { starts_at: string; ends_at: string | null; all_day: boolean; status: 'scheduled' | 'cancelled'; label?: string; location?: string };
 
 export type EventDetails = {
   source_url: string;

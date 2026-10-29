@@ -66,7 +66,7 @@ export function dateBadge(d: string | Date) {
   return { month: getLang() === 'en' ? month.toUpperCase() : month, day: dayNumFmt().format(new Date(d)) };
 }
 
-type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: string };
+type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: string; label?: string; location?: string };
 type Whenable = { starts_at: string; ends_at: string | null; all_day: boolean; hours_text?: string | null; sessions?: Session[] | null };
 
 const MAX_DATES = 6;
@@ -94,7 +94,9 @@ export function formatEventWhen(e: Whenable): string {
     const list = upcomingSessions(e.sessions);
     const lines = list.slice(0, MAX_DATES).map((s) => {
       const time = s.all_day ? t('dates.allDay') : s.ends_at ? `${formatTime(s.starts_at)} – ${formatTime(s.ends_at)}` : formatTime(s.starts_at);
-      return `${shortDateFmt().format(new Date(s.starts_at))} · ${time}${s.status === 'cancelled' ? ` · ${t('event.cancelled')}` : ''}`;
+      // A special date's name ("Preview Gala") and a date somewhere else than the rest.
+      const extra = [s.label, s.location?.split(',')[0], s.status === 'cancelled' ? t('event.cancelled') : null].filter(Boolean).join(' · ');
+      return `${shortDateFmt().format(new Date(s.starts_at))} · ${time}${extra ? ` · ${extra}` : ''}`;
     });
     if (list.length > MAX_DATES) lines.push(t('dates.moreDates', { count: list.length - MAX_DATES }));
     return lines.join('\n');
