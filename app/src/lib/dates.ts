@@ -66,7 +66,39 @@ export function dateBadge(d: string | Date) {
   return { month: getLang() === 'en' ? month.toUpperCase() : month, day: dayNumFmt().format(new Date(d)) };
 }
 
-export function formatEventWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean; hours_text?: string | null }): string {
+type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: string };
+type Whenable = { starts_at: string; ends_at: string | null; all_day: boolean; hours_text?: string | null; sessions?: Session[] | null };
+
+const MAX_DATES = 6;
+
+/** The dates still to come (all of them once the last has passed). */
+function upcomingSessions(sessions: Session[]): Session[] {
+  const left = sessions.filter((s) => new Date(s.ends_at ?? s.starts_at).getTime() > Date.now());
+  return left.length ? left : sessions;
+}
+
+const isSeries = (e: Whenable): e is Whenable & { sessions: Session[] } => (e.sessions?.length ?? 0) > 1;
+
+/** The When heading: the day, or the first and last day of an event on several dates. */
+export function formatEventDates(e: Whenable): string {
+  if (!isSeries(e)) return formatLongDate(e.starts_at);
+  const list = upcomingSessions(e.sessions);
+  const first = list[0].starts_at;
+  const last = list[list.length - 1].starts_at;
+  return dayKey(first) === dayKey(last) ? formatLongDate(first) : `${shortDateFmt().format(new Date(first))} – ${shortDateFmt().format(new Date(last))}`;
+}
+
+export function formatEventWhen(e: Whenable): string {
+  // Several dates: each one on its own line ("Sat, Oct 31 · 10:00 AM – 5:00 PM").
+  if (isSeries(e)) {
+    const list = upcomingSessions(e.sessions);
+    const lines = list.slice(0, MAX_DATES).map((s) => {
+      const time = s.all_day ? t('dates.allDay') : s.ends_at ? `${formatTime(s.starts_at)} – ${formatTime(s.ends_at)}` : formatTime(s.starts_at);
+      return `${shortDateFmt().format(new Date(s.starts_at))} · ${time}${s.status === 'cancelled' ? ` · ${t('event.cancelled')}` : ''}`;
+    });
+    if (list.length > MAX_DATES) lines.push(t('dates.moreDates', { count: list.length - MAX_DATES }));
+    return lines.join('\n');
+  }
   if (e.all_day) {
     const last = e.ends_at ? new Date(new Date(e.ends_at).getTime() - 1) : null;
     // A long run (an exhibit): its dates, then its daily hours when the venue gives them.

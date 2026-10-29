@@ -5,10 +5,11 @@
  *   npm run ingest            # write to the database in .env
  *   npm run ingest -- --dry   # parse and print a summary only
  */
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { plainOf, stripMarkup } from './lib/clean-text.js';
 import { alertRuleFor, normalizeText } from './lib/normalize.js';
+import { mergeSeries } from './lib/series.js';
 import { enrich } from './enrich.js';
 import { checkTickets } from './tickets.js';
 import { fetchIcalEvents, type NormalizedEvent } from './sources/ical.js';
@@ -81,6 +82,27 @@ function summarize(events: NormalizedEvent[]) {
   console.log(`  cancelled: ${events.filter((e) => e.status === 'cancelled').length}, alerts: ${events.filter((e) => alertRuleFor(e.title)).length}`);
 }
 
+/**
+ * Decided fixes for dates now folded into a series move to the series (place, link, image, OK'd words), so they
+ * aren't asked again. Time and status fixes were for one date and are dropped, as are pending ones
+ * (the next page check proposes them for the series).
+ */
+async function carryCorrections(db: SupabaseClient, sourceId: number, uids: string[], seriesOf: Map<string, string>) {
+  const { data, error } = await db.from('event_corrections').select('id, external_uid, field, status').eq('source_id', sourceId).in('external_uid', uids);
+  if (error) throw error;
+  for (const c of data) {
+    const keep = c.status !== 'pending' && ['location', 'url', 'image', 'text'].includes(c.field);
+    const { error: moveErr } = keep
+      ? await db.from('event_corrections').update({ external_uid: seriesOf.get(c.external_uid), event_id: null }).eq('id', c.id)
+      : { error: null };
+    // Not kept, or the series already has the same fix (one per value): remove it.
+    if (!keep || moveErr?.code === '23505') {
+      const { error: delErr } = await db.from('event_corrections').delete().eq('id', c.id);
+      if (delErr) throw delErr;
+    } else if (moveErr) throw moveErr;
+  }
+}
+
 async function main() {
   const now = new Date();
   const window = { from: new Date(now.getTime() - LOOKBACK_DAYS * DAY), to: new Date(now.getTime() + HORIZON_DAYS * DAY) };
@@ -135,7 +157,18 @@ async function main() {
       const takenHashes = new Set(taken.map((t) => t.dedupe_hash));
       const fresh = events.filter((e) => !takenHashes.has(e.dedupe_hash));
 
-      const rows = fresh.map((e) => ({
+      // One listing per event, with every date inside it (lib/series.ts).
+      const { data: known, error: knownErr } = await db.from('events').select('external_uid').eq('source_id', src.id).like('external_uid', 'series:%');
+      if (knownErr) throw knownErr;
+      const { merged, members } = mergeSeries(fresh, new Set(known.map((k) => k.external_uid)), now);
+      // The separate per-date rows those dates had before: the series row replaces them.
+      for (const batch of chunk([...members.keys()], 200)) {
+        await carryCorrections(db, src.id, batch, members);
+        const { error } = await db.from('events').delete().eq('source_id', src.id).in('external_uid', batch);
+        if (error) throw error;
+      }
+
+      const rows = merged.map((e) => ({
         source_id: src.id,
         external_uid: e.external_uid,
         title: e.title,
@@ -143,6 +176,7 @@ async function main() {
         starts_at: e.starts_at.toISOString(),
         ends_at: e.ends_at?.toISOString() ?? null,
         all_day: e.all_day,
+        sessions: e.sessions,
         location_text: e.location_text,
         venue_id: e.location_text ? venueId.get(normalizeText(e.location_text)) ?? null : null,
         category_id: categoryId.get(e.category_slug) ?? categoryId.get('community'),
@@ -207,7 +241,7 @@ async function main() {
 
       // Closures, siren tests, voting -> alerts shown ahead of the date.
       const idByUid = new Map(saved.map((s) => [s.external_uid, s.id]));
-      const alerts = fresh.flatMap((e) => {
+      const alerts = merged.flatMap((e) => {
         const rule = alertRuleFor(e.title);
         const eventId = idByUid.get(e.external_uid);
         if (!rule || !eventId || e.status === 'cancelled') return [];
@@ -227,7 +261,7 @@ async function main() {
         if (error) throw error;
       }
 
-      console.log(`  saved ${saved.length}, skipped ${events.length - fresh.length} cross-source dupes, pruned ${pruned ?? 0}, alerts ${alerts.length}`);
+      console.log(`  saved ${saved.length} (${members.size} dates folded into series), skipped ${events.length - fresh.length} cross-source dupes, pruned ${pruned ?? 0}, alerts ${alerts.length}`);
       await db.from('sources').update({ last_run_at: runStartedAt, last_status: 'ok', last_count: saved.length }).eq('id', src.id);
     } catch (err) {
       console.error(`  FAILED:`, err);

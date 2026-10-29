@@ -16,6 +16,7 @@ export const en = {
     happeningNow: 'Happening now',
     allDay: 'All day',
     daily: 'Daily, {hours}',
+    moreDates: '+{count} more dates',
     until: 'until {time}',
     late: 'late',
     goodMorning: 'Good morning',

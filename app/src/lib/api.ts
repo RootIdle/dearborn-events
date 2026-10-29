@@ -20,6 +20,8 @@ export type EventItem = {
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
+  /** Every date of an event listed more than once, soonest first (starts_at is the next one). Null for one date. */
+  sessions: EventSession[] | null;
   location_text: string | null;
   url: string | null;
   image_url: string | null;
@@ -63,6 +65,8 @@ export type EventItem = {
 export type Organizer = { name: string; website: string | null; instagram: string | null; events_url: string | null };
 
 /** Read from the event's website: hours, a companion app and good-to-know lines, in English and Arabic. */
+export type EventSession = { starts_at: string; ends_at: string | null; all_day: boolean; status: 'scheduled' | 'cancelled' };
+
 export type EventDetails = {
   source_url: string;
   hours: string | null;
@@ -86,7 +90,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 

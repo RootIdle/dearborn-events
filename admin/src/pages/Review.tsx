@@ -56,6 +56,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [removed, setRemoved] = useState<Removed[]>([]);
   const [filter, setFilter] = useState<string>('all');
+  const [q, setQ] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [ctx, setCtx] = useState<{ categories: Category[]; adminSource: number | null } | null>(null);
@@ -153,9 +154,17 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   };
 
   if (!items) return <p className="muted">Loading…</p>;
-  const kinds = [...new Set(items.map((c) => c.field))];
-  const shown = filter === 'all' ? items : items.filter((c) => c.field === filter);
   const nothing = !items.length && !drafts.length && !alerts.length && !removed.length;
+  // Search by event name across every section.
+  const term = q.trim().toLowerCase();
+  const matches = (...texts: (string | null | undefined)[]) => !term || texts.some((t) => t?.toLowerCase().includes(term));
+  const alertsShown = alerts.filter((a) => matches(a.title));
+  const removedShown = removed.filter((e) => matches(e.title));
+  const draftsShown = drafts.filter((d) => matches(d.extracted?.title, d.caption));
+  const fixes = items.filter((c) => matches(c.event?.title));
+  const kinds = [...new Set(fixes.map((c) => c.field))];
+  const shown = filter === 'all' ? fixes : fixes.filter((c) => c.field === filter);
+  const noMatch = !nothing && !alertsShown.length && !removedShown.length && !draftsShown.length && !fixes.length;
 
   return (
     <>
@@ -166,13 +175,19 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
         </div>
       </div>
       {msg ? <div className={`notice ${msg.ok ? 'ok' : 'err'}`}>{msg.text}</div> : null}
-      {nothing ? <div className="card empty">All caught up. Nothing waiting for review.</div> : null}
+      {nothing ? <div className="card empty">All caught up. Nothing waiting for review.</div> : (
+        <div className="toolbar">
+          <input type="search" placeholder="Search by event name" value={q} onChange={(e) => setQ(e.target.value)} />
+          {term ? <button className="btn small" onClick={() => setQ('')}>Clear</button> : null}
+        </div>
+      )}
+      {noMatch ? <div className="card empty">Nothing in the queue matches “{q.trim()}”.</div> : null}
 
-      {alerts.length ? (
+      {alertsShown.length ? (
         <section style={{ marginBottom: 28 }}>
-          <h2>New city alerts ({alerts.length})</h2>
+          <h2>New city alerts ({alertsShown.length})</h2>
           <div className="grid">
-            {alerts.map((a) => (
+            {alertsShown.map((a) => (
               <div className="card" key={a.id}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <div>
@@ -192,12 +207,12 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
         </section>
       ) : null}
 
-      {removed.length ? (
+      {removedShown.length ? (
         <section style={{ marginBottom: 28 }}>
-          <h2>No longer listed by the source ({removed.length})</h2>
+          <h2>No longer listed by the source ({removedShown.length})</h2>
           <p className="muted">These upcoming events disappeared from their source, often because they were cancelled. They’re hidden from the app until you decide. Check the organizer’s page first.</p>
           <div className="grid">
-            {removed.map((e) => (
+            {removedShown.map((e) => (
               <div className="card" key={e.id}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <div>
@@ -215,26 +230,26 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
         </section>
       ) : null}
 
-      {drafts.length ? (
+      {draftsShown.length ? (
         <section style={{ marginBottom: 28 }}>
-          <h2>Instagram drafts ({drafts.length})</h2>
+          <h2>Instagram drafts ({draftsShown.length})</h2>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))' }}>
-            {drafts.map((d) => (
+            {draftsShown.map((d) => (
               <DraftCard key={d.id} draft={d} busy={busy} onDecide={publishDraft} />
             ))}
           </div>
         </section>
       ) : null}
 
-      {items.length ? (
+      {fixes.length ? (
         <>
-          <h2>Page fixes ({items.length})</h2>
+          <h2>Page fixes ({fixes.length})</h2>
           <div className="toolbar">
             <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="all">All kinds ({items.length})</option>
+              <option value="all">All kinds ({fixes.length})</option>
               {kinds.map((k) => (
                 <option key={k} value={k}>
-                  {LABEL[k]} ({items.filter((c) => c.field === k).length})
+                  {LABEL[k]} ({fixes.filter((c) => c.field === k).length})
                 </option>
               ))}
             </select>

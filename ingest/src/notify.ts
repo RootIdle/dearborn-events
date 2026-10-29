@@ -43,6 +43,8 @@ type Ev = {
   status: string;
   location_text: string | null;
   notify_snapshot: Snapshot | null;
+  /** Every date of an event listed more than once (ingest/src/lib/series.ts); starts_at is the next one. */
+  sessions: { starts_at: string }[] | null;
   venue: { name: string } | null;
   description: string | null;
   sold_out: boolean;
@@ -51,11 +53,16 @@ type Ev = {
   sale_queue_at: string | null;
   sale_time_known: boolean;
 };
-type Snapshot = { starts_at: string; ends_at: string | null; all_day: boolean; place: string | null; status: string };
+type Snapshot = { starts_at: string; ends_at: string | null; all_day: boolean; place: string | null; status: string; sessions?: string[] };
 type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement' | 'on_sale' | 'city_alert'; dedupe_key: string; event_id: string | null; title: string; body: string };
 
 const placeOf = (e: Ev) => e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
-const snapshotOf = (e: Ev): Snapshot => ({ starts_at: e.starts_at, ends_at: e.ends_at, all_day: e.all_day, place: placeOf(e), status: e.status });
+const snapshotOf = (e: Ev): Snapshot => ({
+  starts_at: e.starts_at, ends_at: e.ends_at, all_day: e.all_day, place: placeOf(e), status: e.status,
+  ...(e.sessions?.length ? { sessions: e.sessions.map((s) => s.starts_at) } : {}),
+});
+/** A series moving on to its next listed date is not a new time. */
+const sameDateListed = (old: Snapshot, snap: Snapshot) => !!old.sessions?.some((s) => Date.parse(s) === Date.parse(snap.starts_at));
 const hash = (s: Snapshot) => createHash('md5').update(JSON.stringify(s)).digest('hex').slice(0, 12);
 
 function when(e: Pick<Ev, 'starts_at' | 'all_day'>, lang: 'en' | 'ar') {
@@ -137,7 +144,7 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
 
   const { data: events, error: eErr } = await db
     .from('events')
-    .select('id, title, title_ar, starts_at, ends_at, all_day, status, location_text, notify_snapshot, description, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, venue:venues(name)')
+    .select('id, title, title_ar, starts_at, ends_at, all_day, status, location_text, notify_snapshot, sessions, description, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, venue:venues(name)')
     .gte('starts_at', new Date(now).toISOString())
     .is('duplicate_of', null)
     .eq('hidden', false)
@@ -168,7 +175,7 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
       const parts: string[] = [];
       if (snap.status === 'cancelled' && old.status !== 'cancelled') parts.push(lang === 'ar' ? 'أُلغيت هذه الفعالية.' : 'This event is cancelled.');
       else {
-        if (snap.starts_at !== old.starts_at || snap.all_day !== old.all_day) parts.push(lang === 'ar' ? `الموعد الجديد: ${when(e, lang)}.` : `New time: ${when(e, lang)}.`);
+        if ((snap.starts_at !== old.starts_at && !sameDateListed(old, snap)) || snap.all_day !== old.all_day) parts.push(lang === 'ar' ? `الموعد الجديد: ${when(e, lang)}.` : `New time: ${when(e, lang)}.`);
         if (snap.place !== old.place && snap.place) parts.push(lang === 'ar' ? `المكان الجديد: ${snap.place}.` : `New place: ${snap.place}.`);
       }
       if (!parts.length) continue; // e.g. only the end time moved: not worth a buzz
@@ -185,7 +192,8 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
       const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
       const place = placeOf(e);
       messages.push({
-        token: t.token, kind: 'reminder', event_id: e.id, dedupe_key: `reminder:${e.id}`,
+        // A series reminds before each of its dates.
+        token: t.token, kind: 'reminder', event_id: e.id, dedupe_key: e.sessions?.length ? `reminder:${e.id}:${e.starts_at}` : `reminder:${e.id}`,
         title: clip(`${emojiFor(e.title, e.description)} ${lang === 'ar' ? 'غدًا' : 'Tomorrow'}: ${titleIn(e, lang)}`, 60),
         body: `${[when(e, lang), place].filter(Boolean).join(' · ')}. ${lang === 'ar' ? 'نراك هناك!' : 'See you there!'}`,
       });

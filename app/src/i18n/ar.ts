@@ -21,6 +21,7 @@ export const ar: Dictionary = {
     happeningNow: 'يحدث الآن',
     allDay: 'طوال اليوم',
     daily: 'يوميًا، {hours}',
+    moreDates: '+{count} مواعيد أخرى',
     until: 'حتى {time}',
     late: 'وقت متأخر',
     goodMorning: 'صباح الخير',

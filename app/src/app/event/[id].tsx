@@ -21,7 +21,7 @@ import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
-import { formatDayHeading, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
+import { formatDayHeading, formatEventDates, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
 import { expectations, ticketInfo } from '@/lib/expect';
 import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
@@ -115,6 +115,8 @@ export default function EventDetailScreen() {
   const tickets = ticketInfo(event);
   // Only real events take RSVPs; city notices, holidays and alerts can still be liked and saved.
   const attendable = event.kind === 'event';
+  // An event on several dates lists them all, on a full-width When tile.
+  const series = (event.sessions?.length ?? 0) > 1;
   // Only web links: a listing can't make the app open another app or a scheme.
   const webUrl = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
 
@@ -151,11 +153,12 @@ export default function EventDetailScreen() {
             <Tile
               label={t('event.when')}
               icon="calendar"
-              title={formatLongDate(event.starts_at)}
+              title={formatEventDates(event)}
               detail={formatEventWhen(event)}
               colors={{ bg: Brand.teal, fg: Brand.onBrand }}
               onPress={!cancelled ? () => addToCalendar(event) : undefined}
               actionIcon="plus"
+              wide={series}
             />
             <Tile
               label={t('event.what')}
@@ -185,7 +188,7 @@ export default function EventDetailScreen() {
                 colors={{ bg: theme.tintSoft, fg: theme.text }}
                 onPress={() => openMaps(event)}
                 actionIcon="arrow.triangle.turn.up.right.diamond.fill"
-                wide={!tickets}
+                wide={series ? !!tickets : !tickets}
               />
             ) : null}
             {text.tagline || expect.length ? (
