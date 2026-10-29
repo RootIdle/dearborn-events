@@ -1,6 +1,7 @@
 // Promotions on the website. Loads the packages (prices live in the database), builds the Boost / Featured
-// choices on /promote/ and on the submit form, searches upcoming events on /promote/, and starts Stripe
-// Checkout through the promotion-checkout function. The submit form calls EDPromote after its own submit.
+// choices on /promote/ and on the submit form, searches upcoming events on /promote/, and sends the request to
+// the promotion-request function. Nothing is paid here: the team invoices it (Zoho Books) after review.
+// The submit form calls EDPromote after its own submit.
 (function () {
   var cache = null;
 
@@ -53,22 +54,22 @@
     });
   }
 
-  /** Starts Checkout and sends the browser to Stripe. Resolves with an error message if it can't. */
-  function checkout(d, body) {
-    return fetch(d.url + '/functions/v1/promotion-checkout', {
+  /** Sends the request, then shows the thanks page. Resolves with an error message if it can't. */
+  function request(d, body) {
+    return fetch(d.url + '/functions/v1/promotion-request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: d.key, Authorization: 'Bearer ' + d.key },
       body: JSON.stringify(Object.assign({ lang: d.lang }, body)),
     })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (j) {
-        if (j && j.url) { location.href = j.url; return null; }
+        if (j && j.ok) { location.href = (d.lang === 'ar' ? '/ar' : '') + '/promote/thanks/?p=' + encodeURIComponent(j.id); return null; }
         return (j && j.error) || 'error';
       })
       .catch(function () { return 'error'; });
   }
 
-  window.EDPromote = { buildOptions: buildOptions, checkout: checkout, fillPrices: fillPrices };
+  window.EDPromote = { buildOptions: buildOptions, request: request, fillPrices: fillPrices };
 
   // ------------------------------------------------------------------ /promote/
   var form = document.getElementById('promote-form');
@@ -84,7 +85,6 @@
 
   fillPrices(d);
   buildOptions(form.querySelector('.promo-options'), d);
-  if (/[?&]cancelled=1/.test(location.search)) show(d.cancelled, true);
 
   // Event search: upcoming events that can be promoted.
   var search = form.querySelector('#p-search');
@@ -136,7 +136,7 @@
     button.disabled = true;
     button.textContent = d.paying;
     show('', true);
-    checkout(d, {
+    request(d, {
       package: choice.value,
       event_id: picked.value,
       starts_on: choice.dataset.kind === 'featured' ? form.elements.starts_on.value : undefined,

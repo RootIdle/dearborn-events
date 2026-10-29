@@ -15,8 +15,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const siteCss = readFileSync(join(here, '../site/src/styles.css'), 'utf8');
 const mockCss = siteCss.slice(siteCss.indexOf('/* Phone mockups'), siteCss.indexOf('/* Results page'));
 
-// Stripe's standard US card rate (Apple Pay and Google Pay are charged as cards).
-const net = (d) => d - (d * 0.029 + 0.3);
 const $ = (d) => '$' + d.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(d) ? 0 : 2, maximumFractionDigits: 2 });
 
 // Stages follow monthly active users (Admin → Insights). Featured views/week ≈ 0.28 × MAU: about 40% of monthly
@@ -127,14 +125,7 @@ const html = `<!doctype html>
   </table>
   <p class="note">Views estimate: about 40% of monthly users open the app in a given week, about 3 times; about 70% scroll past the first card; 3 Featured events share the card. So a Featured event gets roughly 0.28 × monthly users views per week, counted once per person per day. Boosted bubbles sit at the top of the screen, so most people who open the app that week see them.</p>
 
-  <h3>What you keep (after Stripe’s 2.9% + 30¢ per card payment)</h3>
-  <table>
-    <thead><tr><th>Stage</th><th>Boost 7 days</th><th>Boost 14 days</th><th>Featured 1 week</th><th>Featured 2 weeks</th></tr></thead>
-    <tbody>
-      ${STAGES.map((s) => `<tr${s.now ? ' class="now"' : ''}><td>${s.name}</td>${[...s.boost, ...s.featured].map((p) => `<td>${$(Math.round(net(p) * 100) / 100)}</td>`).join('')}</tr>`).join('')}
-    </tbody>
-  </table>
-  <p class="note">Refunds don’t return Stripe’s fee. A rejected promotion costs nothing: the card is only authorized at checkout, never charged.</p>
+  <p class="note">Promotions are invoiced in full from Zoho Books; payment fees depend on how each customer pays. A rejected request costs nothing.</p>
 
   <h3>Capacity and what a full month could bring</h3>
   <table>
@@ -159,9 +150,9 @@ const html = `<!doctype html>
   <h2>How it works for the organizer</h2>
   <ol>
     <li><b>Pick the event</b> at exploredearborn.com/promote, or submit a new event and choose a promotion in the same form.</li>
-    <li><b>Pay</b> on Stripe’s secure checkout: Apple Pay, Google Pay, or a debit or credit card. The card is <b>authorized, not charged</b>.</li>
-    <li><b>We review it</b> in the admin portal (Promotions → Review), usually within one business day. Approve charges the card; Reject releases the hold. Authorizations lapse after about 7 days, so review within a week.</li>
-    <li><b>It goes live</b>: Boost from the day it’s approved; Featured on the date they picked.</li>
+    <li><b>Send the request</b>. Nothing is paid on the website. The team gets an email with everything needed for the invoice.</li>
+    <li><b>We review it</b> in the admin portal (Promotions → Review), usually within one business day. <b>Approve &amp; invoice</b> books the dates; then send the invoice from Zoho Books.</li>
+    <li><b>It goes live once paid</b>: mark it paid in Promotions → Awaiting payment. Boost runs its full term from that day; Featured on the dates they picked.</li>
     <li><b>Results</b>: send them their private results link (Promotions → Results → Email it to them). It updates daily and saves as a PDF.</li>
   </ol>
 
@@ -171,8 +162,8 @@ const html = `<!doctype html>
       <tr><td><b>What qualifies</b></td><td>Events people can attend in or near Dearborn. A grand opening, launch party, class or tasting is an event; a standing ad for a business, product or service is not.</td></tr>
       <tr><td><b>Review</b></td><td>Every promotion is approved by an admin before it goes live. Event details stay accurate: paying doesn’t change names, dates, times or places.</td></tr>
       <tr><td><b>Sold out or cancelled</b></td><td>Promotions step aside automatically when an event sells out or is cancelled (ticket status is checked every 2 hours from the venue’s own ticketing).</td></tr>
-      <tr><td><b>Refunds</b></td><td>Cancelled event: full refund if the promotion hasn’t started, unused days if it has (Promotions → Refund issues a full refund; partial refunds are done in the Stripe dashboard).</td></tr>
-      <tr><td><b>Dates</b></td><td>A promotion never runs past its event. Featured dates are held at checkout, so two organizers can’t book the same spot.</td></tr>
+      <tr><td><b>Refunds</b></td><td>Cancelled event: full refund if the promotion hasn’t started, unused days if it has. Take it down in Promotions, then refund it in Zoho Books.</td></tr>
+      <tr><td><b>Dates</b></td><td>A promotion never runs past its event. Featured dates are held when the request is sent, so two organizers can’t book the same spot.</td></tr>
       <tr><td><b>Results</b></td><td>Views are counted once per person per day. Taps are opens of the event; ticket taps are taps on Get tickets. Nothing identifies individual people.</td></tr>
       <tr><td><b>Languages</b></td><td>Promotions show in both English and Arabic, like everything else in the app.</td></tr>
     </tbody>
@@ -180,7 +171,7 @@ const html = `<!doctype html>
 
   <h2>Before you launch it</h2>
   <ul>
-    <li>Create a Stripe account for Spectecle LLC, then add the keys (setup steps are in the hand-off notes).</li>
+    <li>Set up the promotion items and payment options in Zoho Books, so each invoice matches a package on this card.</li>
     <li>Confirm the refund policy above and the launch prices; prices can be changed anytime in Promotions → Prices.</li>
     <li>Paid placements are labeled “Featured” only. Have the labeling reviewed against FTC guidance on paid placements before launch.</li>
   </ul>

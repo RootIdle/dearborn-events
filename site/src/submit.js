@@ -122,10 +122,10 @@
         if (r.ok) {
           var choice = form.querySelector('input[name=package]:checked');
           if (choice && choice.value && window.EDPromote) {
-            // Promoted: the submission is saved; now pay for the promotion (Stripe Checkout).
+            // Promoted: the submission is saved; now send the promotion request (invoiced after review).
             return r.json().then(function (submissionId) {
               button.textContent = d.paying;
-              return window.EDPromote.checkout(d, {
+              return window.EDPromote.request(d, {
                 package: choice.value,
                 submission_id: submissionId,
                 starts_on: choice.dataset.kind === 'featured' ? form.elements.starts_on.value : undefined,
@@ -133,7 +133,7 @@
                 contact_email: v('submitter_email'),
                 organization: v('organization'),
               }).then(function (err) {
-                if (!err) return new Promise(function () {}); // leaving for Stripe; keep the button busy
+                if (!err) return new Promise(function () {}); // going to the thanks page; keep the button busy
                 form.reset();
                 show(d.payFailed + ' ' + (err === 'error' ? '' : err) + ' ' + d.payLater, false);
               });

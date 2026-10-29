@@ -4,8 +4,9 @@ import { errorText, fmtDate, supabase } from '../supabase';
 import { RateCard } from './RateCard';
 
 /**
- * Paid event promotions (organizers buy them at exploredearborn.com/promote or on the submit form).
- * The card is only authorized at checkout: Approve charges it, Reject releases the hold.
+ * Paid event promotions (organizers request them at exploredearborn.com/promote or on the submit form).
+ * Payment is by invoice from Zoho Books, outside the app: Approve books the dates and marks it invoiced,
+ * Mark paid puts it live. Nothing runs before it is paid (or comped).
  */
 type Promotion = {
   id: string;
@@ -14,7 +15,10 @@ type Promotion = {
   package: string | null;
   price_cents: number;
   status: 'awaiting_payment' | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
-  payment_status: 'unpaid' | 'authorized' | 'captured' | 'released' | 'refunded' | 'failed' | 'comped';
+  payment_status: 'unpaid' | 'invoiced' | 'paid' | 'authorized' | 'captured' | 'released' | 'refunded' | 'failed' | 'comped';
+  invoice_number: string | null;
+  invoiced_at: string | null;
+  paid_at: string | null;
   event_id: string | null;
   submission_id: string | null;
   starts_on: string | null;
@@ -37,7 +41,7 @@ type Report = {
 };
 type Summary = { from: string; to: string; revenue_cents: number; promotions: (Report & { id: string; price_cents: number; contact_email: string; organization: string | null; payment_status: string })[] };
 
-const VIEWS = { review: 'Review', live: 'Live & scheduled', past: 'Past', summary: 'Monthly summary', rates: 'Rate card' } as const;
+const VIEWS = { review: 'Review', invoiced: 'Awaiting payment', live: 'Live & scheduled', past: 'Past', summary: 'Monthly summary', rates: 'Rate card' } as const;
 type View = keyof typeof VIEWS;
 
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
@@ -46,11 +50,13 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) 
 const reportUrl = (p: Promotion) => `https://exploredearborn.com/report/?t=${p.report_token}`;
 
 const PAYMENT_TAG: Record<Promotion['payment_status'], string> = {
-  unpaid: 'tag', authorized: 'tag amber', captured: 'tag green', released: 'tag', refunded: 'tag red', failed: 'tag red', comped: 'tag green',
+  unpaid: 'tag', invoiced: 'tag amber', paid: 'tag green', authorized: 'tag amber', captured: 'tag green', released: 'tag', refunded: 'tag red', failed: 'tag red', comped: 'tag green',
 };
 const PAYMENT_TEXT: Record<Promotion['payment_status'], string> = {
-  unpaid: 'not paid', authorized: 'card on hold', captured: 'charged', released: 'hold released', refunded: 'refunded', failed: 'failed', comped: 'free',
+  unpaid: 'not invoiced', invoiced: 'invoice sent', paid: 'paid', authorized: 'card on hold', captured: 'charged (card)', released: 'hold released', refunded: 'refunded', failed: 'failed', comped: 'free',
 };
+/** Paid or free: the only promotions that actually show in the app. */
+const isPaid = (p: Promotion) => ['paid', 'captured', 'comped'].includes(p.payment_status);
 
 export function PromotionsPage() {
   const [view, setView] = useState<View>('review');
@@ -81,20 +87,31 @@ export function PromotionsPage() {
   }, [load]);
 
   const t = today();
+  const open = (p: Promotion) => p.status === 'pending' || (p.status === 'approved' && (!isPaid(p) || (p.ends_on ?? '') >= t));
   const shown = (rows ?? []).filter((p) =>
     view === 'review' ? p.status === 'pending'
-      : view === 'live' ? p.status === 'approved' && (p.ends_on ?? '') >= t
-        : view === 'past' ? !(p.status === 'pending' || (p.status === 'approved' && (p.ends_on ?? '') >= t))
-          : false,
+      : view === 'invoiced' ? p.status === 'approved' && !isPaid(p)
+        : view === 'live' ? p.status === 'approved' && isPaid(p) && (p.ends_on ?? '') >= t
+          : view === 'past' ? !open(p)
+            : false,
   );
   const waiting = (rows ?? []).filter((p) => p.status === 'pending').length;
+  const unpaid = (rows ?? []).filter((p) => p.status === 'approved' && !isPaid(p)).length;
 
-  const act = async (p: Promotion, action: 'approve' | 'reject' | 'refund') => {
-    const label = action === 'approve' ? `Approve and charge ${money(p.price_cents)}?` : action === 'reject' ? 'Reject it and release the hold on their card?' : `Refund ${money(p.price_cents)} and take it down?`;
+  const act = async (p: Promotion, action: 'approve' | 'paid' | 'comp' | 'reject' | 'cancel') => {
+    const label = {
+      approve: `Approve it and book its dates? Then send ${p.contact_email} a ${money(p.price_cents)} invoice from Zoho Books. It goes live once you mark it paid.`,
+      paid: `Mark the ${money(p.price_cents)} invoice paid? It goes live right away${p.kind === 'boost' ? ' and runs its full term from today' : ''}.`,
+      comp: 'Run it for free? It goes live right away and won’t be billed.',
+      reject: 'Reject this request? Nothing is owed.',
+      cancel: 'Take it down? Any refund happens in Zoho Books.',
+    }[action];
     if (!confirm(label)) return;
-    const note = action === 'approve' ? '' : prompt('Note for the record (optional, private):') ?? '';
+    // The Zoho invoice number, for the record (asked when invoicing, or when marking paid if it wasn't given).
+    const invoice = action === 'approve' || (action === 'paid' && !p.invoice_number) ? prompt('Zoho invoice number (optional):') ?? '' : '';
+    const note = action === 'reject' || action === 'cancel' ? prompt('Note for the record (optional, private):') ?? '' : '';
     setMsg(null);
-    const { data, error } = await supabase.functions.invoke('promotion-review', { body: { promotion_id: p.id, action, note } });
+    const { data, error } = await supabase.functions.invoke('promotion-review', { body: { promotion_id: p.id, action, note, invoice_number: invoice } });
     if (error || data?.error) {
       let text = data?.error ?? errorText(error);
       try {
@@ -104,7 +121,16 @@ export function PromotionsPage() {
       }
       setMsg({ ok: false, text });
     } else {
-      setMsg({ ok: true, text: action === 'approve' ? `Approved and charged. Live ${fmtDate(data.starts_on, false)} – ${fmtDate(data.ends_on, false)}. Send them the results link from the row.` : action === 'reject' ? 'Rejected. The hold on their card is released.' : 'Refunded and taken down.' });
+      setMsg({
+        ok: true,
+        text: {
+          approve: `Approved and marked invoiced. Send the ${money(p.price_cents)} invoice from Zoho Books; it waits under Awaiting payment until you mark it paid.`,
+          paid: `Paid. Live ${fmtDate(data?.starts_on, false)} – ${fmtDate(data?.ends_on, false)}. Send them the results link from the row.`,
+          comp: `Comped. Live ${fmtDate(data?.starts_on, false)} – ${fmtDate(data?.ends_on, false)}.`,
+          reject: 'Rejected.',
+          cancel: 'Taken down. Refund it in Zoho Books if needed.',
+        }[action],
+      });
     }
     load();
   };
@@ -114,7 +140,7 @@ export function PromotionsPage() {
       <div className="head">
         <div>
           <h1>Promotions</h1>
-          <p className="muted">Featured (the big card on Discover, 3 at a time) and Boost (first in Happening soon, 6 at a time). Events only. Approving charges the card; rejecting releases it.</p>
+          <p className="muted">Featured (the big card on Discover, 3 at a time) and Boost (first in Happening soon, 6 at a time). Events only. Approve, send the invoice from Zoho Books, then mark it paid: it goes live only once paid.</p>
         </div>
         <div className="row">
           <button className="btn" onClick={() => setPricing(true)}>Prices</button>
@@ -125,7 +151,7 @@ export function PromotionsPage() {
       <div className="row" style={{ marginBottom: 16 }}>
         {(Object.keys(VIEWS) as View[]).map((v) => (
           <button key={v} className={`btn${view === v ? ' primary' : ''}`} onClick={() => setView(v)}>
-            {VIEWS[v]}{v === 'review' && waiting ? ` (${waiting})` : ''}
+            {VIEWS[v]}{v === 'review' && waiting ? ` (${waiting})` : v === 'invoiced' && unpaid ? ` (${unpaid})` : ''}
           </button>
         ))}
       </div>
@@ -138,7 +164,7 @@ export function PromotionsPage() {
       ) : !rows ? (
         <p className="muted">Loading…</p>
       ) : !shown.length ? (
-        <div className="card empty">{view === 'review' ? 'Nothing waiting for review.' : view === 'live' ? 'No promotions running or scheduled.' : 'Nothing here yet.'}</div>
+        <div className="card empty">{view === 'review' ? 'Nothing waiting for review.' : view === 'invoiced' ? 'No invoices waiting on payment.' : view === 'live' ? 'No promotions running or scheduled.' : 'Nothing here yet.'}</div>
       ) : (
         <table>
           <thead>
@@ -163,9 +189,9 @@ export function PromotionsPage() {
                     <div className="faint">{packages.find((k) => k.code === p.package)?.label ?? 'Free'} · {money(p.price_cents)}</div>
                   </td>
                   <td className="faint" style={{ whiteSpace: 'nowrap' }}>
-                    {p.status === 'pending' && p.kind === 'boost' ? 'Starts when approved' : `${fmtDate(p.starts_on, false)} –`}
+                    {p.kind === 'boost' && !isPaid(p) ? 'Starts when paid' : `${fmtDate(p.starts_on, false)} –`}
                     <br />
-                    {p.status === 'pending' && p.kind === 'boost' ? `up to ${fmtDate(p.ends_on, false)}` : fmtDate(p.ends_on, false)}
+                    {p.kind === 'boost' && !isPaid(p) ? `up to ${fmtDate(p.ends_on, false)}` : fmtDate(p.ends_on, false)}
                   </td>
                   <td>
                     {p.contact_name}
@@ -173,6 +199,7 @@ export function PromotionsPage() {
                   </td>
                   <td>
                     <span className={PAYMENT_TAG[p.payment_status]}>{PAYMENT_TEXT[p.payment_status]}</span>
+                    {p.invoice_number ? <div className="faint">Invoice {p.invoice_number}</div> : null}
                     {p.status !== 'approved' && p.status !== 'pending' ? <div className="faint">{p.status}</div> : null}
                     {p.review_note ? <div className="faint">{p.review_note}</div> : null}
                   </td>
@@ -180,12 +207,18 @@ export function PromotionsPage() {
                     <div className="row">
                       {p.status === 'pending' ? (
                         <>
-                          <button className="btn ok small" disabled={!p.event_id} title={needsEvent ? 'Approve the event in Submissions first' : ''} onClick={() => act(p, 'approve')}>Approve & charge</button>
+                          <button className="btn ok small" disabled={!p.event_id} title={needsEvent ? 'Approve the event in Submissions first' : ''} onClick={() => act(p, 'approve')}>Approve & invoice</button>
                           <button className="btn danger small" onClick={() => act(p, 'reject')}>Reject</button>
                         </>
                       ) : null}
-                      {p.status === 'approved' ? <button className="btn small" onClick={() => setReport(p)}>Results</button> : null}
-                      {p.status === 'approved' && p.payment_status === 'captured' ? <button className="btn danger small" onClick={() => act(p, 'refund')}>Refund</button> : null}
+                      {p.status === 'approved' && !isPaid(p) ? (
+                        <>
+                          <button className="btn ok small" onClick={() => act(p, 'paid')}>Mark paid</button>
+                          <button className="btn small" onClick={() => act(p, 'comp')}>Comp</button>
+                        </>
+                      ) : null}
+                      {p.status === 'approved' && isPaid(p) ? <button className="btn small" onClick={() => setReport(p)}>Results</button> : null}
+                      {p.status === 'approved' ? <button className="btn danger small" onClick={() => act(p, 'cancel')}>Take down</button> : null}
                     </div>
                   </td>
                 </tr>
@@ -350,7 +383,7 @@ function MonthlySummary() {
             <div className="card stat"><b>{sum('views')}</b>views</div>
             <div className="card stat"><b>{sum('taps')}</b>taps</div>
             <div className="card stat"><b>{sum('tickets')}</b>ticket taps</div>
-            <div className="card stat"><b>{money(s.revenue_cents)}</b>charged this month</div>
+            <div className="card stat"><b>{money(s.revenue_cents)}</b>paid this month</div>
           </div>
           {s.promotions.length ? (
             <table>
@@ -512,7 +545,7 @@ function PriceDrawer({ packages, onClose }: { packages: Package[]; onClose: () =
       const { error } = await supabase.from('promotion_packages').update({ price_cents: cents, active: r.active }).eq('code', r.code);
       if (error) return setMsg({ ok: false, text: errorText(error) });
     }
-    setMsg({ ok: true, text: 'Saved. New checkouts use these prices right away; existing orders keep the price they paid.' });
+    setMsg({ ok: true, text: 'Saved. New requests use these prices right away; existing bookings keep their price.' });
   };
   return (
     <div className="drawer-bg" onClick={onClose}>

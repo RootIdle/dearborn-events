@@ -193,11 +193,11 @@ export function promoteTermsPage(cfg) {
   const body = `
 <article class="legal">
 <h1>Promotion Terms</h1>
-<p class="meta">Effective October 27, 2026</p>
+<p class="meta">Effective October 29, 2026</p>
 <p>These Promotion Terms apply when you buy or receive a Boost or Featured promotion (a “Promotion”) for an event in Explore Dearborn, a product developed by Spectecle LLC (“Spectecle,” “we,” “us”). They add to our <a href="/terms/">Terms of Use</a> and <a href="/privacy/">Privacy Policy</a>, which also apply. Where they differ about a Promotion, these Promotion Terms control.</p>
 
 <h2>1. What a Promotion is</h2>
-<p><strong>Boost</strong> places your event first in “Happening soon,” the row at the top of the Discover screen, and near the top of the Discover feed, for 7 or 14 days. <strong>Featured</strong> places your event in the large Featured card on Discover for 1 or 2 weeks, shared in turns with up to two other Featured events, and includes everything in Boost. Placements are limited (3 Featured and 6 Boost at a time). Current prices are shown on the <a href="/promote/">Promote</a> page and at checkout; the price at checkout is the price you pay.</p>
+<p><strong>Boost</strong> places your event first in “Happening soon,” the row at the top of the Discover screen, and near the top of the Discover feed, for 7 or 14 days. <strong>Featured</strong> places your event in the large Featured card on Discover for 1 or 2 weeks, shared in turns with up to two other Featured events, and includes everything in Boost. Placements are limited (3 Featured and 6 Boost at a time). Current prices are shown on the <a href="/promote/">Promote</a> page; the price shown when you send your request is the price on your invoice.</p>
 
 <h2>2. What can be promoted</h2>
 <p>Events people can attend in or near Dearborn, Michigan: concerts, shows, festivals, markets, classes, fundraisers, sports, grand openings and similar. We do not sell general advertising for businesses, products or services. You must be at least 18 and authorized to promote the event.</p>
@@ -212,20 +212,20 @@ export function promoteTermsPage(cfg) {
 <p>Featured placements are labeled “Featured.” A Promotion is a paid placement and is not a recommendation or endorsement by Spectecle.</p>
 
 <h2>6. Payment</h2>
-<p>Payments are processed by Stripe. At checkout your card is authorized, not charged. We charge it when we approve your Promotion. If we decline it, the authorization is released and you pay nothing. Authorizations expire after about 7 days; if we have not reviewed your Promotion by then, it is declined and you are not charged.</p>
+<p>You pay by invoice. Sending a request costs nothing. If we approve your Promotion, we email you an invoice for its price, payable by the methods the invoice lists. A Promotion runs only once its invoice is paid. If we decline your request, you pay nothing. An invoice that is not paid before the Promotion’s booked dates pass may be cancelled, and its spot released.</p>
 
 <h2>7. Timing</h2>
-<p>Boost starts on the day it is approved. Featured starts on the start date you chose. A Promotion ends at the end of its term or when your event ends, whichever comes first. Promotions step aside automatically while an event is sold out or cancelled.</p>
+<p>Boost starts on the day its invoice is paid and runs its full term from then. Featured runs from the start date you chose, beginning on that date or, if the invoice is paid later, on the day it is paid. A Promotion ends at the end of its term or when your event ends, whichever comes first. Promotions step aside automatically while an event is sold out or cancelled.</p>
 
 <h2>8. Cancellations and refunds</h2>
 <ul>
-<li><strong>Declined by us:</strong> nothing is charged.</li>
+<li><strong>Declined by us:</strong> you pay nothing.</li>
 <li><strong>Your event is cancelled:</strong> a full refund if the Promotion has not started, or a refund for the unused days if it has.</li>
 <li><strong>You cancel before the Promotion starts:</strong> a full refund. Email us before the start date.</li>
 <li><strong>You cancel after it starts:</strong> no refund, except as required by law.</li>
 <li><strong>We remove a Promotion</strong> for reasons other than a breach of these terms: a refund for the unused days.</li>
 </ul>
-<p>Refunds go back to the original payment method. Card processing fees are not refundable where the law allows.</p>
+<p>Refunds go back to the payment method used for the invoice. Payment processing fees are not refundable where the law allows.</p>
 
 <h2>9. Results</h2>
 <p>You get a private results link and can see all your Promotions at <a href="/promote/my/">My promotions</a>. Views count each person once a day; taps are opens of your event; ticket taps are taps on its ticket button. Results are estimates from the app and may differ from other tools. <strong>We do not guarantee any number of views, taps, ticket sales or attendance.</strong> Results never identify individual people.</p>

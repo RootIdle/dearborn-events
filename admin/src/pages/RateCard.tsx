@@ -23,8 +23,6 @@ const SPOTS = { featured: 3, boost: 6 };
 
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const num = (n: number) => n.toLocaleString('en-US');
-/** What's left of a card payment after Stripe's 2.9% + 30¢. */
-const keep = (c: number) => Math.round(c - c * 0.029 - 30);
 /** Every spot sold for 4 weeks: 1-week Featured and 7-day Boost. */
 const fullMonth = (p: Record<Code, number>) => 4 * (SPOTS.featured * p['featured-7'] + SPOTS.boost * p['boost-7']);
 /** ~40% open the app in a week, ~3 times, ~70% scroll past the top card, 3 Featured share it: ≈ 0.28 × monthly users. */
@@ -63,7 +61,7 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
 
   const applyStage = async (i: number) => {
     const s = STAGES[i];
-    if (!confirm(`Switch to ${s.name} prices (Boost ${money(s.prices['boost-7'])} / ${money(s.prices['boost-14'])}, Featured ${money(s.prices['featured-7'])} / ${money(s.prices['featured-14'])})?\n\nNew checkouts use them right away; bookings already made keep their price. The rate card's rule is to announce new prices 30 days ahead.`)) return;
+    if (!confirm(`Switch to ${s.name} prices (Boost ${money(s.prices['boost-7'])} / ${money(s.prices['boost-14'])}, Featured ${money(s.prices['featured-7'])} / ${money(s.prices['featured-14'])})?\n\nNew requests use them right away; bookings already made keep their price. The rate card's rule is to announce new prices 30 days ahead.`)) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -173,7 +171,7 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
                 <td><b>{s.name}</b>{i === pricedAt ? <span className="tag green" style={{ marginLeft: 6 }}>now</span> : null}</td>
                 <td>{range(s)}</td>
                 {CODES.map((c) => (
-                  <td key={c}>{money(s.prices[c])}<div className="faint rc-keep">keep {money(keep(s.prices[c]))}</div></td>
+                  <td key={c}>{money(s.prices[c])}</td>
                 ))}
                 <td>{s.to ? `~${num(featuredViews(s.from))} – ${num(featuredViews(s.to))}` : `${num(featuredViews(s.from))}+`}</td>
                 <td>{money(fullMonth(s.prices))}</td>
@@ -183,7 +181,7 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
           </tbody>
         </table>
         <p className="faint rc-note">
-          “Keep” is after Stripe’s 2.9% + 30¢ per card payment; refunds don’t return Stripe’s fee, and a rejected promotion costs nothing (the card is only authorized). “Full month” is a ceiling, not a forecast: every spot sold for 4 weeks
+          Prices are invoiced in full from Zoho Books; payment fees depend on how each customer pays. A rejected request costs nothing. “Full month” is a ceiling, not a forecast: every spot sold for 4 weeks
           ({SPOTS.featured} Featured, {SPOTS.boost} Boost). The limits keep the app from feeling like an ad wall, which is what keeps people opening it. Featured views ≈ 0.28 × monthly users per week, counted once per person per day.
         </p>
 
@@ -192,9 +190,9 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
             <h3 className="rc-h">How it works for the organizer</h3>
             <ol>
               <li><b>Pick the event</b> at exploredearborn.com/promote, or submit a new event and choose a promotion in the same form.</li>
-              <li><b>Pay</b> on Stripe’s secure checkout: Apple Pay, Google Pay, or a debit or credit card. The card is authorized, not charged.</li>
-              <li><b>We review it</b>, usually within one business day. Approval charges the card; rejection releases the hold.</li>
-              <li><b>It goes live</b>: Boost from the day it’s approved; Featured on the date they picked.</li>
+              <li><b>Send the request</b>. Nothing to pay yet.</li>
+              <li><b>We review it</b>, usually within one business day, and email an invoice from Zoho Books if we approve it.</li>
+              <li><b>It goes live once the invoice is paid</b>: Boost runs its full term from the day it’s paid; Featured on the dates they picked.</li>
               <li><b>Results</b>: a private results link that updates daily and saves as a PDF.</li>
             </ol>
           </div>

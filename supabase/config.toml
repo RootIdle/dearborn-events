@@ -446,12 +446,9 @@ pass = "env(RESEND_API_KEY)"
 admin_email = "hello@exploredearborn.com"
 sender_name = "Explore Dearborn"
 
-# Promotions (see supabase/functions). Checkout is public and validates everything itself; the webhook is
-# verified by Stripe's signature. promotion-review keeps JWT verification and checks is_admin() too.
-[functions.promotion-checkout]
-verify_jwt = false
-
-[functions.stripe-webhook]
+# Promotions (see supabase/functions). Requests are public and validated by the function itself (payment is by
+# invoice, outside the app). promotion-review keeps JWT verification and checks is_admin() too.
+[functions.promotion-request]
 verify_jwt = false
 
 # The website's contact form: public; submit_contact() validates and rate-limits.

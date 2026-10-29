@@ -37,10 +37,12 @@
   /** What the organizer needs to know, in their words. */
   function statusOf(p) {
     var today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Detroit' });
-    if (p.status === 'pending') return ['In review', 'Your card is on hold, not charged. We usually review within one business day.'];
-    if (p.status === 'rejected') return ['Not approved', 'Your card was not charged.'];
+    if (p.status === 'pending') return ['In review', 'We usually review within one business day, then email you an invoice.'];
+    if (p.status === 'rejected') return ['Not approved', 'Nothing is owed.'];
     if (p.status === 'cancelled') return [p.payment_status === 'refunded' ? 'Refunded' : 'Cancelled', ''];
-    if (p.status === 'expired') return ['Expired', 'It wasn’t reviewed in time, so your card was not charged.'];
+    if (p.status === 'expired') return ['Expired', 'It wasn’t reviewed in time, so nothing is owed.'];
+    // Approved but not yet paid: waiting on the invoice (live only once it's paid).
+    if (p.status === 'approved' && ['invoiced', 'unpaid'].indexOf(p.payment_status) >= 0) return ['Invoice sent', 'It starts once the invoice is paid. Check your email for it.'];
     if (p.status === 'approved' && p.starts_on > today) return ['Scheduled', 'Starts ' + day(p.starts_on) + '.'];
     if (p.status === 'approved' && p.ends_on >= today) return ['Live now', 'Running through ' + day(p.ends_on) + '.'];
     return ['Finished', 'Ran ' + day(p.starts_on) + ' – ' + day(p.ends_on) + '.'];
