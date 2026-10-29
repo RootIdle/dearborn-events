@@ -13,18 +13,27 @@ export function EventArtwork({
   style,
   iconSize = 56,
   children,
+  onAspect,
 }: {
   event: Pick<EventItem, 'image_url' | 'category'>;
   style?: StyleProp<ViewStyle>;
   iconSize?: number;
   children?: ReactNode;
+  /** The photo's width ÷ height once it loads, so a screen can size the frame to it. */
+  onAspect?: (aspect: number) => void;
 }) {
   const art = CategoryArt[event.category?.slug ?? ''] ?? DefaultArt;
 
   return (
     <View style={[styles.wrap, style]}>
       {event.image_url ? (
-        <Image source={event.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+        <Image
+          source={event.image_url}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={200}
+          onLoad={onAspect ? (e) => e.source.width && e.source.height && onAspect(e.source.width / e.source.height) : undefined}
+        />
       ) : (
         <LinearGradient colors={art.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill}>
           <View style={styles.iconWrap}>

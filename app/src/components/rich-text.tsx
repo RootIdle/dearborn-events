@@ -55,29 +55,44 @@ function Inline({ text, style }: { text: string; style?: TextStyle }) {
   );
 }
 
-export function RichText({ text, style, maxChars }: { text: string; style?: TextStyle; maxChars?: number }) {
-  const theme = useTheme();
-  let blocks = parseRichText(text);
-  if (maxChars) {
-    const shown: Block[] = [];
-    let used = 0;
-    for (const b of blocks) {
-      if (shown.length && used >= maxChars) break;
-      if (b.kind === 'list') {
-        const items: string[] = [];
-        for (const it of b.items) {
-          if (items.length && used >= maxChars) break;
+/** Hidden text shorter than this isn't worth a "Read more": the whole text shows instead. */
+const MIN_HIDDEN = 80;
+
+/** The opening blocks up to about maxChars, and whether anything worth a "Read more" was left out. */
+function preview(text: string, maxChars?: number): { blocks: Block[]; truncated: boolean } {
+  const blocks = parseRichText(text);
+  if (!maxChars) return { blocks, truncated: false };
+  const shown: Block[] = [];
+  let used = 0;
+  let hidden = 0;
+  for (const b of blocks) {
+    if (b.kind === 'list') {
+      const items: string[] = [];
+      for (const it of b.items) {
+        if ((shown.length || items.length) && used >= maxChars) hidden += it.length;
+        else {
           items.push(it);
           used += it.length;
         }
-        shown.push({ kind: 'list', items });
-      } else {
-        shown.push(b);
-        used += b.text.length;
       }
+      if (items.length) shown.push({ kind: 'list', items });
+    } else if (shown.length && used >= maxChars) hidden += b.text.length;
+    else {
+      shown.push(b);
+      used += b.text.length;
     }
-    blocks = shown;
   }
+  return hidden >= MIN_HIDDEN ? { blocks: shown, truncated: true } : { blocks, truncated: false };
+}
+
+/** Whether RichText with this maxChars leaves enough out to offer "Read more". */
+export function isRichTextTruncated(text: string, maxChars: number): boolean {
+  return preview(text, maxChars).truncated;
+}
+
+export function RichText({ text, style, maxChars }: { text: string; style?: TextStyle; maxChars?: number }) {
+  const theme = useTheme();
+  const { blocks } = preview(text, maxChars);
 
   return (
     <View style={styles.wrap}>

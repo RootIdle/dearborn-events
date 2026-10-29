@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, Alert, Animated, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/avatar-stack';
@@ -11,7 +12,7 @@ import { priceDetailOf, priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
-import { RichText } from '@/components/rich-text';
+import { isRichTextTruncated, RichText } from '@/components/rich-text';
 import { ThemedText } from '@/components/themed-text';
 import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, Radius, Spacing } from '@/constants/theme';
@@ -22,12 +23,18 @@ import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
 import { formatDayHeading, formatEventDates, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
-import { expectations, ticketInfo } from '@/lib/expect';
+import { ticketInfo } from '@/lib/expect';
 import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
 
 const HERO_HEIGHT = 340;
+// The photo frame follows the photo's shape within these bounds, so little of it is cropped.
+const HERO_MIN = 240;
+const HERO_MAX = 520;
+// The sheet below overlaps the photo by its corner radius.
+const SHEET_OVERLAP = Radius.xl + 6;
+const DESCRIPTION_PREVIEW = 280;
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,16 +43,22 @@ export default function EventDetailScreen() {
   const { statuses, setStatus, version } = useSaved();
   const [expanded, setExpanded] = useState(false);
   const { liked, toggleLike } = useLikes();
-  // Double-tap the photo to like it, with a red heart that pops (as in the feed).
-  const lastTap = useRef(0);
+  const { width } = useWindowDimensions();
+  const [aspect, setAspect] = useState<number | null>(null);
+  const [viewing, setViewing] = useState(false);
+  // Tap the photo to see all of it; double-tap to like it, with a red heart that pops (as in the feed).
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pop] = useState(() => new Animated.Value(0));
   const onHeroPress = () => {
-    const now = Date.now();
-    if (now - lastTap.current > 300) {
-      lastTap.current = now;
+    if (!tapTimer.current) {
+      tapTimer.current = setTimeout(() => {
+        tapTimer.current = null;
+        if (data?.event?.image_url) setViewing(true);
+      }, 280);
       return;
     }
-    lastTap.current = 0;
+    clearTimeout(tapTimer.current);
+    tapTimer.current = null;
     if (!liked.has(id)) toggleLike(id);
     pop.setValue(0);
     Animated.sequence([
@@ -109,8 +122,6 @@ export default function EventDetailScreen() {
   // Held back while the import's typo check has open questions (see ingest/src/enrich.ts).
   const description = event.text_flags?.length ? null : text.description;
   const story = eventStory(event);
-  // What to expect: the organizer's own opening line and the listing's facts; no tile without either.
-  const expect = expectations(event);
   const details = eventDetails(event);
   const tickets = ticketInfo(event);
   // Only real events take RSVPs; city notices, holidays and alerts can still be liked and saved.
@@ -119,12 +130,13 @@ export default function EventDetailScreen() {
   const series = (event.sessions?.length ?? 0) > 1;
   // Only web links: a listing can't make the app open another app or a scheme.
   const webUrl = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
+  const heroHeight = event.image_url && aspect ? Math.min(HERO_MAX, Math.max(HERO_MIN, width / aspect + SHEET_OVERLAP)) : HERO_HEIGHT;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <Pressable onPress={onHeroPress} accessibilityHint={t('a11y.doubleTapLike')}>
-          <EventArtwork event={event} style={{ height: HERO_HEIGHT }} iconSize={84}>
+          <EventArtwork event={event} style={{ height: heroHeight }} iconSize={84} onAspect={setAspect}>
             <LinearGradient colors={['rgba(0,0,0,0.45)', 'transparent']} style={styles.heroShade} />
             <Animated.View pointerEvents="none" style={[styles.heartPop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
               <SymbolView name="heart.fill" tintColor={Brand.like} size={104} />
@@ -191,24 +203,6 @@ export default function EventDetailScreen() {
                 wide={series ? !!tickets : !tickets}
               />
             ) : null}
-            {text.tagline || expect.length ? (
-              <View style={[styles.tile, styles.tileWide, { backgroundColor: theme.featured }]}>
-                <View style={styles.tileTop}>
-                  <SymbolView name="checklist" tintColor={theme.text} size={15} />
-                  <ThemedText style={[styles.tileLabel, { color: theme.text }]}>{t('event.expect')}</ThemedText>
-                </View>
-                {text.tagline ? <ThemedText style={[styles.tileTitle, { color: theme.text }]}>{text.tagline}</ThemedText> : null}
-                {expect.length ? (
-                  <View style={styles.expectRow}>
-                    {expect.map((x) => (
-                      <View key={x} style={[styles.expectChip, { backgroundColor: theme.background }]}>
-                        <ThemedText style={styles.expectText}>{x}</ThemedText>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
           </View>
 
           {story.funFact ? (
@@ -261,8 +255,8 @@ export default function EventDetailScreen() {
             <View style={styles.about}>
               <ThemedText style={styles.sectionTitle}>{t('event.about')}</ThemedText>
               {/* Paragraphs, bullets and bold as the venue wrote them; the opening until "Read more". */}
-              <RichText text={description} style={styles.description} maxChars={expanded ? undefined : 280} />
-              {description.length > 280 ? (
+              <RichText text={description} style={styles.description} maxChars={expanded ? undefined : DESCRIPTION_PREVIEW} />
+              {isRichTextTruncated(description, DESCRIPTION_PREVIEW) ? (
                 <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8}>
                   <ThemedText style={[styles.more, { color: theme.tint }]}>{expanded ? t('event.showLess') : t('event.readMore')}</ThemedText>
                 </Pressable>
@@ -351,16 +345,24 @@ export default function EventDetailScreen() {
               <SymbolView name="arrow.up.right" tintColor={theme.textTertiary} size={13} />
             </Pressable>
           ) : null}
-
-          <ThemedText style={styles.source} themeColor="textTertiary">
-            {event.source?.slug === 'instagram'
-              ? t('event.sourceInstagram')
-              : event.source?.slug === 'dearborn-city-calendar'
-                ? t('event.sourceCity')
-                : t('event.sourceVenue', { name: event.source?.name ?? '' })}
-          </ThemedText>
         </View>
       </ScrollView>
+
+      {/* The whole photo: tap anywhere or the X to close. */}
+      {event.image_url ? (
+        <Modal visible={viewing} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setViewing(false)}>
+          <Pressable style={styles.viewer} onPress={() => setViewing(false)} accessibilityLabel={t('a11y.closePhoto')}>
+            <Image source={event.image_url} style={StyleSheet.absoluteFill} contentFit="contain" />
+          </Pressable>
+          <Pressable
+            onPress={() => setViewing(false)}
+            hitSlop={10}
+            accessibilityLabel={t('a11y.closePhoto')}
+            style={[styles.viewerClose, { top: insets.top + 8 }]}>
+            <SymbolView name="xmark" tintColor="#fff" size={17} />
+          </Pressable>
+        </Modal>
+      ) : null}
 
       {/* Floating top buttons */}
       <View style={[styles.topBar, { top: insets.top + 6 }]}>
@@ -536,7 +538,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   heroShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 120 },
   sheet: {
-    marginTop: -Radius.xl - 6,
+    marginTop: -SHEET_OVERLAP,
     borderTopLeftRadius: Radius.xl + 6,
     borderTopRightRadius: Radius.xl + 6,
     padding: Spacing.four - 4,
@@ -567,9 +569,6 @@ const styles = StyleSheet.create({
   saleBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: Spacing.three },
   saleMain: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
   saleSub: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
-  expectRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-  expectChip: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
-  expectText: { fontSize: 13, lineHeight: 17, fontWeight: 600 },
   tileDetail: { fontSize: 13, lineHeight: 18, fontWeight: 500, opacity: 0.85 },
   fact: { flexDirection: 'row', gap: Spacing.three, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.xl, padding: Spacing.three },
   factBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },
@@ -588,7 +587,8 @@ const styles = StyleSheet.create({
   goodToKnowTitle: { fontSize: 15, fontWeight: 700 },
   goodToKnowRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
   goodToKnowText: { flex: 1, fontSize: 15, lineHeight: 21 },
-  source: { fontSize: 12, lineHeight: 17 },
+  viewer: { flex: 1, backgroundColor: '#000' },
+  viewerClose: { position: 'absolute', end: Spacing.three, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   topBar: { position: 'absolute', start: Spacing.three, end: Spacing.three, flexDirection: 'row', justifyContent: 'space-between' },
   barLike: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   heartPop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },

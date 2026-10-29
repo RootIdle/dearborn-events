@@ -389,5 +389,5 @@ export const ar: Dictionary = {
     electionBody: 'اجعل صوتك مسموعًا اليوم.',
     closedTitle: '🔒 مغلق اليوم',
   },
-  a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة', doubleTapLike: 'انقر مرتين للإعجاب' },
+  a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة', doubleTapLike: 'انقر لعرض الصورة كاملة، وانقر مرتين للإعجاب', closePhoto: 'إغلاق الصورة' },
 };

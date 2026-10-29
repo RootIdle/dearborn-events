@@ -333,5 +333,5 @@ export const en = {
     electionBody: 'Make your voice heard today.',
     closedTitle: '🔒 Closed today',
   },
-  a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share', doubleTapLike: 'Double-tap to like' },
+  a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share', doubleTapLike: 'Tap to see the whole photo, double-tap to like', closePhoto: 'Close photo' },
 };
