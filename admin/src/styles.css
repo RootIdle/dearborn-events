@@ -165,3 +165,28 @@ td .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; b
   .rc-mocks, .rc-box, table, figure { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Events: quality pass (pages/Events.tsx, quality.ts) */
+.quality-summary { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; }
+.chip.missing { border-color: #f0c4bf; }
+.chip.check { border-color: #f2d7a6; }
+.chip.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.notice.warn { background: var(--amber-soft); color: #6b4510; }
+.drawer.wide { width: min(1100px, 100%); }
+.drawer .bar.sticky { position: sticky; top: -26px; z-index: 2; background: var(--page); padding: 12px 0; margin-top: -12px; border-bottom: 1px solid var(--line); }
+.section { margin-top: 22px; }
+.section h3, .section > summary { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; cursor: default; }
+details.section > summary { cursor: pointer; }
+button.link { border: 0; background: none; color: var(--teal-2); font-weight: 600; cursor: pointer; padding: 0 0 0 6px; font-size: 13px; }
+.dates { display: flex; flex-direction: column; gap: 8px; }
+.date-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.date-row input[type='datetime-local'] { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 9px; }
+.desc-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.desc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.desc-grid textarea { min-height: 260px; font-family: inherit; line-height: 1.5; }
+.desc-preview { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 10px 14px; max-height: 420px; overflow: auto; font-size: 15px; line-height: 1.5; }
+.desc-preview p { margin: 0 0 10px; }
+.desc-preview ul { margin: 0 0 10px; padding-left: 20px; }
+.desc-preview li::marker { color: var(--teal-2); }
+@media (max-width: 800px) { .desc-grid { grid-template-columns: 1fr; } }

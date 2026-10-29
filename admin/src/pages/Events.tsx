@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { errorText, fmtDate, fromLocalInput, supabase, toLocalInput, uploadImage } from '../supabase';
+import { fingerprint, issuesOf, ISSUES, parseRichText, sharedImagesOf, tidyDescription, titleCase, type Issue, type IssueId } from '../quality';
 
 export type Category = { id: number; name: string };
 
@@ -15,6 +16,8 @@ export async function loadEditorContext(): Promise<{ categories: Category[]; adm
   return { categories: c.data ?? [], adminSource: s.data?.id ?? null };
 }
 
+type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: 'scheduled' | 'cancelled' };
+
 export type EventRow = {
   id: string;
   source_id: number;
@@ -26,11 +29,14 @@ export type EventRow = {
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
+  sessions: Session[] | null;
+  hours_text: string | null;
   location_text: string | null;
   category_id: number | null;
   price_text: string | null;
   is_free: boolean | null;
   url: string | null;
+  ticket_url: string | null;
   image_url: string | null;
   why: string | null;
   why_ar: string | null;
@@ -39,21 +45,31 @@ export type EventRow = {
   hidden: boolean;
   text_flags: string[] | null;
   status: string;
+  kind: string;
   likes: number;
   going: number;
+  reviewed_at: string | null;
+  reviewed_fp: string | null;
   source: { slug: string; name: string } | null;
   venue: { name: string; address: string | null } | null;
   organizer: { name: string } | null;
 };
 
 const SELECT =
-  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, location_text, category_id, price_text, is_free, url, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, likes, going, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
+  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
 
 /** Fields a portal edit may override on an imported event (apply_event_corrections in SQL knows these). */
-const OVERRIDABLE = ['title', 'title_ar', 'description', 'description_ar', 'starts_at', 'ends_at', 'all_day', 'category_id', 'price_text', 'is_free', 'url', 'image_url', 'why', 'why_ar', 'fun_fact', 'fun_fact_ar', 'hidden'] as const;
+const OVERRIDABLE = [
+  'title', 'title_ar', 'description', 'description_ar', 'starts_at', 'ends_at', 'all_day', 'sessions', 'hours_text', 'status', 'category_id',
+  'price_text', 'is_free', 'url', 'ticket_url', 'image_url', 'why', 'why_ar', 'fun_fact', 'fun_fact_ar', 'hidden',
+] as const;
 type Overridable = (typeof OVERRIDABLE)[number];
 
-type Form = Record<Overridable, unknown> & { venue_name: string; address: string };
+type DateRow = { starts_at: string; ends_at: string; all_day: boolean; status: Session['status'] };
+type Form = Omit<Record<Overridable, unknown>, 'sessions'> & { venue_name: string; address: string; dates: DateRow[] };
+
+/** Reviewed, and nothing the app shows has changed since. */
+const isReviewed = (e: EventRow) => !!e.reviewed_fp && e.reviewed_fp === fingerprint(e);
 
 function placeOf(e: Pick<EventRow, 'venue' | 'location_text'>): { venue_name: string; address: string } {
   if (e.venue) return { venue_name: e.venue.name, address: e.venue.address && e.venue.address !== e.venue.name ? e.venue.address.replace(`${e.venue.name}, `, '') : '' };
@@ -62,35 +78,68 @@ function placeOf(e: Pick<EventRow, 'venue' | 'location_text'>): { venue_name: st
 }
 
 function toForm(e: EventRow | null): Form {
-  const base = Object.fromEntries(OVERRIDABLE.map((k) => [k, e ? e[k] : null])) as Form;
+  const base = Object.fromEntries(OVERRIDABLE.filter((k) => k !== 'sessions').map((k) => [k, e ? e[k] : null])) as unknown as Form;
   return {
     ...base,
     starts_at: e ? toLocalInput(e.starts_at) : '',
     ends_at: e ? toLocalInput(e.ends_at) : '',
     all_day: e?.all_day ?? false,
     hidden: e?.hidden ?? false,
+    status: e?.status ?? 'scheduled',
+    dates: (e?.sessions?.length ?? 0) > 1
+      ? e!.sessions!.map((s) => ({ starts_at: toLocalInput(s.starts_at), ends_at: toLocalInput(s.ends_at), all_day: s.all_day, status: s.status }))
+      : [],
     ...(e ? placeOf(e) : { venue_name: '', address: '' }),
   };
 }
 
-/** Form values as database values (empty → null, local times → ISO). */
+/** An all-day event lasts its whole day: without an end, the app would treat it as over once the day began. */
+function endOfDay(startIso: string): string | null {
+  const day = toLocalInput(startIso).slice(0, 10);
+  const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return fromLocalInput(`${next}T00:00`);
+}
+
+/** Form values as database values (empty → null, local times → ISO, several dates → sessions + the next one). */
 function toDb(f: Form): Record<Overridable, unknown> {
   const out = {} as Record<Overridable, unknown>;
   for (const k of OVERRIDABLE) {
+    if (k === 'sessions') continue;
     let v = f[k];
     if (typeof v === 'string') v = v.trim() === '' ? null : v.trim();
     if (k === 'starts_at' || k === 'ends_at') v = v ? fromLocalInput(String(v)) : null;
     if (k === 'category_id') v = v ? Number(v) : null;
     out[k] = v;
   }
-  // An all-day event lasts its whole day: without an end, the app would treat it as over once the day began.
-  if (out.all_day && out.starts_at && !out.ends_at) {
-    const day = toLocalInput(String(out.starts_at)).slice(0, 10);
-    const next = new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    out.ends_at = fromLocalInput(`${next}T00:00`);
+  if (out.all_day && out.starts_at && !out.ends_at) out.ends_at = endOfDay(String(out.starts_at));
+
+  const sessions: Session[] = f.dates
+    .filter((d) => d.starts_at)
+    .map((d) => {
+      const starts_at = fromLocalInput(d.starts_at)!;
+      const ends_at = d.ends_at ? fromLocalInput(d.ends_at) : d.all_day ? endOfDay(starts_at) : null;
+      return { starts_at, ends_at, all_day: d.all_day, status: d.status };
+    })
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  out.sessions = sessions.length > 1 ? sessions : null;
+  // Several dates: the event sits on the next one still to come (the database does the same as dates pass).
+  if (sessions.length > 1) {
+    const next = sessions.find((s) => Date.parse(s.ends_at ?? s.starts_at) > Date.now()) ?? sessions[sessions.length - 1];
+    Object.assign(out, { starts_at: next.starts_at, ends_at: next.ends_at, all_day: next.all_day });
+  } else if (sessions.length === 1) {
+    Object.assign(out, { starts_at: sessions[0].starts_at, ends_at: sessions[0].ends_at, all_day: sessions[0].all_day });
   }
   return out;
 }
+
+const SHOW_OPTIONS: Record<string, string> = {
+  attention: 'Needs attention',
+  all: 'All events',
+  reviewed: 'Reviewed',
+  mine: 'Added by you',
+  cancelled: 'Cancelled',
+  hidden: 'Hidden',
+};
 
 export function EventsPage() {
   const [rows, setRows] = useState<EventRow[] | null>(null);
@@ -98,44 +147,98 @@ export function EventsPage() {
   const [adminSource, setAdminSource] = useState<number | null>(null);
   const [q, setQ] = useState('');
   const [range, setRange] = useState('30');
-  const [show, setShow] = useState('all');
+  const [show, setShow] = useState('attention');
+  const [problem, setProblem] = useState<IssueId | ''>('');
   const [editing, setEditing] = useState<EventRow | 'new' | null>(null);
 
   useEffect(() => {
-    supabase.from('categories').select('id, name').order('sort_order').then(({ data }) => setCategories(data ?? []));
-    supabase.from('sources').select('id').eq('slug', 'admin').single().then(({ data }) => setAdminSource(data?.id ?? null));
+    loadEditorContext().then(({ categories: c, adminSource: a }) => {
+      setCategories(c);
+      setAdminSource(a);
+    });
   }, []);
 
   const load = useCallback(async () => {
     const now = new Date();
-    let query = supabase.from('events').select(SELECT).is('duplicate_of', null);
+    let query = supabase.from('events').select(SELECT).is('duplicate_of', null).is('removed_at', null);
     if (range === 'past') query = query.lt('starts_at', now.toISOString()).gte('starts_at', new Date(now.getTime() - 60 * 86_400_000).toISOString());
     else {
       query = query.gte('starts_at', new Date(now.getTime() - 86_400_000).toISOString());
       if (range !== 'all') query = query.lt('starts_at', new Date(now.getTime() + Number(range) * 86_400_000).toISOString());
     }
     if (q.trim()) query = query.ilike('title', `%${q.trim().replace(/[%_]/g, ' ')}%`);
-    if (show === 'hidden') query = query.eq('hidden', true);
-    if (show === 'held') query = query.not('text_flags', 'is', null);
-    if (show === 'mine' && adminSource) query = query.eq('source_id', adminSource);
-    const { data } = await query.order('starts_at', { ascending: range !== 'past' }).limit(400).returns<EventRow[]>();
+    const { data } = await query.order('starts_at', { ascending: range !== 'past' }).limit(1000).returns<EventRow[]>();
     setRows(data ?? []);
-  }, [q, range, show, adminSource]);
+  }, [q, range]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
 
+  // Problems are worked out here, over everything loaded (a photo shared by several events needs them all).
+  const checked = useMemo(() => {
+    if (!rows) return null;
+    const shared = sharedImagesOf(rows.filter((r) => !r.hidden));
+    return rows.map((e) => ({ e, issues: issuesOf(e, shared), reviewed: isReviewed(e) }));
+  }, [rows]);
+
+  const inView = useMemo(() => {
+    if (!checked) return [];
+    return checked.filter(({ e, issues, reviewed }) => {
+      if (show === 'hidden') return e.hidden;
+      if (e.hidden) return show === 'all';
+      if (show === 'attention') return issues.length > 0 && !reviewed;
+      if (show === 'reviewed') return reviewed;
+      if (show === 'mine') return e.source?.slug === 'admin';
+      if (show === 'cancelled') return e.status === 'cancelled';
+      return true;
+    });
+  }, [checked, show]);
+
+  const counts = useMemo(() => {
+    const c = new Map<IssueId, number>();
+    for (const { issues } of inView) for (const i of issues) c.set(i.id, (c.get(i.id) ?? 0) + 1);
+    return c;
+  }, [inView]);
+  const shown = problem ? inView.filter(({ issues }) => issues.some((i) => i.id === problem)) : inView;
+  const upcoming = checked?.filter(({ e }) => !e.hidden) ?? [];
+  const needing = upcoming.filter(({ issues, reviewed }) => issues.length && !reviewed).length;
+
+  // Working through the list: after "Reviewed, next", open the next event shown.
+  const nextAfter = (id: string) => {
+    const i = shown.findIndex(({ e }) => e.id === id);
+    return i >= 0 ? shown[i + 1]?.e ?? null : null;
+  };
+
   return (
     <>
       <div className="head">
         <div>
           <h1>Events</h1>
-          <p className="muted">Edit anything. Changes to imported events are kept through future imports.</p>
+          <p className="muted">
+            Every listing should have a photo of its own, a formatted description, price, link, place, times and Arabic.
+            Edits to imported events are kept through future imports.
+          </p>
         </div>
         <button className="btn primary" onClick={() => setEditing('new')}>+ Add event</button>
       </div>
+
+      {checked ? (
+        <div className="card quality-summary">
+          <div>
+            <b style={{ fontSize: 22 }}>{needing}</b> <span className="muted">of {upcoming.length} events in this range need attention</span>
+          </div>
+          <div className="row">
+            {[...counts].sort((a, b) => b[1] - a[1]).map(([id, n]) => (
+              <button key={id} className={`chip ${problem === id ? 'on' : ''} ${ISSUES[id].level}`} onClick={() => setProblem(problem === id ? '' : id)}>
+                {ISSUES[id].label} <b>{n}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <div className="toolbar">
         <input placeholder="Search titles" value={q} onChange={(e) => setQ(e.target.value)} />
         <select value={range} onChange={(e) => setRange(e.target.value)}>
@@ -146,17 +249,24 @@ export function EventsPage() {
           <option value="past">Past 60 days</option>
         </select>
         <select value={show} onChange={(e) => setShow(e.target.value)}>
-          <option value="all">All events</option>
-          <option value="mine">Added by you</option>
-          <option value="hidden">Hidden</option>
-          <option value="held">Held for typos</option>
+          {Object.entries(SHOW_OPTIONS).map(([k, label]) => (
+            <option key={k} value={k}>{label}</option>
+          ))}
         </select>
-        <span className="faint">{rows ? `${rows.length} shown` : ''}</span>
+        <select value={problem} onChange={(e) => setProblem(e.target.value as IssueId | '')}>
+          <option value="">Any problem</option>
+          {(Object.keys(ISSUES) as IssueId[]).map((id) => (
+            <option key={id} value={id}>{ISSUES[id].label} ({counts.get(id) ?? 0})</option>
+          ))}
+        </select>
+        <span className="faint">{rows ? `${shown.length} shown` : ''}</span>
       </div>
 
       {!rows ? <p className="muted">Loading…</p> : null}
-      {rows && !rows.length ? <div className="card empty">No events match.</div> : null}
-      {rows?.length ? (
+      {rows && !shown.length ? (
+        <div className="card empty">{show === 'attention' ? 'Nothing needs attention here. Nice work.' : 'No events match.'}</div>
+      ) : null}
+      {shown.length ? (
         <table>
           <thead>
             <tr>
@@ -165,26 +275,28 @@ export function EventsPage() {
               <th>When</th>
               <th>Where</th>
               <th>Source</th>
-              <th>❤️ / Going</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((e) => (
+            {shown.map(({ e, issues, reviewed }) => (
               <tr key={e.id} className="click" onClick={() => setEditing(e)}>
                 <td>{e.image_url ? <img className="thumb" src={e.image_url} alt="" /> : <div className="thumb" />}</td>
                 <td>
                   <b>{e.title}</b>
                   <div>
                     {e.hidden ? <span className="tag red">Hidden</span> : null}
-                    {e.text_flags?.length ? <span className="tag red">Held: {e.text_flags.join(', ')}</span> : null}
                     {e.status === 'cancelled' ? <span className="tag red">Cancelled</span> : null}
-                    {e.organizer ? <span className="tag">{e.organizer.name}</span> : null}
+                    {reviewed ? <span className="tag green">✓ Reviewed</span> : null}
+                    <IssueTags issues={issues} />
                   </div>
                 </td>
-                <td>{fmtDate(e.starts_at, !e.all_day)}{e.all_day ? <span className="faint"> · all day</span> : null}</td>
-                <td>{e.venue?.name ?? e.location_text ?? <span className="tag amber">No location</span>}</td>
+                <td>
+                  {fmtDate(e.starts_at, !e.all_day)}
+                  {e.all_day ? <span className="faint"> · all day</span> : null}
+                  {(e.sessions?.length ?? 0) > 1 ? <div className="faint">{e.sessions!.length} dates</div> : null}
+                </td>
+                <td>{e.venue?.name ?? e.location_text ?? <span className="faint">—</span>}</td>
                 <td className="faint">{e.source?.slug === 'admin' ? 'Added by you' : e.source?.name}</td>
-                <td>{e.likes} / {e.going}</td>
               </tr>
             ))}
           </tbody>
@@ -193,16 +305,37 @@ export function EventsPage() {
 
       {editing ? (
         <EventEditor
+          key={editing === 'new' ? 'new' : editing.id}
           event={editing === 'new' ? null : editing}
           categories={categories}
           adminSource={adminSource}
+          sharedImages={rows ? sharedImagesOf(rows.filter((r) => !r.hidden)) : undefined}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
             load();
           }}
+          onNext={
+            editing !== 'new' && nextAfter(editing.id)
+              ? () => {
+                  const next = nextAfter(editing.id);
+                  setEditing(next);
+                  load();
+                }
+              : undefined
+          }
         />
       ) : null}
+    </>
+  );
+}
+
+function IssueTags({ issues }: { issues: Issue[] }) {
+  return (
+    <>
+      {issues.map((i) => (
+        <span key={i.id} className={`tag ${i.level === 'missing' ? 'red' : 'amber'}`}>{i.label}</span>
+      ))}
     </>
   );
 }
@@ -211,20 +344,45 @@ export function EventEditor({
   event,
   categories,
   adminSource,
+  sharedImages,
   onClose,
   onSaved,
+  onNext,
 }: {
   event: EventRow | null;
   categories: Category[];
   adminSource: number | null;
+  sharedImages?: Set<string>;
   onClose: () => void;
   onSaved: () => void;
+  /** Working through a list: open the next event after marking this one reviewed. */
+  onNext?: () => void;
 }) {
-  const [f, setF] = useState<Form>(() => toForm(event));
+  const initial = useMemo(() => toForm(event), [event]);
+  const [f, setF] = useState<Form>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mine = !event || event.source?.slug === 'admin';
   const set = (k: keyof Form, v: unknown) => setF((prev) => ({ ...prev, [k]: v }));
+  const dirty = JSON.stringify(f) !== JSON.stringify(initial);
+
+  // Live check of the form as it stands, so problems disappear as they're fixed.
+  const draft = toDb(f);
+  const live = issuesOf(
+    {
+      ...(draft as unknown as EventRow),
+      title: String(draft.title ?? ''),
+      starts_at: String(draft.starts_at ?? new Date().toISOString()),
+      location_text: f.venue_name.trim() ? [f.venue_name.trim(), f.address.trim()].filter(Boolean).join(', ') : null,
+      text_flags: event?.text_flags ?? null,
+      kind: event?.kind ?? 'event',
+    },
+    sharedImages,
+  );
+
+  const close = () => {
+    if (!dirty || confirm('Discard your changes?')) onClose();
+  };
 
   /** Saves through event_corrections (approved), so imports re-apply it; then applies at once. */
   const saveCorrections = async (sourceId: number, uid: string, eventId: string, changes: Partial<Record<Overridable, unknown>>, place: { name: string; address: string } | null) => {
@@ -246,32 +404,44 @@ export function EventEditor({
     if (error) throw error;
   };
 
-  const save = async () => {
+  /** Saves the form; returns the event's id. */
+  const persist = async (): Promise<string> => {
+    const next = toDb(f);
+    if (!next.title) throw new Error('Title is required.');
+    if (!next.starts_at) throw new Error('Start date is required.');
+    if (next.ends_at && Date.parse(String(next.ends_at)) <= Date.parse(String(next.starts_at))) throw new Error('The end is before the start.');
+    const placeChanged = !event || f.venue_name.trim() !== placeOf(event).venue_name || f.address.trim() !== placeOf(event).address;
+    const place = placeChanged && f.venue_name.trim() ? { name: f.venue_name.trim(), address: f.address.trim() } : null;
+
+    if (!event) {
+      if (!adminSource) throw new Error('The admin source is missing (run the latest migration).');
+      const uid = crypto.randomUUID();
+      const { data, error } = await supabase
+        .from('events')
+        .insert({ ...next, source_id: adminSource, external_uid: uid, dedupe_hash: `admin:${uid}` })
+        .select('id')
+        .single();
+      if (error) throw error;
+      // Dates kept as an edit too, so the event moves on to its next date as they pass.
+      await saveCorrections(adminSource, uid, data.id, next.sessions ? { sessions: next.sessions } : {}, place);
+      return data.id;
+    }
+    if (!dirty) return event.id;
+    const before = toDb(initial);
+    const changes = Object.fromEntries(OVERRIDABLE.filter((k) => JSON.stringify(next[k]) !== JSON.stringify(before[k])).map((k) => [k, next[k]]));
+    // Dates edited: send the whole schedule (the database works out the next date from it).
+    if ('starts_at' in changes || 'ends_at' in changes || 'all_day' in changes || 'sessions' in changes) {
+      if (next.sessions) changes.sessions = next.sessions;
+    }
+    await saveCorrections(event.source_id, event.external_uid, event.id, changes, place);
+    return event.id;
+  };
+
+  const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
-      const next = toDb(f);
-      if (!next.title) throw new Error('Title is required.');
-      if (!next.starts_at) throw new Error('Start date is required.');
-      const placeChanged = !event || f.venue_name.trim() !== placeOf(event).venue_name || f.address.trim() !== placeOf(event).address;
-      const place = placeChanged && f.venue_name.trim() ? { name: f.venue_name.trim(), address: f.address.trim() } : null;
-
-      if (!event) {
-        if (!adminSource) throw new Error('The admin source is missing (run the latest migration).');
-        const uid = crypto.randomUUID();
-        const { data, error } = await supabase
-          .from('events')
-          .insert({ ...next, source_id: adminSource, external_uid: uid, dedupe_hash: `admin:${uid}`, status: 'scheduled' })
-          .select('id')
-          .single();
-        if (error) throw error;
-        await saveCorrections(adminSource, uid, data.id, {}, place);
-      } else {
-        const before = toDb(toForm(event));
-        const changes = Object.fromEntries(OVERRIDABLE.filter((k) => JSON.stringify(next[k]) !== JSON.stringify(before[k])).map((k) => [k, next[k]]));
-        await saveCorrections(event.source_id, event.external_uid, event.id, changes, place);
-      }
-      onSaved();
+      await fn();
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -279,54 +449,88 @@ export function EventEditor({
     }
   };
 
-  const remove = async () => {
-    if (!event || !confirm(`Delete “${event.title}”? This can’t be undone.`)) return;
-    setBusy(true);
-    const { error } = await supabase.from('events').delete().eq('id', event.id);
-    if (!error) await supabase.from('event_corrections').delete().eq('source_id', event.source_id).eq('external_uid', event.external_uid);
-    setBusy(false);
-    if (error) setError(errorText(error));
+  const save = () => run(async () => {
+    await persist();
+    onSaved();
+  });
+
+  /** Saves, then records that an admin checked the event as it now stands. */
+  const saveReviewed = (andNext: boolean) => run(async () => {
+    const id = await persist();
+    const saved = await loadEventForEdit(id);
+    if (!saved) throw new Error('Saved, but the event could not be reloaded.');
+    const { error } = await supabase.from('events').update({ reviewed_at: new Date().toISOString(), reviewed_fp: fingerprint(saved) }).eq('id', id);
+    if (error) throw error;
+    if (andNext && onNext) onNext();
     else onSaved();
+  });
+
+  const remove = () => {
+    if (!event || !confirm(`Delete “${event.title}”? This can’t be undone.`)) return;
+    run(async () => {
+      const { error } = await supabase.from('events').delete().eq('id', event.id);
+      if (error) throw error;
+      await supabase.from('event_corrections').delete().eq('source_id', event.source_id).eq('external_uid', event.external_uid);
+      onSaved();
+    });
   };
 
-  const text = (k: keyof Form, label: string, opts: { area?: boolean; full?: boolean; dir?: 'rtl'; type?: string } = {}) => (
+  const text = (k: keyof Form, label: ReactNode, opts: { full?: boolean; dir?: 'rtl'; type?: string; placeholder?: string } = {}) => (
     <div className={`field${opts.full ? ' full' : ''}`}>
       <label>{label}</label>
-      {opts.area ? (
-        <textarea dir={opts.dir} value={String(f[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
-      ) : (
-        <input dir={opts.dir} type={opts.type ?? 'text'} value={String(f[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
-      )}
+      <input dir={opts.dir} type={opts.type ?? 'text'} placeholder={opts.placeholder} value={String(f[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
     </div>
   );
 
+  const title = String(f.title ?? '');
+  const several = f.dates.length > 0;
+  const setDate = (i: number, patch: Partial<DateRow>) => set('dates', f.dates.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+  const freeValue = f.is_free === true ? 'free' : f.is_free === false ? 'paid' : '';
+
   return (
-    <div className="drawer-bg" onClick={onClose}>
-      <div className="drawer" onClick={(e) => e.stopPropagation()}>
-        <div className="bar">
+    <div className="drawer-bg" onClick={close}>
+      <div className="drawer wide" onClick={(e) => e.stopPropagation()}>
+        <div className="bar sticky">
           <div>
             <h1 style={{ fontSize: 22 }}>{event ? 'Edit event' : 'Add event'}</h1>
-            <span className="faint">{event ? `From ${mine ? 'you' : event.source?.name}` : 'Added by you; imports never change it.'}</span>
+            <span className="faint">
+              {event ? `From ${mine ? 'you' : event.source?.name}` : 'Added by you; imports never change it.'}
+              {event?.reviewed_at ? ` · reviewed ${fmtDate(event.reviewed_at)}` : ''}
+            </span>
           </div>
           <div className="row">
-            <button className="btn" onClick={onClose}>Cancel</button>
-            <button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+            <button className="btn" onClick={close}>Cancel</button>
+            <button className="btn" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+            <button className="btn primary" disabled={busy} onClick={() => saveReviewed(!!onNext)} title="Save, and take it off the Needs attention list until its source changes it">
+              {onNext ? '✓ Reviewed, next →' : '✓ Save as reviewed'}
+            </button>
           </div>
         </div>
         {error ? <div className="notice err">{error}</div> : null}
         {event?.text_flags?.length ? (
           <div className="notice err">Description hidden in the app until fixed: possible typos “{event.text_flags.join('”, “')}”. Fix them below and save.</div>
         ) : null}
+        <div className={`notice ${live.length ? 'warn' : 'ok'}`}>
+          {live.length ? (
+            <>
+              <b>To fix: </b>
+              <IssueTags issues={live} />
+            </>
+          ) : (
+            '✓ This listing has everything.'
+          )}
+        </div>
 
-        <div className="form">
-          {text('title', 'Title', { full: true })}
-          {text('starts_at', 'Starts', { type: 'datetime-local' })}
-          {text('ends_at', 'Ends (optional)', { type: 'datetime-local' })}
-          <label className="check full">
-            <input type="checkbox" checked={!!f.all_day} onChange={(e) => set('all_day', e.target.checked)} /> All day
-          </label>
-          {text('venue_name', 'Venue')}
-          {text('address', 'Address')}
+        <Section title="Basics">
+          <div className="field full">
+            <label>
+              Title{' '}
+              {title && title === title.toUpperCase() && /[A-Z]{3}/.test(title) ? (
+                <button className="link" onClick={() => set('title', titleCase(title))}>Fix ALL CAPS</button>
+              ) : null}
+            </label>
+            <input value={title} onChange={(e) => set('title', e.target.value)} />
+          </div>
           <div className="field">
             <label>Category</label>
             <select value={String(f.category_id ?? '')} onChange={(e) => set('category_id', e.target.value)}>
@@ -336,50 +540,113 @@ export function EventEditor({
               ))}
             </select>
           </div>
-          {text('price_text', 'Price (e.g. Free, $10, $15–25)')}
-          <label className="check">
-            <input type="checkbox" checked={!!f.is_free} onChange={(e) => set('is_free', e.target.checked)} /> Free
-          </label>
-          {text('url', 'More info link')}
+          <div className="field">
+            <label>Status</label>
+            <select value={String(f.status ?? 'scheduled')} onChange={(e) => set('status', e.target.value)}>
+              <option value="scheduled">On as planned</option>
+              <option value="cancelled">Cancelled (stays listed, marked cancelled)</option>
+            </select>
+          </div>
+        </Section>
+
+        <Section title="When">
+          {several ? (
+            <div className="full dates">
+              {f.dates.map((d, i) => (
+                <div className="date-row" key={i}>
+                  <input type="datetime-local" value={d.starts_at} onChange={(e) => setDate(i, { starts_at: e.target.value })} />
+                  <span className="faint">to</span>
+                  <input type="datetime-local" value={d.ends_at} onChange={(e) => setDate(i, { ends_at: e.target.value })} />
+                  <label className="check"><input type="checkbox" checked={d.all_day} onChange={(e) => setDate(i, { all_day: e.target.checked })} /> All day</label>
+                  <label className="check"><input type="checkbox" checked={d.status === 'cancelled'} onChange={(e) => setDate(i, { status: e.target.checked ? 'cancelled' : 'scheduled' })} /> Cancelled</label>
+                  <button className="btn small danger" onClick={() => set('dates', f.dates.filter((_, j) => j !== i))} aria-label="Remove this date">✕</button>
+                </div>
+              ))}
+              <div className="row">
+                <button className="btn small" onClick={() => set('dates', [...f.dates, { ...f.dates[f.dates.length - 1], status: 'scheduled' }])}>+ Add a date</button>
+                <span className="faint">One listing in the app, with every date inside it. It shows under its next date.</span>
+              </div>
+            </div>
+          ) : (
+            <>
+              {text('starts_at', 'Starts', { type: 'datetime-local' })}
+              {text('ends_at', 'Ends', { type: 'datetime-local' })}
+              <div className="row full">
+                <label className="check">
+                  <input type="checkbox" checked={!!f.all_day} onChange={(e) => set('all_day', e.target.checked)} /> All day
+                </label>
+                <button
+                  className="btn small"
+                  onClick={() => {
+                    const first: DateRow = { starts_at: String(f.starts_at ?? ''), ends_at: String(f.ends_at ?? ''), all_day: !!f.all_day, status: 'scheduled' };
+                    set('dates', [first, { ...first }]);
+                  }}>
+                  + It's on more than one date
+                </button>
+              </div>
+            </>
+          )}
+          {text('hours_text', 'Daily hours (long runs, e.g. “10 AM – 5 PM”)', { full: true, placeholder: 'Only for exhibits and runs listed as all day' })}
+        </Section>
+
+        <Section title="Where">
+          {text('venue_name', 'Venue')}
+          {text('address', 'Address')}
+        </Section>
+
+        <Section title="Tickets & links">
+          {text('price_text', 'Price, as the organizer words it', { placeholder: 'Free · $10 · $15–25 · $8, cash only' })}
+          <div className="field">
+            <label>Free?</label>
+            <select value={freeValue} onChange={(e) => set('is_free', e.target.value === 'free' ? true : e.target.value === 'paid' ? false : null)}>
+              <option value="">Not set</option>
+              <option value="free">Free</option>
+              <option value="paid">Costs money</option>
+            </select>
+          </div>
+          {text('ticket_url', 'Tickets / registration link', { placeholder: 'https://… (shows a Get tickets button)' })}
+          {text('url', 'More info link', { placeholder: 'https://… (the organizer’s event page)' })}
+        </Section>
+
+        <Section title="Photo">
           <div className="field full">
-            <label>Image (from the organizer; no stock photos)</label>
-            {f.image_url ? <img className="preview" src={String(f.image_url)} alt="" /> : null}
+            <label>From the organizer; no stock photos</label>
+            {f.image_url ? <img className="preview" src={String(f.image_url)} alt="" /> : <div className="faint">No photo yet.</div>}
             <div className="row">
               <input
                 type="file"
                 accept="image/*"
-                onChange={async (e) => {
+                onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (!file) return;
-                  setBusy(true);
-                  try {
-                    set('image_url', await uploadImage(file, 'admin'));
-                  } catch (err) {
-                    setError(errorText(err));
-                  } finally {
-                    setBusy(false);
-                  }
+                  if (file) run(async () => set('image_url', await uploadImage(file, 'admin')));
                 }}
               />
-              {f.image_url ? <button className="btn small" onClick={() => set('image_url', '')}>Remove image</button> : null}
+              {f.image_url ? <button className="btn small" onClick={() => set('image_url', '')}>Remove photo</button> : null}
             </div>
           </div>
-          {text('description', 'Description', { area: true, full: true })}
+        </Section>
+
+        <Section title="Description">
+          <DescriptionEditor value={String(f.description ?? '')} onChange={(v) => set('description', v)} />
           {text('why', 'Why go (one short, playful line)', { full: true })}
           {text('fun_fact', 'Fun fact (only if verified)', { full: true })}
-          <details className="full">
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Arabic</summary>
-            <div className="form" style={{ marginTop: 12 }}>
-              {text('title_ar', 'Title (Arabic)', { full: true, dir: 'rtl' })}
-              {text('description_ar', 'Description (Arabic)', { area: true, full: true, dir: 'rtl' })}
-              {text('why_ar', 'Why go (Arabic)', { full: true, dir: 'rtl' })}
-              {text('fun_fact_ar', 'Fun fact (Arabic)', { full: true, dir: 'rtl' })}
-            </div>
-          </details>
+        </Section>
+
+        <details className="section" open={live.some((i) => i.id === 'no_arabic')}>
+          <summary>Arabic</summary>
+          <div className="form" style={{ marginTop: 12 }}>
+            {text('title_ar', 'Title (Arabic)', { full: true, dir: 'rtl' })}
+            <DescriptionEditor value={String(f.description_ar ?? '')} onChange={(v) => set('description_ar', v)} dir="rtl" label="Description (Arabic)" />
+            {text('why_ar', 'Why go (Arabic)', { full: true, dir: 'rtl' })}
+            {text('fun_fact_ar', 'Fun fact (Arabic)', { full: true, dir: 'rtl' })}
+          </div>
+        </details>
+
+        <Section title="Visibility">
           <label className="check full">
             <input type="checkbox" checked={!!f.hidden} onChange={(e) => set('hidden', e.target.checked)} /> Hide from the app
           </label>
-        </div>
+        </Section>
 
         {event && mine ? (
           <div style={{ marginTop: 24 }}>
@@ -390,5 +657,108 @@ export function EventEditor({
         ) : null}
       </div>
     </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="section">
+      <h3>{title}</h3>
+      <div className="form">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * The description as the app formats it: paragraphs (blank line between), "- " bullets and **bold**,
+ * with buttons for each and a live preview of how it will read in the app.
+ */
+function DescriptionEditor({ value, onChange, dir, label = 'Description' }: { value: string; onChange: (v: string) => void; dir?: 'rtl'; label?: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  // Applies an edit to the selected text, then puts the selection back around it.
+  const edit = (fn: (before: string, selected: string, after: string) => [string, string, string]) => {
+    const el = ref.current;
+    if (!el) return;
+    const [a, b] = [el.selectionStart, el.selectionEnd];
+    const [before, selected, after] = fn(value.slice(0, a), value.slice(a, b), value.slice(b));
+    onChange(before + selected + after);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(before.length, before.length + selected.length);
+    });
+  };
+
+  const bold = () => edit((b, s, a) => (s.startsWith('**') && s.endsWith('**') ? [b, s.slice(2, -2), a] : [b, `**${s.trim() || 'bold text'}**`, a]));
+  const bullets = () =>
+    edit((b, s, a) => {
+      // Whole lines: from the start of the first selected line to the end of the last.
+      const start = b.lastIndexOf('\n') + 1;
+      const endIdx = a.indexOf('\n');
+      const head = b.slice(start);
+      const tail = endIdx < 0 ? a : a.slice(0, endIdx);
+      const lines = (head + s + tail).split('\n');
+      const on = lines.every((l) => !l.trim() || /^-\s/.test(l));
+      const out = lines.map((l) => (!l.trim() ? l : on ? l.replace(/^-\s+/, '') : `- ${l.replace(/^[•*–—]\s*/, '')}`)).join('\n');
+      return [b.slice(0, start), out, endIdx < 0 ? '' : a.slice(endIdx)];
+    });
+  const paragraph = () => edit((b, s, a) => [`${b.replace(/\s+$/, '')}\n\n`, s.trimStart(), a]);
+
+  return (
+    <div className="field full">
+      <label>{label}</label>
+      <div className="desc-tools">
+        <button className="btn small" onClick={bold} title="Bold (Ctrl+B)"><b>B</b></button>
+        <button className="btn small" onClick={bullets} title="Bullet list">• List</button>
+        <button className="btn small" onClick={paragraph} title="Start a new paragraph here">¶ New paragraph</button>
+        <button className="btn small" onClick={() => onChange(tidyDescription(value))} title="Remove code, fix bullets and spacing">✨ Tidy up</button>
+        <span className="faint">{value.length} characters</span>
+      </div>
+      <div className="desc-grid">
+        <textarea
+          ref={ref}
+          dir={dir}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+              e.preventDefault();
+              bold();
+            }
+          }}
+          placeholder={'Opening line about the event.\n\n- **Saturday:** 10am – 5pm\n- **Admission:** $8, cash only\n\nAnything else worth knowing.'}
+        />
+        <div className="desc-preview" dir={dir}>
+          <div className="faint" style={{ marginBottom: 6 }}>In the app</div>
+          {value.trim() ? <RichPreview text={value} /> : <span className="faint">Nothing yet.</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/\*\*(.+?)\*\*/g).map((p, i) => (i % 2 ? <b key={i}>{p}</b> : <Fragment key={i}>{p}</Fragment>))}
+    </>
+  );
+}
+
+function RichPreview({ text }: { text: string }) {
+  return (
+    <>
+      {parseRichText(text).map((b, i) =>
+        b.kind === 'para' ? (
+          <p key={i} style={{ whiteSpace: 'pre-line' }}><Inline text={b.text} /></p>
+        ) : (
+          <ul key={i}>
+            {b.items.map((it, j) => (
+              <li key={j} style={{ whiteSpace: 'pre-line' }}><Inline text={it} /></li>
+            ))}
+          </ul>
+        ),
+      )}
+    </>
   );
 }
