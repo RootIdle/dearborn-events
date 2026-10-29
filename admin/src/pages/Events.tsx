@@ -38,6 +38,10 @@ export type EventRow = {
   is_free: boolean | null;
   url: string | null;
   ticket_url: string | null;
+  presale_at: string | null;
+  on_sale_at: string | null;
+  sale_queue_at: string | null;
+  sale_time_known: boolean;
   image_url: string | null;
   why: string | null;
   why_ar: string | null;
@@ -57,12 +61,12 @@ export type EventRow = {
 };
 
 const SELECT =
-  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
+  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
 
 /** Fields a portal edit may override on an imported event (apply_event_corrections in SQL knows these). */
 const OVERRIDABLE = [
   'title', 'title_ar', 'description', 'description_ar', 'starts_at', 'ends_at', 'all_day', 'sessions', 'hours_text', 'status', 'category_id',
-  'price_text', 'is_free', 'url', 'ticket_url', 'image_url', 'why', 'why_ar', 'fun_fact', 'fun_fact_ar', 'hidden',
+  'price_text', 'is_free', 'url', 'ticket_url', 'presale_at', 'on_sale_at', 'sale_queue_at', 'sale_time_known', 'image_url', 'why', 'why_ar', 'fun_fact', 'fun_fact_ar', 'hidden',
 ] as const;
 type Overridable = (typeof OVERRIDABLE)[number];
 
@@ -86,6 +90,10 @@ function toForm(e: EventRow | null): Form {
     starts_at: e ? toLocalInput(e.starts_at) : '',
     ends_at: e ? toLocalInput(e.ends_at) : '',
     all_day: e?.all_day ?? false,
+    presale_at: e ? toLocalInput(e.presale_at) : '',
+    on_sale_at: e ? toLocalInput(e.on_sale_at) : '',
+    sale_queue_at: e ? toLocalInput(e.sale_queue_at) : '',
+    sale_time_known: e?.sale_time_known ?? true,
     hidden: e?.hidden ?? false,
     status: e?.status ?? 'scheduled',
     dates: (e?.sessions?.length ?? 0) > 1
@@ -110,7 +118,7 @@ function toDb(f: Form): Record<Overridable, unknown> {
     if (k === 'sessions') continue;
     let v = f[k];
     if (typeof v === 'string') v = v.trim() === '' ? null : v.trim();
-    if (k === 'starts_at' || k === 'ends_at') v = v ? fromLocalInput(String(v)) : null;
+    if (k === 'starts_at' || k === 'ends_at' || k === 'presale_at' || k === 'on_sale_at' || k === 'sale_queue_at') v = v ? fromLocalInput(String(v)) : null;
     if (k === 'category_id') v = v ? Number(v) : null;
     out[k] = v;
   }
@@ -499,7 +507,7 @@ export function EventEditor({
   const text = (k: keyof Form, label: ReactNode, opts: { full?: boolean; dir?: 'rtl'; type?: string; placeholder?: string } = {}) => (
     <div className={`field${opts.full ? ' full' : ''}`}>
       <label>{label}</label>
-      <input dir={opts.dir} type={opts.type ?? 'text'} placeholder={opts.placeholder} value={String(f[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
+      <input dir={opts.dir} type={opts.type ?? 'text'} placeholder={opts.placeholder} title={opts.placeholder} value={String(f[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
     </div>
   );
 
@@ -550,7 +558,7 @@ export function EventEditor({
                 <button className="link" onClick={() => set('title', titleCase(title))}>Fix ALL CAPS</button>
               ) : null}
             </label>
-            <input value={title} onChange={(e) => set('title', e.target.value)} />
+            <input placeholder="The event’s name, as the organizer calls it: Festival of Trees" value={title} onChange={(e) => set('title', e.target.value)} />
           </div>
           <div className="field">
             <label>Category</label>
@@ -636,8 +644,8 @@ export function EventEditor({
         </Section>
 
         <Section title="Where">
-          {text('venue_name', 'Venue')}
-          {text('address', 'Address')}
+          {text('venue_name', 'Venue', { placeholder: 'Ford Community & Performing Arts Center' })}
+          {text('address', 'Address', { placeholder: '15801 Michigan Ave, Dearborn, MI 48126' })}
         </Section>
 
         <Section title="Tickets & links">
@@ -652,6 +660,13 @@ export function EventEditor({
           </div>
           {text('ticket_url', 'Tickets / registration link', { placeholder: 'https://… (shows a Get tickets button)' })}
           {text('url', 'More info link', { placeholder: 'https://… (the organizer’s event page)' })}
+          {text('presale_at', 'Member presale opens (optional)', { type: 'datetime-local' })}
+          {text('on_sale_at', 'Tickets go on sale (optional)', { type: 'datetime-local' })}
+          {text('sale_queue_at', 'Online line opens (optional)', { type: 'datetime-local' })}
+          <label className="check">
+            <input type="checkbox" checked={!f.sale_time_known} onChange={(e) => set('sale_time_known', !e.target.checked)} /> Sale time not announced yet (show the date only)
+          </label>
+          <span className="faint full">Sale dates show in the app until they pass, with the date and time, e.g. “Tickets go on sale Wed, Nov 4 · 10:00 AM”.</span>
         </Section>
 
         <Section title="Photo">
@@ -674,17 +689,17 @@ export function EventEditor({
 
         <Section title="Description">
           <DescriptionEditor value={String(f.description ?? '')} onChange={(v) => set('description', v)} />
-          {text('why', 'Why go (one short, playful line)', { full: true })}
-          {text('fun_fact', 'Fun fact (only if verified)', { full: true })}
+          {text('why', 'Why go (one short, playful line)', { full: true, placeholder: 'Twinkly trees, Santa photos and a toy train. Peak holiday mood.' })}
+          {text('fun_fact', 'Fun fact (only if verified)', { full: true, placeholder: 'Leave empty unless the organizer’s site says it. E.g. “This is the festival’s 42nd year.”' })}
         </Section>
 
         <details className="section" open={live.some((i) => i.id === 'no_arabic')}>
           <summary>Arabic</summary>
           <div className="form" style={{ marginTop: 12 }}>
-            {text('title_ar', 'Title (Arabic)', { full: true, dir: 'rtl' })}
+            {text('title_ar', 'Title (Arabic)', { full: true, dir: 'rtl', placeholder: 'مهرجان الأشجار' })}
             <DescriptionEditor value={String(f.description_ar ?? '')} onChange={(v) => set('description_ar', v)} dir="rtl" label="Description (Arabic)" />
-            {text('why_ar', 'Why go (Arabic)', { full: true, dir: 'rtl' })}
-            {text('fun_fact_ar', 'Fun fact (Arabic)', { full: true, dir: 'rtl' })}
+            {text('why_ar', 'Why go (Arabic)', { full: true, dir: 'rtl', placeholder: 'The Why go line, in Arabic' })}
+            {text('fun_fact_ar', 'Fun fact (Arabic)', { full: true, dir: 'rtl', placeholder: 'The fun fact, in Arabic (empty if there’s none)' })}
           </div>
         </details>
 

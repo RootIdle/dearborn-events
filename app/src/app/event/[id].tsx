@@ -8,7 +8,7 @@ import { ActivityIndicator, Alert, Animated, Linking, Modal, Pressable, ScrollVi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/avatar-stack';
-import { priceDetailOf, priceOf } from '@/components/event-card';
+import { priceDetailOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
@@ -22,7 +22,7 @@ import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
-import { formatDayHeading, formatEventDates, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
+import { formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
 import { ticketInfo } from '@/lib/expect';
 import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
@@ -42,6 +42,8 @@ export default function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const { statuses, setStatus, version } = useSaved();
   const [expanded, setExpanded] = useState(false);
+  // The When tile shows a few dates; tapping it lists them all.
+  const [allDates, setAllDates] = useState(false);
   const { liked, toggleLike } = useLikes();
   const { width } = useWindowDimensions();
   const [aspect, setAspect] = useState<number | null>(null);
@@ -117,7 +119,6 @@ export default function EventDetailScreen() {
   const place = event.venue?.name ?? event.location_text?.split(',')[0];
   // Only a real host: the calendar or feed an event came from lists it, it doesn't host it.
   const host = event.organizer?.name ?? event.organizer_name ?? null;
-  const price = priceOf(event);
   const text = eventText(event);
   // Held back while the import's typo check has open questions (see ingest/src/enrich.ts).
   const description = event.text_flags?.length ? null : text.description;
@@ -166,9 +167,11 @@ export default function EventDetailScreen() {
               label={t('event.when')}
               icon="calendar"
               title={formatEventDates(event)}
-              detail={formatEventWhen(event)}
+              detail={formatEventWhen(event, allDates)}
               colors={{ bg: Brand.teal, fg: Brand.onBrand }}
-              onPress={!cancelled ? () => addToCalendar(event) : undefined}
+              onPress={hiddenDateCount(event) ? () => setAllDates((v) => !v) : undefined}
+              onAction={!cancelled ? () => addToCalendar(event) : undefined}
+              actionLabel={t('event.addToCalendar')}
               actionIcon="plus"
               wide={series}
             />
@@ -372,12 +375,6 @@ export default function EventDetailScreen() {
 
       {/* Sticky action bar */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing.two, backgroundColor: theme.surface, borderTopColor: theme.border }]}>
-        <View style={{ flex: 1 }}>
-          <ThemedText style={styles.barPrice}>{cancelled ? t('event.cancelled') : (price ?? t('event.freeToCheck'))}</ThemedText>
-          <ThemedText style={styles.barWhen} themeColor="textSecondary" numberOfLines={1}>
-            {formatLongDate(event.starts_at)}
-          </ThemedText>
-        </View>
         <View style={styles.barLike}>
           <LikeButton eventId={event.id} count={event.likes} size={28} />
         </View>
@@ -408,12 +405,13 @@ export default function EventDetailScreen() {
 /** "Tickets go on sale Wed, Nov 4 · 9:00 AM", the member presale and the online line, for dates still ahead. */
 function saleLines(e: EventItem): string[] {
   const now = Date.now();
+  // Always the date ("Wed, Nov 4"), not just the weekday.
   const at = (iso: string) =>
-    e.sale_time_known ? `${formatDayHeading(iso)} · ${formatTime(iso)}` : formatDayHeading(iso);
+    e.sale_time_known ? `${formatShortDate(iso)} · ${formatTime(iso)}` : formatShortDate(iso);
   const lines: string[] = [];
   if (e.on_sale_at && Date.parse(e.on_sale_at) > now) lines.push(t('event.onSale', { when: at(e.on_sale_at) }));
   if (e.presale_at && Date.parse(e.presale_at) > now) lines.push(t('event.presale', { when: at(e.presale_at) }));
-  if (e.sale_queue_at && Date.parse(e.sale_queue_at) > now) lines.push(t('event.queue', { time: formatTime(e.sale_queue_at) }));
+  if (e.sale_queue_at && Date.parse(e.sale_queue_at) > now) lines.push(t('event.queue', { when: at(e.sale_queue_at) }));
   return lines;
 }
 
@@ -484,7 +482,10 @@ function FloatingButton({ icon, onPress, style }: { icon: SFSymbol; onPress: () 
   );
 }
 
-/** A colorful square in the When / What / Where / Why grid. Tappable tiles show a small action badge. */
+/**
+ * A colorful square in the When / What / Where / Why grid. Tappable tiles show a small action badge.
+ * With onAction, only the badge does the action (onPress, if any, is the tile's own tap).
+ */
 function Tile({
   label,
   icon,
@@ -492,6 +493,8 @@ function Tile({
   detail,
   colors,
   onPress,
+  onAction,
+  actionLabel,
   actionIcon,
   wide,
 }: {
@@ -501,6 +504,8 @@ function Tile({
   detail?: string;
   colors: { bg: string; fg: string };
   onPress?: () => void;
+  onAction?: () => void;
+  actionLabel?: string;
   actionIcon?: SFSymbol;
   wide?: boolean;
 }) {
@@ -512,7 +517,16 @@ function Tile({
       <View style={styles.tileTop}>
         <SymbolView name={icon} tintColor={colors.fg} size={15} />
         <ThemedText style={[styles.tileLabel, { color: colors.fg }]}>{label}</ThemedText>
-        {onPress && actionIcon ? (
+        {onAction && actionIcon ? (
+          <Pressable
+            onPress={onAction}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            style={({ pressed }) => [styles.tileAction, styles.tileActionBig, { opacity: pressed ? 0.6 : 1 }]}>
+            <SymbolView name={actionIcon} tintColor={colors.fg} size={16} />
+          </Pressable>
+        ) : onPress && actionIcon ? (
           <View style={styles.tileAction}>
             <SymbolView name={actionIcon} tintColor={colors.fg} size={13} />
           </View>
@@ -565,6 +579,7 @@ const styles = StyleSheet.create({
   tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tileLabel: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.85 },
   tileAction: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
+  tileActionBig: { width: 32, height: 32, borderRadius: 16 },
   tileTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800, letterSpacing: -0.2 },
   saleBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: Spacing.three },
   saleMain: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
@@ -600,13 +615,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: Spacing.three,
     paddingHorizontal: Spacing.four - 4,
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  barPrice: { fontSize: 17, fontWeight: 800 },
-  barWhen: { fontSize: 13, fontWeight: 500 },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 14, paddingHorizontal: Spacing.four - 4, borderRadius: Radius.pill },
+  cta: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: 14, paddingHorizontal: Spacing.four - 4, borderRadius: Radius.pill },
   ctaText: { fontSize: 16, fontWeight: 800 },
 });

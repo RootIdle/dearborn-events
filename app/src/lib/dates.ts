@@ -60,6 +60,11 @@ export function formatLongDate(d: string | Date): string {
   return longDateFmt().format(new Date(d));
 }
 
+/** "Wed, Nov 4": always the date, never just the weekday. */
+export function formatShortDate(d: string | Date): string {
+  return shortDateFmt().format(new Date(d));
+}
+
 /** { month: 'OCT', day: '20' } for date badges. */
 export function dateBadge(d: string | Date) {
   const month = monthFmt().format(new Date(d));
@@ -71,13 +76,25 @@ type Whenable = { starts_at: string; ends_at: string | null; all_day: boolean; h
 
 const MAX_DATES = 6;
 
-/** The dates still to come (all of them once the last has passed). */
+/** The dates still to come; once all have passed, only the last one. Past dates never show. */
 function upcomingSessions(sessions: Session[]): Session[] {
   const left = sessions.filter((s) => new Date(s.ends_at ?? s.starts_at).getTime() > Date.now());
-  return left.length ? left : sessions;
+  return left.length ? left : sessions.slice(-1);
 }
 
 const isSeries = (e: Whenable): e is Whenable & { sessions: Session[] } => (e.sessions?.length ?? 0) > 1;
+
+/** An event on several dates, as of its next date (the row can lag a few hours behind until the next import). */
+export function asOfNextDate<T extends Whenable>(e: T): T {
+  if (!isSeries(e)) return e;
+  const next = upcomingSessions(e.sessions)[0];
+  return { ...e, starts_at: next.starts_at, ends_at: next.ends_at, all_day: next.all_day };
+}
+
+/** How many dates the When tile leaves out until it's opened. */
+export function hiddenDateCount(e: Whenable): number {
+  return isSeries(e) ? Math.max(0, upcomingSessions(e.sessions).length - MAX_DATES) : 0;
+}
 
 /** The When heading: the day, or the first and last day of an event on several dates. */
 export function formatEventDates(e: Whenable): string {
@@ -88,17 +105,18 @@ export function formatEventDates(e: Whenable): string {
   return dayKey(first) === dayKey(last) ? formatLongDate(first) : `${shortDateFmt().format(new Date(first))} – ${shortDateFmt().format(new Date(last))}`;
 }
 
-export function formatEventWhen(e: Whenable): string {
+/** `all`: every date still to come, not just the first few. */
+export function formatEventWhen(e: Whenable, all = false): string {
   // Several dates: each one on its own line ("Sat, Oct 31 · 10:00 AM – 5:00 PM").
   if (isSeries(e)) {
     const list = upcomingSessions(e.sessions);
-    const lines = list.slice(0, MAX_DATES).map((s) => {
+    const lines = (all ? list : list.slice(0, MAX_DATES)).map((s) => {
       const time = s.all_day ? t('dates.allDay') : s.ends_at ? `${formatTime(s.starts_at)} – ${formatTime(s.ends_at)}` : formatTime(s.starts_at);
       // A special date's name ("Preview Gala") and a date somewhere else than the rest.
       const extra = [s.label, s.location?.split(',')[0], s.status === 'cancelled' ? t('event.cancelled') : null].filter(Boolean).join(' · ');
       return `${shortDateFmt().format(new Date(s.starts_at))} · ${time}${extra ? ` · ${extra}` : ''}`;
     });
-    if (list.length > MAX_DATES) lines.push(t('dates.moreDates', { count: list.length - MAX_DATES }));
+    if (list.length > MAX_DATES) lines.push(all ? t('dates.fewerDates') : t('dates.moreDates', { count: list.length - MAX_DATES }));
     return lines.join('\n');
   }
   if (e.all_day) {
@@ -112,7 +130,8 @@ export function formatEventWhen(e: Whenable): string {
 }
 
 /** "Sat, Oct 20 · 8:00 PM" — the accent line on event cards. */
-export function formatCardWhen(e: { starts_at: string; ends_at: string | null; all_day: boolean; hours_text?: string | null }): string {
+export function formatCardWhen(event: Whenable): string {
+  const e = asOfNextDate(event);
   const running = isHappeningNow(e);
   const day = running ? t('dates.happeningNow') : formatDayHeading(e.starts_at);
   // An exhibit's daily hours say more than "All day".
