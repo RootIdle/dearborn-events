@@ -16,8 +16,26 @@ import { errorText, supabase } from './supabase';
 const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', messages: 'Messages', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
 export type PageKey = keyof typeof PAGES;
 
-/** Signed out after this long without a click or key press. */
-const IDLE_MS = 30 * 60_000;
+/** Signed out after this long without activity in any open portal tab. */
+const IDLE_MS = 4 * 60 * 60_000;
+/** Last activity, shared by every portal tab (an idle tab must not sign out one in use). */
+const ACTIVE_KEY = 'explore-dearborn-admin-active';
+
+function lastActive(): number {
+  try {
+    return Number(localStorage.getItem(ACTIVE_KEY)) || Date.now();
+  } catch {
+    return Date.now();
+  }
+}
+
+function markActive() {
+  try {
+    localStorage.setItem(ACTIVE_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: this tab's own timer still applies.
+  }
+}
 
 type Status = { listed: boolean; mfa: boolean };
 
@@ -31,7 +49,11 @@ export function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      // A fresh sign-in starts the idle clock over (the last visit may be hours ago).
+      if (e === 'SIGNED_IN') markActive();
+      setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -98,18 +120,29 @@ function Shell({ email }: { email: string }) {
     refreshPending();
   }, [refreshPending, page]);
 
-  // Idle sign-out.
+  // Idle sign-out: after IDLE_MS with no activity in any tab, including time the portal was closed.
   useEffect(() => {
-    let timer = setTimeout(() => supabase.auth.signOut(), IDLE_MS);
-    const reset = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => supabase.auth.signOut(), IDLE_MS);
+    if (Date.now() - lastActive() > IDLE_MS) {
+      supabase.auth.signOut();
+      return;
+    }
+    markActive();
+    let last = 0;
+    const onActivity = () => {
+      // At most one write every 30 seconds while working.
+      if (Date.now() - last < 30_000) return;
+      last = Date.now();
+      markActive();
     };
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
-    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    const check = setInterval(() => {
+      if (Date.now() - lastActive() > IDLE_MS) supabase.auth.signOut();
+    }, 60_000);
+    const events = ['mousedown', 'mousemove', 'keydown', 'input', 'scroll', 'touchstart', 'focus'];
+    // Capture, so scrolling inside the editor drawer counts too.
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true, capture: true }));
     return () => {
-      clearTimeout(timer);
-      events.forEach((e) => window.removeEventListener(e, reset));
+      clearInterval(check);
+      events.forEach((e) => window.removeEventListener(e, onActivity, { capture: true }));
     };
   }, []);
 
