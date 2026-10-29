@@ -282,7 +282,7 @@ export function FeedCard({ event, fresh = false }: { event: EventItem; fresh?: b
             </View>
           ) : null}
           <Animated.View pointerEvents="none" style={[styles.heartPop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
-            <SymbolView name="heart.fill" tintColor="#fff" size={96} />
+            <SymbolView name="heart.fill" tintColor={Brand.like} size={96} />
           </Animated.View>
         </EventArtwork>
       </Pressable>

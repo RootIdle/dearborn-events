@@ -263,6 +263,15 @@ export const ar: Dictionary = {
       other: '{count} مهتم',
     },
   },
+  tickets: {
+    label: 'التذاكر',
+    noTicket: 'لا حاجة لتذكرة',
+    ticketRequired: 'تلزم تذكرة',
+    registrationRequired: 'يلزم التسجيل',
+    reservationsRequired: 'يلزم الحجز',
+    withAdmission: 'ضمن رسوم الدخول',
+    paid: 'فعالية مدفوعة',
+  },
   expect: {
     minutes: { other: '{count} دقيقة' },
     hours: { one: 'ساعة', two: 'ساعتان', few: '{count} ساعات', other: '{count} ساعة' },
@@ -379,5 +388,5 @@ export const ar: Dictionary = {
     electionBody: 'اجعل صوتك مسموعًا اليوم.',
     closedTitle: '🔒 مغلق اليوم',
   },
-  a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة' },
+  a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة', doubleTapLike: 'انقر مرتين للإعجاب' },
 };

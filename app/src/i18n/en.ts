@@ -216,6 +216,15 @@ export const en = {
     going: { one: '{count} going', other: '{count} going' },
     interested: { one: '{count} interested', other: '{count} interested' },
   },
+  tickets: {
+    label: 'Tickets',
+    noTicket: 'No ticket needed',
+    ticketRequired: 'Ticket required',
+    registrationRequired: 'Registration required',
+    reservationsRequired: 'Reservations required',
+    withAdmission: 'With admission',
+    paid: 'Paid event',
+  },
   expect: {
     minutes: { one: '{count} min', other: '{count} min' },
     hours: { one: '{count} hr', other: '{count} hrs' },
@@ -323,5 +332,5 @@ export const en = {
     electionBody: 'Make your voice heard today.',
     closedTitle: '🔒 Closed today',
   },
-  a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share' },
+  a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share', doubleTapLike: 'Double-tap to like' },
 };

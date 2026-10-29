@@ -18,6 +18,8 @@ export const Brand = {
   inkMuted: '#4f6670',
   surfaceTint: '#e8f1f3',
   onBrand: '#ffffff',
+  /** Likes: the heart, filled and popping. */
+  like: '#E0245E',
 } as const;
 
 export const Colors = {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 import { useLikes } from '@/lib/likes';
@@ -43,7 +44,7 @@ export function LikeButton({ eventId, count, light = false, size = 24 }: { event
       accessibilityLabel={on ? t('a11y.unlike') : t('a11y.like')}
       style={({ pressed }) => [styles.btn, { transform: [{ scale: pressed ? 0.88 : 1 }] }]}>
       <Animated.View style={{ transform: [{ scale }] }}>
-        <SymbolView name={on ? 'heart.fill' : 'heart'} tintColor={on ? '#E0245E' : light ? '#fff' : theme.text} size={size} />
+        <SymbolView name={on ? 'heart.fill' : 'heart'} tintColor={on ? Brand.like : light ? '#fff' : theme.text} size={size} />
       </Animated.View>
       {n > 0 ? <ThemedText style={[styles.count, { color: light ? '#fff' : theme.text }]}>{n}</ThemedText> : null}
     </Pressable>

@@ -2,8 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvatarStack } from '@/components/avatar-stack';
@@ -22,7 +22,8 @@ import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
 import { formatDayHeading, formatEventWhen, formatLongDate, formatTime } from '@/lib/dates';
-import { expectations } from '@/lib/expect';
+import { expectations, ticketInfo } from '@/lib/expect';
+import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
 
@@ -34,6 +35,24 @@ export default function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const { statuses, setStatus, version } = useSaved();
   const [expanded, setExpanded] = useState(false);
+  const { liked, toggleLike } = useLikes();
+  // Double-tap the photo to like it, with a red heart that pops (as in the feed).
+  const lastTap = useRef(0);
+  const [pop] = useState(() => new Animated.Value(0));
+  const onHeroPress = () => {
+    const now = Date.now();
+    if (now - lastTap.current > 300) {
+      lastTap.current = now;
+      return;
+    }
+    lastTap.current = 0;
+    if (!liked.has(id)) toggleLike(id);
+    pop.setValue(0);
+    Animated.sequence([
+      Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 12 }),
+      Animated.timing(pop, { toValue: 0, delay: 350, duration: 200, useNativeDriver: true }),
+    ]).start();
+  };
   // Refetch after an RSVP so counts and the attendee list stay in sync.
   const { data, loading, error } = useAsync(
     async () => {
@@ -93,15 +112,23 @@ export default function EventDetailScreen() {
   // What to expect: the organizer's own opening line and the listing's facts; no tile without either.
   const expect = expectations(event);
   const details = eventDetails(event);
+  const tickets = ticketInfo(event);
+  // Only real events take RSVPs; city notices, holidays and alerts can still be liked and saved.
+  const attendable = event.kind === 'event';
   // Only web links: a listing can't make the app open another app or a scheme.
   const webUrl = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <EventArtwork event={event} style={{ height: HERO_HEIGHT }} iconSize={84}>
-          <LinearGradient colors={['rgba(0,0,0,0.45)', 'transparent']} style={styles.heroShade} />
-        </EventArtwork>
+        <Pressable onPress={onHeroPress} accessibilityHint={t('a11y.doubleTapLike')}>
+          <EventArtwork event={event} style={{ height: HERO_HEIGHT }} iconSize={84}>
+            <LinearGradient colors={['rgba(0,0,0,0.45)', 'transparent']} style={styles.heroShade} />
+            <Animated.View pointerEvents="none" style={[styles.heartPop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
+              <SymbolView name="heart.fill" tintColor={Brand.like} size={104} />
+            </Animated.View>
+          </EventArtwork>
+        </Pressable>
 
         <View style={[styles.sheet, { backgroundColor: theme.background }]}>
           <View style={styles.tags}>
@@ -134,9 +161,21 @@ export default function EventDetailScreen() {
               label={t('event.what')}
               icon="sparkles"
               title={categoryName(event.category) || t('event.what')}
-              detail={priceDetailOf(event) ?? undefined}
+              detail={tickets ? undefined : (priceDetailOf(event) ?? undefined)}
               colors={{ bg: Brand.amber, fg: Brand.ink }}
             />
+            {/* Whether it's free and whether a ticket or registration is needed, as the listing says. */}
+            {tickets ? (
+              <Tile
+                label={t('tickets.label')}
+                icon="ticket.fill"
+                title={tickets.title}
+                detail={tickets.detail ?? undefined}
+                colors={{ bg: theme.featured, fg: theme.text }}
+                onPress={event.ticket_url && !cancelled && !event.sold_out ? () => WebBrowser.openBrowserAsync(event.ticket_url!) : undefined}
+                actionIcon="arrow.up.right"
+              />
+            ) : null}
             {address ? (
               <Tile
                 label={t('event.where')}
@@ -146,7 +185,7 @@ export default function EventDetailScreen() {
                 colors={{ bg: theme.tintSoft, fg: theme.text }}
                 onPress={() => openMaps(event)}
                 actionIcon="arrow.triangle.turn.up.right.diamond.fill"
-                wide
+                wide={!tickets}
               />
             ) : null}
             {text.tagline || expect.length ? (
@@ -213,7 +252,7 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
-          {!cancelled ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
+          {!cancelled && attendable ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
 
           {description ? (
             <View style={styles.about}>
@@ -323,12 +362,7 @@ export default function EventDetailScreen() {
       {/* Floating top buttons */}
       <View style={[styles.topBar, { top: insets.top + 6 }]}>
         <FloatingButton icon="chevron.backward" onPress={() => router.back()} />
-        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-          <View style={styles.likePill}>
-            <LikeButton eventId={event.id} count={event.likes} size={19} />
-          </View>
-          <FloatingButton icon="square.and.arrow.up" onPress={() => shareEvent(event)} />
-        </View>
+        <FloatingButton icon="square.and.arrow.up" onPress={() => shareEvent(event)} />
       </View>
 
       {/* Sticky action bar */}
@@ -339,9 +373,12 @@ export default function EventDetailScreen() {
             {formatLongDate(event.starts_at)}
           </ThemedText>
         </View>
-        {!cancelled ? (
+        <View style={styles.barLike}>
+          <LikeButton eventId={event.id} count={event.likes} size={28} />
+        </View>
+        {!cancelled ? <SaveButton eventId={event.id} variant="plain" size={48} /> : null}
+        {!cancelled && attendable ? (
           <>
-            <SaveButton eventId={event.id} variant="plain" size={48} />
             <Pressable
               onPress={() => (rsvp === 'going' ? manageGoing(event) : markGoing(event))}
               style={({ pressed }) => [
@@ -550,7 +587,8 @@ const styles = StyleSheet.create({
   goodToKnowText: { flex: 1, fontSize: 15, lineHeight: 21 },
   source: { fontSize: 12, lineHeight: 17 },
   topBar: { position: 'absolute', start: Spacing.three, end: Spacing.three, flexDirection: 'row', justifyContent: 'space-between' },
-  likePill: { height: 40, minWidth: 40, borderRadius: 20, paddingHorizontal: 11, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  barLike: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  heartPop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   floating: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   bottomBar: {
     position: 'absolute',

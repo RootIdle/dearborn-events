@@ -22,11 +22,14 @@ export function expectations(e: EventItem, opts: { withPrice?: boolean } = {}): 
   return out;
 }
 
-/** "2 hrs", "90 min", "1.5 hrs": only for events with a real end time on the same day. */
+/**
+ * "2 hrs", "90 min", "1.5 hrs": how long a show, class or talk lasts. Only up to 4 hours: a longer span is a
+ * place's opening hours (a market open 9:30 AM – 5 PM), which When already shows, not how long the event runs.
+ */
 function durationOf(e: EventItem): string | null {
   if (e.all_day || !e.ends_at) return null;
   const minutes = Math.round((Date.parse(e.ends_at) - Date.parse(e.starts_at)) / 60_000);
-  if (minutes < 15 || minutes > 12 * 60) return null;
+  if (minutes < 15 || minutes > 4 * 60) return null;
   if (minutes < 90 && minutes % 60) return t('expect.minutes', { count: minutes });
   const hours = Math.round((minutes / 60) * 2) / 2;
   return t('expect.hours', { count: hours });
@@ -43,6 +46,37 @@ function labelOf(code: string): string | null {
   const label = t(`expect.${key}` as TKey);
   // An unknown code (newer import than this app version) shows nothing rather than a raw key.
   return label.startsWith('expect.') ? null : label;
+}
+
+/**
+ * The Tickets tile: whether it costs anything and whether a ticket or registration is needed, from the
+ * listing's own pricing and description (never assumed). Null when the source says nothing about either.
+ *   "Free" · "No ticket needed"        the source says it's free to the public, nothing about tickets
+ *   "Free" · "Ticket required"         free, but a (free) ticket is needed
+ *   "Free" · "Registration required"   free, register ahead
+ *   "$25" · "Ticket required"          a price
+ *   "With admission" · the venue's words ("Free for members or with museum admission.")
+ */
+export function ticketInfo(e: EventItem): { title: string; detail: string | null } | null {
+  if (e.status === 'cancelled') return null;
+  if (e.sold_out) return { title: t('event.soldOut'), detail: null };
+  const price = e.price_text?.trim() ?? '';
+  const codes = e.highlights ?? [];
+  const ticket = codes.includes('free_ticket') || /\btickets? (are |is )?(required|needed)\b/i.test(price);
+  const register = codes.includes('registration') || /\bregist(er|ration)\b/i.test(price);
+  const reserve = codes.includes('reservations');
+  const need = ticket ? t('tickets.ticketRequired') : register ? t('tickets.registrationRequired') : reserve ? t('tickets.reservationsRequired') : null;
+
+  if (/admission/i.test(price) && !/^free (admission|to the public)\b/i.test(price) && !/\$\d/.test(price)) {
+    return { title: t('tickets.withAdmission'), detail: price };
+  }
+  // Free for everyone, as the source says (not "Free for members" or "Free admission for veterans").
+  const free = e.is_free === true || /^free\.?$/i.test(price);
+  if (free) return { title: t('common.free'), detail: need ?? (/^free\.?$|^(this event is )?free (admission|to the public|and open to the public)\.?$/i.test(price) ? t('tickets.noTicket') : null) };
+  if (/\$\d/.test(price)) return { title: price.length <= 28 ? price : t('tickets.paid'), detail: need ?? t('tickets.ticketRequired') };
+  // What's needed, with the venue's own words on price ("Free to members.") when it gives some.
+  if (need) return { title: need, detail: price || null };
+  return null;
 }
 
 /** The facts as one line for a card: as many as fit in about `max` characters, whole items only. */

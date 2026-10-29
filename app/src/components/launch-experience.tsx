@@ -39,6 +39,7 @@ let welcomeDismissed = false;
  */
 export function LaunchExperience() {
   const { session, ready } = useAuth();
+  const theme = useTheme();
   const [phase, setPhase] = useState<'splash' | 'welcome' | 'done'>(splashPlayed ? 'welcome' : 'splash');
   const [collage, setCollage] = useState<EventItem[]>([]);
 
@@ -55,20 +56,14 @@ export function LaunchExperience() {
   }, []);
 
   const signedIn = ready && !!session;
-  const showWelcome = phase === 'welcome' && ready && !signedIn && !welcomeDismissed;
+  if (phase === 'done') return null;
 
-  if (phase === 'splash') {
-    return (
-      <Splash
-        onDone={() => {
-          splashPlayed = true;
-          setPhase('welcome');
-        }}
-      />
-    );
-  }
-  if (!showWelcome) return null;
-  return (
+  // What sits under the splash and stays after it: the welcome for someone not signed in, or a plain cover
+  // while sign-in is still loading. So the splash fades straight into it and Discover never shows first.
+  // Same tree in both phases, so the welcome isn't mounted twice.
+  const under = !ready ? (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]} />
+  ) : !signedIn && !welcomeDismissed ? (
     <Welcome
       events={collage}
       onDone={() => {
@@ -76,6 +71,19 @@ export function LaunchExperience() {
         setPhase('done');
       }}
     />
+  ) : null;
+  return (
+    <>
+      {under}
+      {phase === 'splash' ? (
+        <Splash
+          onDone={() => {
+            splashPlayed = true;
+            setPhase('welcome');
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -175,7 +183,9 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
   }
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background, opacity: fadeIn }]}>
+    // Solid from the first frame (nothing behind it shows through); only the content fades in.
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: fadeIn }]}>
       <Collage events={events} />
 
       <SafeAreaView edges={['top']} style={styles.topRow} pointerEvents="box-none">
@@ -234,7 +244,8 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
           </ThemedText>
         </Pressable>
       </SafeAreaView>
-    </Animated.View>
+      </Animated.View>
+    </View>
   );
 }
 

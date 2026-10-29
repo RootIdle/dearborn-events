@@ -193,7 +193,9 @@ export async function fetchHenryFordEvents(window: { from: Date; to: Date }): Pr
       status: 'scheduled' as const,
       image_url: item.CardImage?.Url ?? null,
       organizer_name: 'The Henry Ford',
-      ticket_url: page,
+      // A ticket link only when the listing mentions a price, tickets, registration or reservations (or it sold
+      // out): many museum events say nothing, and "Get tickets" on those would be a guess.
+      ticket_url: item.soldOut || /\$\d|ticket|regist|reserv/i.test(item.PricingCopy ?? '') ? page : null,
       sold_out: item.soldOut,
       ...priceOf(item),
     };
