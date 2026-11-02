@@ -80,7 +80,7 @@ ${body}
       <a href="${href('/contact/')}">${esc(s.footer.contact)}</a>
     </nav>
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="200" height="32"></a>
-    <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)}</span>
+    <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)} · ${esc(s.footer.madeBy)} <a href="${esc(cfg.operatorUrl)}">Spectecle</a></span>
     ${s.legalNote ? `<p class="fine">${esc(s.legalNote)}</p>` : ''}
   </div>
 </footer>
