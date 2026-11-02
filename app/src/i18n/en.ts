@@ -182,6 +182,7 @@ export const en = {
     you: 'you',
     and: ' and ',
     interestedShort: { one: '{count} interested', other: '{count} interested' },
+    pickDateTitle: 'Pick your date',
     addToCalendar: 'Add to calendar',
     getDirections: 'Get directions',
     noTicket: 'No ticket needed',

@@ -105,17 +105,26 @@ export function formatEventDates(e: Whenable): string {
   return dayKey(first) === dayKey(last) ? formatLongDate(first) : `${shortDateFmt().format(new Date(first))} – ${shortDateFmt().format(new Date(last))}`;
 }
 
+/** "Sat, Oct 31 · 10:00 AM – 5:00 PM · Preview Gala": one date of an event on several. */
+export function formatSessionLine(s: Session): string {
+  const time = s.all_day ? t('dates.allDay') : s.ends_at ? `${formatTime(s.starts_at)} – ${formatTime(s.ends_at)}` : formatTime(s.starts_at);
+  // A special date's name ("Preview Gala") and a date somewhere else than the rest.
+  const extra = [s.label, s.location?.split(',')[0], s.status === 'cancelled' ? t('event.cancelled') : null].filter(Boolean).join(' · ');
+  return `${shortDateFmt().format(new Date(s.starts_at))} · ${time}${extra ? ` · ${extra}` : ''}`;
+}
+
+/** The dates of an event on several that can still be added to a calendar (not cancelled, not past). */
+export function calendarDates<S extends Session>(e: { sessions?: S[] | null }): S[] {
+  if ((e.sessions?.length ?? 0) < 2) return [];
+  return e.sessions!.filter((s) => s.status !== 'cancelled' && new Date(s.ends_at ?? s.starts_at).getTime() > Date.now());
+}
+
 /** `all`: every date still to come, not just the first few. */
 export function formatEventWhen(e: Whenable, all = false): string {
-  // Several dates: each one on its own line ("Sat, Oct 31 · 10:00 AM – 5:00 PM").
+  // Several dates: each one on its own line.
   if (isSeries(e)) {
     const list = upcomingSessions(e.sessions);
-    const lines = (all ? list : list.slice(0, MAX_DATES)).map((s) => {
-      const time = s.all_day ? t('dates.allDay') : s.ends_at ? `${formatTime(s.starts_at)} – ${formatTime(s.ends_at)}` : formatTime(s.starts_at);
-      // A special date's name ("Preview Gala") and a date somewhere else than the rest.
-      const extra = [s.label, s.location?.split(',')[0], s.status === 'cancelled' ? t('event.cancelled') : null].filter(Boolean).join(' · ');
-      return `${shortDateFmt().format(new Date(s.starts_at))} · ${time}${extra ? ` · ${extra}` : ''}`;
-    });
+    const lines = (all ? list : list.slice(0, MAX_DATES)).map(formatSessionLine);
     if (list.length > MAX_DATES) lines.push(all ? t('dates.fewerDates') : t('dates.moreDates', { count: list.length - MAX_DATES }));
     return lines.join('\n');
   }

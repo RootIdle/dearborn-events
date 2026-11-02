@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
-import { Alert, Linking, Platform } from 'react-native';
+import { ActionSheetIOS, Alert, Linking, Platform } from 'react-native';
 
 import { t } from '@/i18n';
-import { eventText, type EventItem } from '@/lib/api';
+import { eventText, type EventItem, type EventSession } from '@/lib/api';
+import { calendarDates, formatSessionLine } from '@/lib/dates';
 
 type CalendarModule = typeof import('expo-calendar');
 type LegacyCalendarModule = typeof import('expo-calendar/legacy');
@@ -67,8 +68,41 @@ async function saveToDefaultCalendar(e: EventItem): Promise<boolean> {
   return true;
 }
 
+/**
+ * Adds an event to the calendar. An event on several dates asks which one (the next one first);
+ * one date, or only one still ahead, is added straight away.
+ */
+export function addToCalendar(e: EventItem): void {
+  const dates = calendarDates(e);
+  if (dates.length < 2) {
+    void addOne(dates.length ? asOf(e, dates[0]) : e);
+    return;
+  }
+  const lines = dates.map(formatSessionLine);
+  const pick = (i: number) => void addOne(asOf(e, dates[i]));
+  if (Platform.OS === 'ios') {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: t('event.pickDateTitle'), message: eventText(e).title, options: [...lines, t('common.cancel')], cancelButtonIndex: lines.length },
+      (i) => {
+        if (i < lines.length) pick(i);
+      },
+    );
+    return;
+  }
+  // Android alerts hold three buttons: the next two dates.
+  Alert.alert(t('event.pickDateTitle'), eventText(e).title, [
+    ...lines.slice(0, 2).map((text, i) => ({ text, onPress: () => pick(i) })),
+    { text: t('common.cancel'), style: 'cancel' as const },
+  ]);
+}
+
+/** The event on one of its dates. */
+function asOf(e: EventItem, s: EventSession): EventItem {
+  return { ...e, starts_at: s.starts_at, ends_at: s.ends_at, all_day: s.all_day, location_text: s.location ?? e.location_text };
+}
+
 /** One tap: the event lands in the phone's default calendar, with a short confirmation. */
-export async function addToCalendar(e: EventItem): Promise<void> {
+async function addOne(e: EventItem): Promise<void> {
   if (Platform.OS === 'ios') {
     try {
       if (await saveToDefaultCalendar(e)) {

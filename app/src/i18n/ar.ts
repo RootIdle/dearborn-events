@@ -215,6 +215,7 @@ export const ar: Dictionary = {
       many: '{count} مهتمًا',
       other: '{count} مهتم',
     },
+    pickDateTitle: 'اختر موعدك',
     addToCalendar: 'أضف إلى التقويم',
     getDirections: 'الاتجاهات',
     noTicket: 'لا حاجة إلى تذكرة',
