@@ -22,7 +22,7 @@ export function TrendingChart({ refreshKey }: { refreshKey?: number }) {
   const [range, setRange] = useState<Range>('week');
   const { data, loading } = useAsync(() => {
     const now = new Date();
-    return getTrending({ from: now, to: startOfDay(now, range === 'week' ? 7 : 31) });
+    return getTrending({ from: now, to: startOfDay(now, range === 'week' ? 7 : 31) }, 10, 'chart');
   }, [range, refreshKey]);
 
   if (!loading && !data?.length) return null;

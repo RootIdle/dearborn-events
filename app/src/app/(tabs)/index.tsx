@@ -41,6 +41,18 @@ const DETROIT_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Detro
 /** Sold out or cancelled: still listed, but not something to pick or put up front. */
 const unavailable = (e: EventItem) => e.sold_out || e.status === 'cancelled';
 
+/**
+ * With no Pick of the day chosen, a Top pick stands in (one of those within the week if any, a different one
+ * each day). Both are set in the admin portal; the app never picks on its own.
+ */
+function standInPick(feed: EventItem[], now: Date, day: number): EventItem | null {
+  const tops = feed.filter((e) => e.home_tier === 'top' && !unavailable(e));
+  const weekEnd = startOfDay(now, 7).getTime();
+  const soon = tops.filter((e) => new Date(asOfNextDate(e).starts_at).getTime() < weekEnd);
+  const pool = soon.length ? soon : tops;
+  return pool.length ? pool[day % pool.length] : null;
+}
+
 /** "Tonight's pick", "This weekend's pick"…: Pick of the day (chosen in the admin portal, never automatically). */
 function pickLabelFor(pick: EventItem | null, now: Date): { pick?: EventItem; label: PickLabel } {
   if (!pick) return { label: 'pickOfDay' };
@@ -96,7 +108,7 @@ export default function DiscoverScreen() {
     const boosted = promos.boosted.map((p) => p.event).filter((e) => !unavailable(e));
     const boostedIds = new Set(boosted.map((e) => e.id));
     const feed = [...trending.slice(0, 1).filter((e) => !boostedIds.has(e.id)), ...boosted, ...trending.slice(1).filter((e) => !boostedIds.has(e.id))];
-    const { pick, label: pickLabel } = pickLabelFor(chosen, now);
+    const { pick, label: pickLabel } = pickLabelFor(chosen ?? standInPick(trending, now, day), now);
     // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
     // Sold-out shows aren't a plan anyone can make.
     const stories = soon.filter((e, i) => !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);

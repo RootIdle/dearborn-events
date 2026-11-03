@@ -28,7 +28,7 @@ export function Dashboard({ go }: { go: (p: PageKey) => void }) {
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).eq('hidden', true)),
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).not('text_flags', 'is', null)),
       supabase.from('current_featured').select('name, slot, ends_on').limit(1).maybeSingle(),
-      supabase.rpc('trending_events', { p_from: now.toISOString(), p_to: new Date(now.getTime() + 7 * 86_400_000).toISOString(), p_limit: 5 }).select('id, title, starts_at'),
+      supabase.rpc('trending_events', { p_from: now.toISOString(), p_to: new Date(now.getTime() + 7 * 86_400_000).toISOString(), p_limit: 5, p_mode: 'chart' }).select('id, title, starts_at'),
     ]).then(([queue, upcoming, hidden, held, featured, trending]) =>
       setS({ corrections: queue.fixes, drafts: queue.drafts, upcoming, hidden, held, featured: featured.data, trending: (trending.data ?? []) as Stats['trending'] }),
     );

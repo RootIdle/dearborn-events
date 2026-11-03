@@ -57,13 +57,15 @@ export type EventRow = {
   reviewed_fp: string | null;
   /** Set while this event is the app's Pick of the day (only one at a time). */
   picked_at: string | null;
+  /** Home screen placement: 'top' leads the home feed, 'low' stays off it, null is placed by saves and likes. */
+  home_tier: 'top' | 'low' | null;
   source: { slug: string; name: string } | null;
   venue: { name: string; address: string | null } | null;
   organizer: { name: string } | null;
 };
 
 const SELECT =
-  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, picked_at, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
+  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, picked_at, home_tier, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
 
 /** Fields a portal edit may override on an imported event (apply_event_corrections in SQL knows these). */
 const OVERRIDABLE = [
@@ -210,6 +212,8 @@ const SHOW_OPTIONS: Record<string, string> = {
   all: 'All events',
   reviewed: 'Reviewed',
   mine: 'Added by you',
+  top: 'Top picks',
+  low: 'Off the home feed',
   cancelled: 'Cancelled',
   hidden: 'Hidden',
 };
@@ -264,6 +268,8 @@ export function EventsPage() {
       if (show === 'attention') return issues.length > 0 && !reviewed;
       if (show === 'reviewed') return reviewed;
       if (show === 'mine') return e.source?.slug === 'admin';
+      if (show === 'top') return e.home_tier === 'top' || !!e.picked_at;
+      if (show === 'low') return e.home_tier === 'low';
       if (show === 'cancelled') return e.status === 'cancelled';
       return true;
     });
@@ -361,6 +367,8 @@ export function EventsPage() {
                     {e.status === 'cancelled' ? <span className="tag red">Cancelled</span> : null}
                     {reviewed ? <span className="tag green">✓ Reviewed</span> : null}
                     {e.picked_at ? <span className="tag amber">★ Pick of the day</span> : null}
+                    {e.home_tier === 'top' ? <span className="tag amber">🔥 Top pick</span> : null}
+                    {e.home_tier === 'low' ? <span className="tag">Off the home feed</span> : null}
                     <IssueTags issues={issues} />
                   </div>
                 </td>
@@ -780,7 +788,11 @@ export function EventEditor({
           <label className="check full">
             <input type="checkbox" checked={!!f.hidden} onChange={(e) => set('hidden', e.target.checked)} /> Hide from the app
           </label>
+        </Section>
+
+        <Section title="Home screen">
           <PickToggle event={event} />
+          <HomeTier event={event} />
         </Section>
 
         {event && mine ? (
@@ -838,8 +850,43 @@ function PickToggle({ event }: { event: EventRow | null }) {
           ? 'This is the Pick of the day now. It stays until it’s over or you pick another event.'
           : other
             ? `Now: “${other.title}”. Ticking this replaces it.`
-            : 'No pick right now, so the app hides the Pick of the day spot. Ticking this puts it there right away.'}
+            : 'No pick right now, so a Top pick stands in (a different one each day). Ticking this puts this event there right away.'}
       </span>
+      {error ? <div className="notice err">{error}</div> : null}
+    </div>
+  );
+}
+
+const TIERS: { value: '' | 'top' | 'low'; label: string; hint: string }[] = [
+  { value: 'top', label: '🔥 Top pick', hint: 'Big crowds and buzz. Leads the home feed right under the Pick of the day, and stands in for it when none is picked.' },
+  { value: '', label: 'Normal', hint: 'Placed in the home feed by how many people save and like it.' },
+  { value: 'low', label: 'Keep off the home feed', hint: 'Niche (lectures, meetings, talks). Still in What’s hot, Explore, search and the calendar.' },
+];
+
+/** Where the event sits on the home screen. Like the pick, it takes effect right away (no Save needed). */
+function HomeTier({ event }: { event: EventRow | null }) {
+  const [tier, setTier] = useState<'' | 'top' | 'low'>(event?.home_tier ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!event) return <span className="faint full">Home feed: save the event first, then open it again to place it.</span>;
+  const choose = async (next: '' | 'top' | 'low') => {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.from('events').update({ home_tier: next || null }).eq('id', event.id);
+    setBusy(false);
+    if (err) return setError(errorText(err));
+    setTier(next);
+  };
+  return (
+    <div className="field full">
+      <span>Home feed</span>
+      {TIERS.map((t) => (
+        <label key={t.value} className="check">
+          <input type="radio" name="home_tier" checked={tier === t.value} disabled={busy} onChange={() => choose(t.value)} /> {t.label}
+          <span className="faint"> · {t.hint}</span>
+        </label>
+      ))}
       {error ? <div className="notice err">{error}</div> : null}
     </div>
   );

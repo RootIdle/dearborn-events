@@ -33,6 +33,8 @@ export type EventItem = {
   ticket_url: string | null;
   /** Kept current from the venue's ticketing (ingest/src/tickets.ts). */
   sold_out: boolean;
+  /** Home screen placement set in the portal: 'top' leads the feed (and stands in for the Pick of the day), 'low' stays off it. */
+  home_tier: 'top' | 'low' | null;
   /** When tickets go on sale, when the source says (member presale, public on-sale, online queue). */
   presale_at: string | null;
   on_sale_at: string | null;
@@ -91,7 +93,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
@@ -210,10 +212,13 @@ export async function getPick(): Promise<EventItem | null> {
   return ends.some((d) => new Date(d).getTime() > Date.now()) ? data : null;
 }
 
-/** The Top 10: what Dearborn is saving, nudged toward nights out (see trending_events in SQL). */
-export async function getTrending(range: { from: Date; to: Date }, limit = 10): Promise<EventItem[]> {
+/**
+ * What Dearborn is saving, nudged toward nights out (see trending_events in SQL). 'feed' (the home feed) puts
+ * Top picks first and leaves out events kept off the home feed; 'chart' (What's hot) ranks everything by saves.
+ */
+export async function getTrending(range: { from: Date; to: Date }, limit = 10, mode: 'feed' | 'chart' = 'feed'): Promise<EventItem[]> {
   const { data, error } = await supabase
-    .rpc('trending_events', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit })
+    .rpc('trending_events', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit, p_mode: mode })
     .select(EVENT_SELECT)
     .returns<EventItem[]>();
   if (error) throw error;
