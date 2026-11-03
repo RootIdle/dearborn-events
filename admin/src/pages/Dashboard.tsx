@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { PageKey } from '../App';
+import { countUpcomingQueue } from '../queue';
 import { fmtDate, supabase } from '../supabase';
 
 type Stats = {
@@ -21,15 +22,15 @@ export function Dashboard({ go }: { go: (p: PageKey) => void }) {
     const month = new Date(now.getTime() + 30 * 86_400_000);
     const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0);
     Promise.all([
-      count(supabase.from('event_corrections').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
-      count(supabase.from('event_candidates').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
+      // Fixes and drafts for events still to come; past ones don't need you.
+      countUpcomingQueue(),
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).lt('starts_at', month.toISOString()).is('duplicate_of', null).eq('hidden', false)),
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).eq('hidden', true)),
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).not('text_flags', 'is', null)),
       supabase.from('current_featured').select('name, slot, ends_on').limit(1).maybeSingle(),
       supabase.rpc('trending_events', { p_from: now.toISOString(), p_to: new Date(now.getTime() + 7 * 86_400_000).toISOString(), p_limit: 5 }).select('id, title, starts_at'),
-    ]).then(([corrections, drafts, upcoming, hidden, held, featured, trending]) =>
-      setS({ corrections, drafts, upcoming, hidden, held, featured: featured.data, trending: (trending.data ?? []) as Stats['trending'] }),
+    ]).then(([queue, upcoming, hidden, held, featured, trending]) =>
+      setS({ corrections: queue.fixes, drafts: queue.drafts, upcoming, hidden, held, featured: featured.data, trending: (trending.data ?? []) as Stats['trending'] }),
     );
   }, []);
 

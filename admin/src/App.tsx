@@ -11,6 +11,7 @@ import { EventsPage } from './pages/Events';
 import { PromotionsPage } from './pages/Promotions';
 import { ReviewPage } from './pages/Review';
 import { SettingsPage } from './pages/Settings';
+import { countUpcomingQueue } from './queue';
 import { errorText, supabase } from './supabase';
 
 const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', messages: 'Messages', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
@@ -103,13 +104,13 @@ function Shell({ email }: { email: string }) {
   };
 
   const refreshPending = useCallback(async () => {
-    const [a, b, c, r] = await Promise.all([
-      supabase.from('event_corrections').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('event_candidates').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    // Past events' fixes and drafts don't count: they wait in the queue's Past events section.
+    const [q, c, r] = await Promise.all([
+      countUpcomingQueue(),
       supabase.from('alerts').select('id', { count: 'exact', head: true }).is('reviewed_at', null).gte('expires_at', new Date().toISOString()),
       supabase.from('events').select('id', { count: 'exact', head: true }).not('removed_at', 'is', null).gte('starts_at', new Date().toISOString()),
     ]);
-    setPending((a.count ?? 0) + (b.count ?? 0) + (c.count ?? 0) + (r.count ?? 0));
+    setPending(q.fixes + q.drafts + (c.count ?? 0) + (r.count ?? 0));
     const s = await supabase.from('event_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
     setSubmitted(s.count ?? 0);
     const m = await supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new');

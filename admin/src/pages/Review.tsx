@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { isPast } from '../queue';
 import { errorText, fmtDate, fromLocalInput, safeUrl, supabase, toLocalInput } from '../supabase';
 import { AlertEditor, type Alert } from './Alerts';
 import { EventEditor, loadEditorContext, loadEventForEdit, type Category, type EventRow } from './Events';
@@ -13,7 +14,7 @@ type Correction = {
   proposed_value: Record<string, unknown>;
   evidence_url: string | null;
   note: string | null;
-  event: { id: string; title: string; starts_at: string } | null;
+  event: { id: string; title: string; starts_at: string; ends_at: string | null; sessions: { starts_at: string; ends_at: string | null }[] | null } | null;
 };
 
 type Extracted = {
@@ -67,7 +68,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
     const [c, d, a, r] = await Promise.all([
       supabase
         .from('event_corrections')
-        .select('id, field, current_value, proposed_value, evidence_url, note, event:events(id, title, starts_at)')
+        .select('id, field, current_value, proposed_value, evidence_url, note, event:events(id, title, starts_at, ends_at, sessions)')
         .eq('status', 'pending')
         .order('field')
         .order('id')
@@ -160,11 +161,33 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const matches = (...texts: (string | null | undefined)[]) => !term || texts.some((t) => t?.toLowerCase().includes(term));
   const alertsShown = alerts.filter((a) => matches(a.title));
   const removedShown = removed.filter((e) => matches(e.title));
-  const draftsShown = drafts.filter((d) => matches(d.extracted?.title, d.caption));
-  const fixes = items.filter((c) => matches(c.event?.title));
+  // Events that are over with no date still to come wait in Past events, out of the way.
+  const draftsAll = drafts.filter((d) => matches(d.extracted?.title, d.caption));
+  const draftsShown = draftsAll.filter((d) => !isPast(d.extracted));
+  const pastDrafts = draftsAll.filter((d) => isPast(d.extracted));
+  const fixesAll = items.filter((c) => matches(c.event?.title));
+  const fixes = fixesAll.filter((c) => !isPast(c.event));
+  const pastFixes = fixesAll.filter((c) => isPast(c.event));
+  const pastCount = pastFixes.length + pastDrafts.length;
   const kinds = [...new Set(fixes.map((c) => c.field))];
   const shown = filter === 'all' ? fixes : fixes.filter((c) => c.field === filter);
-  const noMatch = !nothing && !alertsShown.length && !removedShown.length && !draftsShown.length && !fixes.length;
+  const noMatch = !nothing && !alertsShown.length && !removedShown.length && !draftsShown.length && !fixes.length && !pastCount;
+  const upcomingNothing = !nothing && !noMatch && !term && !alertsShown.length && !removedShown.length && !draftsShown.length && !fixes.length;
+
+  // Clears Past events: their fixes and drafts are rejected (nothing left to fix on an event that's over).
+  const clearPast = () =>
+    guard(async () => {
+      const now = new Date().toISOString();
+      if (pastFixes.length) {
+        const { error } = await supabase.from('event_corrections').update({ status: 'rejected', reviewed_at: now, note: 'Event is over' }).in('id', pastFixes.map((c) => c.id));
+        if (error) throw error;
+      }
+      if (pastDrafts.length) {
+        const { error } = await supabase.from('event_candidates').update({ status: 'rejected', reviewed_at: now }).in('id', pastDrafts.map((d) => d.id));
+        if (error) throw error;
+      }
+      return `Cleared ${pastCount} past item${pastCount === 1 ? '' : 's'}.`;
+    });
 
   return (
     <>
@@ -182,6 +205,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
         </div>
       )}
       {noMatch ? <div className="card empty">Nothing in the queue matches “{q.trim()}”.</div> : null}
+      {upcomingNothing ? <div className="card empty">All caught up on upcoming events. Only past ones are left, below.</div> : null}
 
       {alertsShown.length ? (
         <section style={{ marginBottom: 28 }}>
@@ -266,6 +290,30 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
             ))}
           </div>
         </>
+      ) : null}
+
+      {pastCount ? (
+        <details className="section past" style={{ marginTop: 28 }} open={!!term}>
+          <summary>Past events ({pastCount})</summary>
+          <div className="toolbar">
+            <span className="muted">These events are over and have no dates still to come, so nothing here shows in the app. Clear them, or open one if you still want to fix it.</span>
+            <button className="btn small" disabled={busy} onClick={() => confirm(`Clear all ${pastCount} past items from the queue?`) && clearPast()}>
+              Clear all past
+            </button>
+          </div>
+          <div className="grid">
+            {pastFixes.map((c) => (
+              <CorrectionCard key={c.id} c={c} busy={busy} onDecide={decide} onEditEvent={editEvent} />
+            ))}
+          </div>
+          {pastDrafts.length ? (
+            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', marginTop: 12 }}>
+              {pastDrafts.map((d) => (
+                <DraftCard key={d.id} draft={d} busy={busy} onDecide={publishDraft} />
+              ))}
+            </div>
+          ) : null}
+        </details>
       ) : null}
 
       {openEvent && ctx ? (
