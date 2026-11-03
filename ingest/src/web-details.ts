@@ -16,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 
+import { applyCorrections } from './lib/corrections.js';
 import { localDate } from './lib/normalize.js';
 
 const UA = 'ExploreDearborn/0.1 (+https://exploredearborn.com; hello@exploredearborn.com)';
@@ -281,6 +282,8 @@ export async function webDetails(db: SupabaseClient) {
     if (upErr) throw upErr;
   }
   console.log(`  read ${pages.size} pages, asked Claude about ${asked} events, added details to ${added}`);
+  // Portal edits always win: put back anything this run filled over them.
+  await applyCorrections(db);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

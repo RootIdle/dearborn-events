@@ -458,6 +458,10 @@ verify_jwt = false
 [functions.promotion-review]
 verify_jwt = true
 
+# Admin portal "Fill from a link": admins only (checks is_admin() itself); reads a page with Claude.
+[functions.event-from-link]
+verify_jwt = true
+
 # Welcome email, sent once per account after sign-up (the caller must be signed in).
 [functions.welcome-email]
 verify_jwt = true

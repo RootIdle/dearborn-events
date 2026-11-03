@@ -55,13 +55,15 @@ export type EventRow = {
   going: number;
   reviewed_at: string | null;
   reviewed_fp: string | null;
+  /** Set while this event is the app's Pick of the day (only one at a time). */
+  picked_at: string | null;
   source: { slug: string; name: string } | null;
   venue: { name: string; address: string | null } | null;
   organizer: { name: string } | null;
 };
 
 const SELECT =
-  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
+  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, picked_at, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
 
 /** Fields a portal edit may override on an imported event (apply_event_corrections in SQL knows these). */
 const OVERRIDABLE = [
@@ -102,6 +104,66 @@ function toForm(e: EventRow | null): Form {
     merged: [],
     ...(e ? placeOf(e) : { venue_name: '', address: '' }),
   };
+}
+
+/** What "Fill from a link" returns (supabase/functions/event-from-link). */
+type LinkFields = {
+  title: string | null; description: string | null; why: string | null;
+  dates: { starts_at: string; ends_at: string | null; all_day: boolean; label: string | null }[];
+  venue_name: string | null; address: string | null; price_text: string | null; is_free: boolean | null;
+  ticket_url: string | null; url: string | null; image_url: string | null; category_id: number | null; hours_text: string | null;
+  presale_at: string | null; on_sale_at: string | null; sale_queue_at: string | null; sale_time_known: boolean;
+  title_ar: string | null; description_ar: string | null; why_ar: string | null;
+};
+
+/** The form with the link's details in it, and which boxes changed. `replace`: also overwrite boxes already filled in. */
+function fillFromLink(f: Form, x: LinkFields, replace: boolean): { next: Form; filled: string[] } {
+  const next: Form = { ...f };
+  const filled: string[] = [];
+  const empty = (v: unknown) => v === null || v === undefined || String(v).trim() === '';
+  const put = (k: keyof Form, v: unknown, label: string) => {
+    if (empty(v) || (!replace && !empty(f[k]))) return;
+    (next as Record<string, unknown>)[k] = v;
+    filled.push(label);
+  };
+  put('title', x.title, 'title');
+  // A longer description from the page beats a thin one from a feed.
+  if (x.description && (replace || empty(f.description) || x.description.length > String(f.description).length * 1.5)) {
+    next.description = x.description;
+    filled.push('description');
+  }
+  put('why', x.why, 'why go');
+  put('venue_name', x.venue_name, 'venue');
+  put('address', x.address, 'address');
+  put('price_text', x.price_text, 'price');
+  if (x.is_free !== null && (replace || f.is_free === null || f.is_free === undefined)) {
+    next.is_free = x.is_free;
+    filled.push('free?');
+  }
+  put('ticket_url', x.ticket_url, 'tickets link');
+  put('url', x.url, 'more info link');
+  put('image_url', x.image_url, 'photo');
+  put('category_id', x.category_id, 'category');
+  put('hours_text', x.hours_text, 'daily hours');
+  put('presale_at', toLocalInput(x.presale_at), 'presale');
+  put('on_sale_at', toLocalInput(x.on_sale_at), 'on sale');
+  put('sale_queue_at', toLocalInput(x.sale_queue_at), 'online line');
+  if (x.presale_at || x.on_sale_at || x.sale_queue_at) next.sale_time_known = x.sale_time_known;
+  put('title_ar', x.title_ar, 'Arabic title');
+  put('description_ar', x.description_ar, 'Arabic description');
+  put('why_ar', x.why_ar, 'Arabic why go');
+
+  // Dates: several become the dates list; one fills Starts / Ends.
+  const hasDates = f.dates.length > 0 || !empty(f.starts_at);
+  if (x.dates.length && (replace || !hasDates)) {
+    if (x.dates.length > 1) {
+      next.dates = x.dates.map((d) => ({ starts_at: toLocalInput(d.starts_at), ends_at: toLocalInput(d.ends_at), all_day: d.all_day, status: 'scheduled', label: d.label ?? '', location: '' }));
+    } else {
+      Object.assign(next, { dates: [], starts_at: toLocalInput(x.dates[0].starts_at), ends_at: toLocalInput(x.dates[0].ends_at), all_day: x.dates[0].all_day });
+    }
+    filled.push(x.dates.length > 1 ? `${x.dates.length} dates` : 'date');
+  }
+  return { next, filled };
 }
 
 /** An all-day event lasts its whole day: without an end, the app would treat it as over once the day began. */
@@ -298,6 +360,7 @@ export function EventsPage() {
                     {e.hidden ? <span className="tag red">Hidden</span> : null}
                     {e.status === 'cancelled' ? <span className="tag red">Cancelled</span> : null}
                     {reviewed ? <span className="tag green">✓ Reviewed</span> : null}
+                    {e.picked_at ? <span className="tag amber">★ Pick of the day</span> : null}
                     <IssueTags issues={issues} />
                   </div>
                 </td>
@@ -550,6 +613,16 @@ export function EventEditor({
           )}
         </div>
 
+        <FillFromLink
+          existing={!!event}
+          onFill={(x, replace) => {
+            const before = f;
+            const { next, filled } = fillFromLink(f, x.fields, replace);
+            setF(next);
+            return { filled, undo: () => setF(before) };
+          }}
+        />
+
         <Section title="Basics">
           <div className="field full">
             <label>
@@ -707,6 +780,7 @@ export function EventEditor({
           <label className="check full">
             <input type="checkbox" checked={!!f.hidden} onChange={(e) => set('hidden', e.target.checked)} /> Hide from the app
           </label>
+          <PickToggle event={event} />
         </Section>
 
         {event && mine ? (
@@ -727,6 +801,113 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3>{title}</h3>
       <div className="form">{children}</div>
     </section>
+  );
+}
+
+/**
+ * Pick of the day: one event at a time, chosen only here. Ticking it takes the slot from whatever holds it now.
+ * Takes effect right away (no Save needed); the app shows it until it's over or another event is picked.
+ */
+function PickToggle({ event }: { event: EventRow | null }) {
+  const [on, setOn] = useState(!!event?.picked_at);
+  const [current, setCurrent] = useState<{ id: string; title: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.from('events').select('id, title').not('picked_at', 'is', null).maybeSingle<{ id: string; title: string }>().then(({ data }) => setCurrent(data));
+  }, [on]);
+
+  if (!event) return <span className="faint full">Pick of the day: save the event first, then open it again to pick it.</span>;
+  const toggle = async (next: boolean) => {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.rpc('set_pick', { p_event: event.id, p_on: next });
+    setBusy(false);
+    if (err) return setError(errorText(err));
+    setOn(next);
+  };
+  const other = current && current.id !== event.id ? current : null;
+  return (
+    <div className="field full">
+      <label className="check">
+        <input type="checkbox" checked={on} disabled={busy} onChange={(e) => toggle(e.target.checked)} /> ★ Pick of the day
+      </label>
+      <span className="faint">
+        {on
+          ? 'This is the Pick of the day now. It stays until it’s over or you pick another event.'
+          : other
+            ? `Now: “${other.title}”. Ticking this replaces it.`
+            : 'No pick right now, so the app hides the Pick of the day spot. Ticking this puts it there right away.'}
+      </span>
+      {error ? <div className="notice err">{error}</div> : null}
+    </div>
+  );
+}
+
+type LinkResult = { fields: LinkFields; check: string[]; source_url: string };
+
+/** Paste the event's web page; its details fill the form for you to check and save. */
+function FillFromLink({ existing, onFill }: { existing: boolean; onFill: (x: LinkResult, replace: boolean) => { filled: string[]; undo: () => void } }) {
+  const [url, setUrl] = useState('');
+  const [replace, setReplace] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ filled: string[]; check: string[]; undo: () => void } | null>(null);
+
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    const { data, error: err } = await supabase.functions.invoke('event-from-link', { body: { url: url.trim() } });
+    let text = data?.error ?? (err ? errorText(err) : '');
+    if (err) {
+      try {
+        text = (await (err as { context?: Response }).context?.json())?.error ?? text;
+      } catch {
+        // keep the generic message
+      }
+    }
+    setBusy(false);
+    if (text || !data?.fields) return setError(text || 'Couldn’t read that page.');
+    const { filled, undo } = onFill(data as LinkResult, replace || !existing);
+    setDone({ filled, check: (data as LinkResult).check, undo });
+  };
+
+  return (
+    <div className="section link-fill">
+      <h3>Fill from a link</h3>
+      <div className="row">
+        <input
+          type="url"
+          placeholder="Paste the event’s page: organizer site, ticket or registration page (https://…)"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && url.trim() && !busy && go()}
+        />
+        <button className="btn primary" disabled={busy || !/^https?:\/\/\S+\.\S+/.test(url.trim())} onClick={go}>
+          {busy ? 'Reading the page…' : 'Fill in'}
+        </button>
+      </div>
+      {existing ? (
+        <label className="check">
+          <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Also replace what’s already filled in (otherwise only empty boxes, and a thin description)
+        </label>
+      ) : null}
+      <span className="faint">Takes about 20 seconds. Nothing is saved until you press Save, so check everything first.</span>
+      {error ? <div className="notice err">{error}</div> : null}
+      {done ? (
+        <div className={`notice ${done.filled.length ? 'ok' : 'warn'}`}>
+          {done.filled.length ? <>Filled in: {done.filled.join(', ')}. </> : 'Nothing new on that page for the empty boxes. '}
+          {done.filled.length ? <button className="link" onClick={() => { done.undo(); setDone(null); }}>Undo</button> : null}
+          {done.check.length ? (
+            <ul style={{ margin: '6px 0 0' }}>
+              {done.check.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

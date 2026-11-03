@@ -7,6 +7,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+import { applyCorrections } from './lib/corrections.js';
 import { extractEvent } from './lib/extract-event.js';
 import { findCalendarMatches } from './lib/match.js';
 import { dedupeHash } from './lib/normalize.js';
@@ -176,6 +177,8 @@ async function main() {
       process.exitCode = 1;
     }
   }
+  // Portal edits always win (a photo chosen by hand stays).
+  await applyCorrections(db);
   console.log('\nReview drafts with: npm run review');
 }
 

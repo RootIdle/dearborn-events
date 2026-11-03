@@ -11,6 +11,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { pathToFileURL } from 'node:url';
 
+import { applyCorrections } from './lib/corrections.js';
+
 import { decodeEntities } from './sources/tribe.js';
 import { henryFordId, henryFordListing } from './sources/thf.js';
 import { detroitWallTimeToUtc } from './lib/normalize.js';
@@ -109,6 +111,8 @@ export async function checkTickets(db: SupabaseClient) {
 
   for (const c of changes) console.log(`  ${c}`);
   console.log(`  ${changes.length} changes`);
+  // Portal edits always win (a ticket link set by hand stays).
+  await applyCorrections(db);
 }
 
 // `npm run check:tickets`

@@ -194,6 +194,22 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   return data;
 }
 
+/** Pick of the day: the one event an admin picked in the portal, while it (or a date of it) is still ahead. */
+export async function getPick(): Promise<EventItem | null> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_SELECT)
+    .not('picked_at', 'is', null)
+    .eq('hidden', false)
+    .is('duplicate_of', null)
+    .limit(1)
+    .maybeSingle<EventItem>();
+  if (error) throw error;
+  if (!data) return null;
+  const ends = [data.ends_at ?? data.starts_at, ...(data.sessions ?? []).map((s) => s.ends_at ?? s.starts_at)];
+  return ends.some((d) => new Date(d).getTime() > Date.now()) ? data : null;
+}
+
 /** The Top 10: what Dearborn is saving, nudged toward nights out (see trending_events in SQL). */
 export async function getTrending(range: { from: Date; to: Date }, limit = 10): Promise<EventItem[]> {
   const { data, error } = await supabase

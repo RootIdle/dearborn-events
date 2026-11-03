@@ -10,6 +10,8 @@ import { createClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
+import { applyCorrections } from './lib/corrections.js';
+
 const BATCH = 20;
 const MAX_PER_RUN = 400;
 
@@ -119,6 +121,8 @@ async function main() {
     done += await translate(todo.slice(i, i + BATCH), `batch ${i / BATCH + 1}`);
   }
   console.log(`Done: ${done} events translated.`);
+  // Arabic written by hand in the portal always wins over a fresh translation.
+  await applyCorrections(db);
 }
 
 main().catch((err) => {
