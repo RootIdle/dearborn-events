@@ -200,6 +200,7 @@ export function privacyPage(cfg) {
 <tr><td><strong>Client and billing records</strong></td><td>Contracts, invoices, project files, support requests</td><td>You; payments are processed by third-party processors, and we do not store full card numbers</td></tr>
 <tr><td><strong>Usage and device data</strong></td><td>Pages viewed, features used, app version, device type, operating system, IP address, crash logs</td><td>Automatically, through cookies, SDKs and server logs</td></tr>
 <tr><td><strong>Approximate location</strong></td><td>City-level location derived from IP address; precise location only if you allow it in your device settings</td><td>Automatically or with your permission</td></tr>
+<tr><td><strong>Organizer account information</strong></td><td>Full name, email, phone number, organization and website, plus the events, photos and links you submit</td><td>Organizers who create an account to submit events; we use it to review submissions and contact you about them, and we do not show your phone or email in the app</td></tr>
 <tr><td><strong>Business listing data</strong></td><td>Business name, address, hours, images and descriptions submitted for featured listings</td><td>Businesses that submit them</td></tr>
 <tr><td><strong>Public event information</strong></td><td>Event names, dates, locations and descriptions</td><td>Public calendars and websites</td></tr>
 </table>
@@ -349,7 +350,9 @@ export function contactPage(lang, cfg) {
 
 export function submitPage(lang, cfg) {
   const f = strings[lang].submit;
-  const field = (id, label, input) => `<label class="f" for="${id}"><span>${esc(label)}</span>${input}</label>`;
+  const field = (id, label, input, cls = 'f') => `<label class="${cls}" for="${id}"><span>${esc(label)}</span>${input}</label>`;
+  // submit.js reads its words from here, in the page's language.
+  const words = JSON.stringify(f).replace(/</g, '\\u003c');
   const body = `
 <div class="hero"><div class="wrap" style="grid-template-columns:1fr">
   <div>
@@ -358,42 +361,127 @@ export function submitPage(lang, cfg) {
   </div>
 </div></div>
 <section><div class="wrap">
-<form id="submit-event" class="submit-form" novalidate
-  data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}"
-  data-sending="${esc(f.sending)}" data-send="${esc(f.send)}" data-thanks="${esc(f.thanks)}" data-error="${esc(f.error)}" data-choose="${esc(f.chooseCategory)}" data-lang="${lang}"
-  data-pay-label="${esc(promoteStrings[lang].submit.sendPay)}" data-paying="${esc(promoteStrings[lang].paying)}" data-pay-failed="${esc(promoteStrings[lang].submit.payFailed)}" data-pay-later="${esc(promoteStrings[lang].submit.payLater)}">
-  <fieldset>
-    <legend>${esc(f.you)}</legend>
-    ${field('s-name', f.name, '<input id="s-name" name="submitter_name" required maxlength="80" autocomplete="name">')}
-    ${field('s-email', f.email, '<input id="s-email" name="submitter_email" type="email" required maxlength="254" autocomplete="email" dir="ltr">')}
-    ${field('s-org', f.org, '<input id="s-org" name="organization" maxlength="140" autocomplete="organization">')}
-  </fieldset>
-  <fieldset>
-    <legend>${esc(f.event)}</legend>
-    ${field('s-title', f.eventTitle, '<input id="s-title" name="title" required minlength="3" maxlength="140">')}
-    <div class="row3">
-      ${field('s-date', f.date, '<input id="s-date" name="date" type="date" required>')}
-      ${field('s-start', f.start, '<input id="s-start" name="start" type="time">')}
-      ${field('s-end', f.end, '<input id="s-end" name="end" type="time">')}
+<div id="organizer" data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}" data-lang="${lang}">
+  <script type="application/json" id="organizer-words">${words}</script>
+
+  <form class="submit-form org-step" data-step="email" novalidate hidden>
+    <fieldset>
+      <legend>${esc(f.signIn)}</legend>
+      ${field('o-email', f.email, '<input id="o-email" name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr">')}
+      <p class="hint">${esc(f.emailHint)}</p>
+    </fieldset>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+    <button class="btn" type="submit">${esc(f.sendCode)}</button>
+  </form>
+
+  <form class="submit-form org-step" data-step="code" novalidate hidden>
+    <fieldset>
+      <p class="hint" data-o="sent"></p>
+      ${field('o-code', f.code, '<input id="o-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required dir="ltr">')}
+    </fieldset>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+    <div class="row-btns">
+      <button class="btn" type="submit">${esc(f.verify)}</button>
+      <button class="btn ghost" type="button" data-o="back">${esc(f.otherEmail)}</button>
     </div>
-    <label class="check"><input type="checkbox" name="all_day" id="s-allday"> ${esc(f.allDay)}</label>
-    ${field('s-venue', f.venue, '<input id="s-venue" name="venue_name" required maxlength="140">')}
-    ${field('s-address', f.address, '<input id="s-address" name="address" maxlength="200" autocomplete="street-address">')}
-    <div class="row2">
-      ${field('s-cat', f.category, '<select id="s-cat" name="category_id"></select>')}
-      ${field('s-price', f.price, '<input id="s-price" name="price_text" maxlength="60">')}
+  </form>
+
+  <form class="submit-form org-step" data-step="profile" novalidate hidden>
+    <fieldset>
+      <legend>${esc(f.about)}</legend>
+      <p class="hint">${esc(f.aboutLead)}</p>
+      <div class="row2">
+        ${field('o-name', f.name, '<input id="o-name" name="full_name" required minlength="2" maxlength="80" autocomplete="name">')}
+        ${field('o-phone', f.phone, '<input id="o-phone" name="phone" type="tel" required maxlength="20" autocomplete="tel" dir="ltr">')}
+      </div>
+      ${field('o-org', f.org, '<input id="o-org" name="organization" maxlength="140" autocomplete="organization">')}
+      ${field('o-site', f.website, '<input id="o-site" name="website" type="url" maxlength="500" placeholder="https://" dir="ltr">')}
+      <label class="check" data-o="agree"><input type="checkbox" name="agree"> <span>${esc(f.agree)} <a href="/terms/" target="_blank">${esc(f.terms)}</a> ${esc(f.and)} <a href="/privacy/" target="_blank">${esc(f.privacy)}</a>.</span></label>
+    </fieldset>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+    <div class="row-btns">
+      <button class="btn" type="submit">${esc(f.saveDetails)}</button>
+      <button class="btn ghost" type="button" data-o="profile-cancel" hidden>${esc(f.cancel)}</button>
     </div>
-    ${field('s-url', f.link, '<input id="s-url" name="url" type="url" maxlength="500" placeholder="https://" dir="ltr">')}
-    ${field('s-desc', f.details, '<textarea id="s-desc" name="description" maxlength="4000" rows="5"></textarea>')}
-    ${field('s-flyer', f.flyer, '<input id="s-flyer" name="flyer" type="file" accept="image/jpeg,image/png,image/webp">')}
-    <p class="hint">${esc(f.flyerHint)}</p>
-    <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-  </fieldset>
-  ${promoteFieldset(lang)}
-  <p class="hint">${esc(f.note)}</p>
-  <p class="form-msg" role="status" aria-live="polite"></p>
-  <button class="btn" type="submit">${esc(f.send)}</button>
-</form>
+  </form>
+
+  <div class="org-step org-home" data-step="home" hidden>
+    <p class="faint"><span data-o="who"></span> <button class="link" type="button" data-o="edit">${esc(f.editDetails)}</button> · <button class="link" type="button" data-o="out">${esc(f.signOut)}</button></p>
+    <p class="form-msg ok" role="status" aria-live="polite" data-o="done"></p>
+    <button class="btn" type="button" data-o="new">${esc(f.newEvent)}</button>
+    <h2>${esc(f.yourEvents)}</h2>
+    <div class="mp-list" data-o="list"></div>
+  </div>
+
+  <form id="submit-event" class="submit-form org-step" data-step="event" novalidate hidden
+    data-url="${esc(cfg.supabaseUrl)}" data-key="${esc(cfg.supabaseAnonKey)}" data-lang="${lang}" data-send="${esc(f.send)}"
+    data-pay-label="${esc(promoteStrings[lang].submit.sendPay)}" data-paying="${esc(promoteStrings[lang].paying)}" data-pay-failed="${esc(promoteStrings[lang].submit.payFailed)}" data-pay-later="${esc(promoteStrings[lang].submit.payLater)}">
+    <fieldset>
+      <legend>${esc(f.event)}</legend>
+      ${field('e-title', f.eventTitle, '<input id="e-title" name="title" required minlength="3" maxlength="140">')}
+      <div class="row2">
+        ${field('e-cat', f.category, '<select id="e-cat" name="category_id" required></select>')}
+        ${field('e-host', f.host, '<input id="e-host" name="organization" maxlength="140">')}
+      </div>
+      ${field('e-desc', f.details, '<textarea id="e-desc" name="description" required minlength="80" maxlength="4000" rows="7"></textarea>')}
+      <p class="hint">${esc(f.detailsHint)}</p>
+    </fieldset>
+    <fieldset>
+      <legend>${esc(f.when)}</legend>
+      <div class="org-dates" data-o="dates"></div>
+      <template data-o="date-row">
+        <div class="org-date">
+          <div class="row3">
+            <label class="f"><span>${esc(f.date)}</span><input type="date" data-k="date" required></label>
+            <label class="f"><span>${esc(f.start)}</span><input type="time" data-k="start" required></label>
+            <label class="f"><span>${esc(f.end)}</span><input type="time" data-k="end"></label>
+          </div>
+          <div class="row-btns">
+            <label class="check"><input type="checkbox" data-k="all_day"> ${esc(f.allDay)}</label>
+            <button class="link" type="button" data-k="remove">${esc(f.removeDate)}</button>
+          </div>
+        </div>
+      </template>
+      <button class="btn ghost" type="button" data-o="add-date">${esc(f.addDate)}</button>
+      <p class="hint">${esc(f.datesHint)}</p>
+    </fieldset>
+    <fieldset>
+      <legend>${esc(f.where)}</legend>
+      ${field('e-venue', f.venue, '<input id="e-venue" name="venue_name" required minlength="2" maxlength="140">')}
+      ${field('e-address', f.address, '<input id="e-address" name="address" required minlength="5" maxlength="200" autocomplete="street-address">')}
+    </fieldset>
+    <fieldset>
+      <legend>${esc(f.price)}</legend>
+      <div class="row-btns">
+        <label class="check"><input type="radio" name="is_free" value="1"> ${esc(f.free)}</label>
+        <label class="check"><input type="radio" name="is_free" value="0" checked> ${esc(f.paid)}</label>
+      </div>
+      ${field('e-price', f.priceText, '<input id="e-price" name="price_text" maxlength="60">')}
+      ${field('e-ticket', f.ticketLink, '<input id="e-ticket" name="ticket_url" type="url" maxlength="500" placeholder="https://" dir="ltr">')}
+      ${field('e-url', f.eventLink, '<input id="e-url" name="url" type="url" maxlength="500" placeholder="https://" dir="ltr">')}
+    </fieldset>
+    <fieldset>
+      <legend>${esc(f.proof)}</legend>
+      ${field('e-proof', f.proofLink, '<input id="e-proof" name="proof_url" type="url" required maxlength="500" placeholder="https://" dir="ltr">')}
+      <p class="hint">${esc(f.proofHint)}</p>
+    </fieldset>
+    <fieldset>
+      <legend>${esc(f.photos)}</legend>
+      ${field('e-photo', f.mainPhoto, '<input id="e-photo" name="photo" type="file" required accept="image/jpeg,image/png,image/webp">')}
+      ${field('e-more', f.morePhotos, '<input id="e-more" name="more" type="file" multiple accept="image/jpeg,image/png,image/webp">')}
+      <div class="org-thumbs" data-o="thumbs"></div>
+      <p class="hint">${esc(f.photosHint)}</p>
+    </fieldset>
+    ${promoteFieldset(lang)}
+    <label class="check"><input type="checkbox" name="confirm" required> <span>${esc(f.confirm)}</span></label>
+    <p class="hint">${esc(f.note)}</p>
+    <p class="form-msg" role="status" aria-live="polite"></p>
+    <div class="row-btns">
+      <button class="btn" type="submit">${esc(f.send)}</button>
+      <button class="btn ghost" type="button" data-o="event-cancel">${esc(f.cancel)}</button>
+    </div>
+  </form>
+</div>
 </div></section>
 <script src="/assets/promote.js?v=${cfg.buildId}" defer></script>
 <script src="/assets/submit.js?v=${cfg.buildId}" defer></script>`;

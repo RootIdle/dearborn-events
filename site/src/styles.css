@@ -175,7 +175,7 @@ section { padding: 56px 0; }
 .submit-form legend { font-weight: 600; font-size: 18px; padding: 0 8px; }
 .submit-form .f { display: grid; gap: 6px; }
 .submit-form .f span { font-size: 14px; font-weight: 600; color: var(--muted, #4f6670); }
-.submit-form input:not([type=checkbox]), .submit-form select, .submit-form textarea { font: inherit; font-size: 16px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--line); background: #fff; color: var(--ink); width: 100%; }
+.submit-form input:not([type=checkbox]):not([type=radio]), .submit-form select, .submit-form textarea { font: inherit; font-size: 16px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--line); background: #fff; color: var(--ink); width: 100%; }
 .submit-form input:focus, .submit-form select:focus, .submit-form textarea:focus { outline: 3px solid var(--surface-tint); border-color: var(--brand-teal); }
 .submit-form .row2, .submit-form .row3 { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .submit-form .check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
@@ -281,3 +281,22 @@ section { padding: 56px 0; }
 #my-promotions .submit-form { margin: var(--space-6) 0; }
 #my-promotions .submit-form .btn.ghost { margin-inline-start: var(--space-2); }
 .mp-step[hidden] { display: none !important; }
+
+/* Organizer area (/submit/): sign-in steps, "Your events", and the event form's dates and photos. */
+#organizer { scroll-margin-top: 96px; }
+#organizer [hidden] { display: none !important; }
+#organizer .faint { color: var(--ink-muted); }
+#organizer button.link { font: inherit; background: none; border: 0; padding: 0; color: var(--brand-teal); font-weight: 600; cursor: pointer; text-decoration: underline; }
+.row-btns { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.submit-form .row-btns .btn { justify-self: auto; }
+.org-home { max-width: 720px; display: grid; gap: var(--space-4); }
+.org-home > .btn { justify-self: start; }
+.org-home h2 { margin: var(--space-4) 0 0; }
+.org-dates { display: grid; gap: var(--space-4); }
+.org-date { display: grid; gap: var(--space-2); padding-bottom: var(--space-4); border-bottom: 1px dashed var(--line); }
+.org-date:last-child { border-bottom: 0; padding-bottom: 0; }
+.submit-form .org-date + .btn, .submit-form [data-o="add-date"] { justify-self: start; }
+.org-thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.org-thumbs:empty { display: none; }
+.org-thumbs img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.submit-form .check a { color: var(--brand-teal); }
