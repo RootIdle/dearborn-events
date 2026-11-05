@@ -148,10 +148,7 @@ export function homePage(lang, cfg) {
     <a class="btn amber" href="${advertise}">${esc(h.businessCta)}</a>
   </div>
 </div></section>
-<script>
-  // Show the waitlist result passed back by waitlist.php (?joined=1 / ?error=1).
-  for (const el of document.querySelectorAll('[data-show]')) if (new URLSearchParams(location.search).has(el.dataset.show)) el.hidden = false;
-</script>`;
+<script src="/assets/home.js?v=${cfg.buildId}" defer></script>`;
   return layout({ lang, page: 'home', title: h.title, description: h.description, body, cfg });
 }
 

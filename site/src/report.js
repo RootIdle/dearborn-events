@@ -1,5 +1,7 @@
 // The organizer's promotion results (exploredearborn.com/report/?t=<token>), from promotion_report().
 (function () {
+  // Save as PDF (no inline handlers: the site's content security policy blocks them).
+  document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
   var root = document.getElementById('report');
   if (!root) return;
   var d = root.dataset;

@@ -52,6 +52,7 @@ write('contact/index.html', contactPage('en', cfg));
 write('ar/contact/index.html', contactPage('ar', cfg));
 write('assets/contact.js', readFileSync(join(here, 'src/contact.js')));
 write('assets/consent.js', readFileSync(join(here, 'src/consent.js')));
+write('assets/home.js', readFileSync(join(here, 'src/home.js')));
 write('404.html', notFoundPage(cfg));
 
 // Admin portal (deploy.sh builds it first). Unlinked, noindex, and the database only lets admins change anything.

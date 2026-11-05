@@ -150,7 +150,7 @@ export function reportPage(cfg) {
   <h2>Day by day</h2>
   <div class="report-chart" data-r="chart"></div>
   <p class="hint">Views count each person once a day. Taps are opens of your event; ticket taps are taps on Get tickets. Saves and likes are what people did with your event during the promotion.</p>
-  <p class="no-print"><button class="btn ghost" type="button" onclick="print()">Save as PDF</button> <a class="btn ghost" href="/promote/my/">All my promotions</a></p>
+  <p class="no-print"><button class="btn ghost" type="button" data-print>Save as PDF</button> <a class="btn ghost" href="/promote/my/">All my promotions</a></p>
 </article>
 <script src="/assets/report.js?v=${cfg.buildId}" defer></script>`;
   return layout({ lang: 'en', page: 'report', title: 'Promotion results | Explore Dearborn', description: 'Your promotion results.', body, cfg, noindex: true });

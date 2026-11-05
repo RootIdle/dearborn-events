@@ -50,6 +50,10 @@ Deno.serve(async (req) => {
   const { count: recent } = await db.from('promotions').select('id', { count: 'exact', head: true })
     .eq('contact_email', email).gte('created_at', new Date(Date.now() - 3_600_000).toISOString());
   if ((recent ?? 0) >= 5) return fail('Too many requests. Please try again in an hour.', 429);
+  // And overall: each request emails the address typed in, so a flood from many addresses is stopped too.
+  const { count: all } = await db.from('promotions').select('id', { count: 'exact', head: true })
+    .gte('created_at', new Date(Date.now() - 3_600_000).toISOString());
+  if ((all ?? 0) >= 30) return fail('We’re getting a lot of requests right now. Please try again in an hour, or email hello@exploredearborn.com.', 429);
 
   // What's being promoted: an event already in the app, or the submission just sent.
   let title: string;
