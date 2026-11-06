@@ -9,14 +9,8 @@ export function isPast(e: Dated | null | undefined, now = Date.now()): boolean {
   return ends.every((d) => d && Date.parse(d) < now);
 }
 
-/** Pending fixes and drafts for events still to come (past ones sit in the queue's Past events section). */
-export async function countUpcomingQueue(): Promise<{ fixes: number; drafts: number }> {
-  const [c, d] = await Promise.all([
-    supabase.from('event_corrections').select('event:events(starts_at, ends_at, sessions)').eq('status', 'pending').returns<{ event: Dated | null }[]>(),
-    supabase.from('event_candidates').select('extracted').eq('status', 'pending').returns<{ extracted: Dated | null }[]>(),
-  ]);
-  return {
-    fixes: (c.data ?? []).filter((x) => !isPast(x.event)).length,
-    drafts: (d.data ?? []).filter((x) => !isPast(x.extracted)).length,
-  };
+/** Pending fixes for events still to come (past ones sit in the queue's Past events section). */
+export async function countUpcomingQueue(): Promise<{ fixes: number }> {
+  const { data } = await supabase.from('event_corrections').select('event:events(starts_at, ends_at, sessions)').eq('status', 'pending').returns<{ event: Dated | null }[]>();
+  return { fixes: (data ?? []).filter((x) => !isPast(x.event)).length };
 }

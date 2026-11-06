@@ -231,7 +231,7 @@ export async function checkCityPages(db: SupabaseClient, opts: { all?: boolean }
       }
     }
 
-    if (page.banner && e.image_source !== 'instagram' && e.image_source !== 'organizer') {
+    if (page.banner && e.image_source !== 'organizer') {
       const stored = await storeBanner(db, page.banner);
       if (stored && stored.url !== e.image_url) {
         proposals.push({ ...base, field: 'image', current_value: e.image_url, proposed_value: { image_url: stored.url, origin: stored.origin }, note: 'Banner from the city page' });

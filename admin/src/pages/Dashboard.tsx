@@ -6,7 +6,6 @@ import { fmtDate, supabase } from '../supabase';
 
 type Stats = {
   corrections: number;
-  drafts: number;
   upcoming: number;
   hidden: number;
   held: number;
@@ -22,7 +21,7 @@ export function Dashboard({ go }: { go: (p: PageKey) => void }) {
     const month = new Date(now.getTime() + 30 * 86_400_000);
     const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0);
     Promise.all([
-      // Fixes and drafts for events still to come; past ones don't need you.
+      // Fixes for events still to come; past ones don't need you.
       countUpcomingQueue(),
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).lt('starts_at', month.toISOString()).is('duplicate_of', null).eq('hidden', false)),
       count(supabase.from('events').select('id', { count: 'exact', head: true }).gte('starts_at', now.toISOString()).eq('hidden', true)),
@@ -30,12 +29,12 @@ export function Dashboard({ go }: { go: (p: PageKey) => void }) {
       supabase.from('current_featured').select('name, slot, ends_on').limit(1).maybeSingle(),
       supabase.rpc('trending_events', { p_from: now.toISOString(), p_to: new Date(now.getTime() + 7 * 86_400_000).toISOString(), p_limit: 5, p_mode: 'chart' }).select('id, title, starts_at'),
     ]).then(([queue, upcoming, hidden, held, featured, trending]) =>
-      setS({ corrections: queue.fixes, drafts: queue.drafts, upcoming, hidden, held, featured: featured.data, trending: (trending.data ?? []) as Stats['trending'] }),
+      setS({ corrections: queue.fixes, upcoming, hidden, held, featured: featured.data, trending: (trending.data ?? []) as Stats['trending'] }),
     );
   }, []);
 
   if (!s) return <p className="muted">Loading…</p>;
-  const toReview = s.corrections + s.drafts;
+  const toReview = s.corrections;
   return (
     <>
       <div className="head">
@@ -49,7 +48,7 @@ export function Dashboard({ go }: { go: (p: PageKey) => void }) {
         <button className="card stat" style={{ textAlign: 'left', cursor: 'pointer', borderColor: toReview ? 'var(--amber)' : undefined }} onClick={() => go('review')}>
           <b>{toReview}</b>
           waiting for review
-          <div className="faint">{s.corrections} page fixes · {s.drafts} Instagram drafts</div>
+          <div className="faint">page fixes</div>
         </button>
         <div className="card stat">
           <b>{s.upcoming}</b>

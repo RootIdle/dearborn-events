@@ -72,7 +72,7 @@ export function EventCardLarge({ event, width = 280 }: { event: EventItem; width
                 {placeOf(event)}
               </ThemedText>
             ) : null}
-            <MetaRow price={price} going={event.going} interested={event.interested} source={event.source?.slug} />
+            <MetaRow price={price} going={event.going} interested={event.interested} />
           </View>
         </View>
       </Pressable>
@@ -100,7 +100,7 @@ export function EventCardCompact({ event }: { event: EventItem }) {
               {placeOf(event)}
             </ThemedText>
           ) : null}
-          <MetaRow price={price} going={event.going} interested={event.interested} source={event.source?.slug} />
+          <MetaRow price={price} going={event.going} interested={event.interested} />
         </View>
         <SaveButton eventId={event.id} variant="plain" size={32} />
       </Pressable>
@@ -111,17 +111,15 @@ function MetaRow({
   price,
   going,
   interested,
-  source,
 }: {
   price: string | null;
   going: number;
   interested: number;
-  source?: string;
 }) {
   const theme = useTheme();
   // Lead with the strongest signal: people going beats people interested.
   const social = going > 0 ? t('cards.going', { count: going }) : interested > 0 ? t('cards.interested', { count: interested }) : null;
-  if (!price && !social && source !== 'instagram') return null;
+  if (!price && !social) return null;
   return (
     <View style={styles.meta}>
       {price ? (
@@ -134,14 +132,6 @@ function MetaRow({
           <SymbolView name={going > 0 ? 'person.2.fill' : 'heart.fill'} tintColor={going > 0 ? theme.tint : theme.textSecondary} size={12} />
           <ThemedText style={[styles.metaText, going > 0 && { color: theme.tint }]} themeColor="textSecondary">
             {social}
-          </ThemedText>
-        </View>
-      ) : null}
-      {source === 'instagram' ? (
-        <View style={styles.metaItem}>
-          <SymbolView name="camera" tintColor={theme.textSecondary} size={12} />
-          <ThemedText style={styles.metaText} themeColor="textSecondary">
-            {t('cards.localPick')}
           </ThemedText>
         </View>
       ) : null}

@@ -332,14 +332,14 @@ export default function EventDetailScreen() {
             </Pressable>
           ) : null}
 
-          {event.source_post_url || (webUrl && webUrl !== event.ticket_url) ? (
+          {webUrl && webUrl !== event.ticket_url ? (
             <Pressable
-              onPress={() => Linking.openURL((event.source_post_url ?? webUrl)!).catch(() => {})}
+              onPress={() => Linking.openURL(webUrl).catch(() => {})}
               style={[styles.linkRow, { borderColor: theme.border }]}>
-              <SymbolView name={event.source_post_url ? 'camera' : 'link'} tintColor={theme.text} size={17} />
+              <SymbolView name="link" tintColor={theme.text} size={17} />
               <View style={{ flex: 1, gap: 2 }}>
-                <ThemedText style={styles.linkText}>{event.source_post_url ? t('event.viewInstagram') : t('event.moreInfo')}</ThemedText>
-                {!event.source_post_url && webUrl ? (
+                <ThemedText style={styles.linkText}>{t('event.moreInfo')}</ThemedText>
+                {webUrl ? (
                   <ThemedText style={styles.linkSub} themeColor="textSecondary" numberOfLines={1}>
                     {siteName(webUrl)}
                   </ThemedText>

@@ -206,30 +206,27 @@ export function privacyPage(cfg) {
 <p>We use information to provide, operate and improve the Services; create and manage accounts; respond to requests; send service messages; send marketing emails you can opt out of at any time; measure performance; prevent fraud and abuse; enforce our terms; and comply with law.</p>
 
 <h2>3. How we share information</h2>
-<p>We share information only with: service providers that host, analyze, process payments, send messages or provide AI processing for us, under obligations to protect it; app stores and platforms as needed to deliver the app; authorities or other parties when required by law or to protect rights, safety and property; and a successor in a merger, acquisition or sale of assets. <strong>We do not sell your personal information</strong>, and we do not share it for cross-context behavioral advertising.</p>
+<p>We share information only with: service providers that host, analyze, process payments, or send messages for us, under obligations to protect it; app stores and platforms as needed to deliver the app; authorities or other parties when required by law or to protect rights, safety and property; and a successor in a merger, acquisition or sale of assets. <strong>We do not sell your personal information</strong>, and we do not share it for cross-context behavioral advertising.</p>
 
 <h2>4. Cookies and analytics</h2>
 <p>We use cookies and similar tools to keep the Services working and to understand usage, including analytics services such as Google Analytics. You can control cookies in your browser settings and limit ad tracking in your device settings.</p>
 
-<h2>5. AI features</h2>
-<p>Some Services use third-party AI providers to generate responses or automate tasks. Information you enter into an AI feature is sent to those providers to produce a response. Do not enter sensitive personal information into AI features. AI output may be inaccurate.</p>
-
-<h2>6. Retention</h2>
+<h2>5. Retention</h2>
 <p>We keep information only as long as needed for the purposes above, to meet legal, tax and accounting obligations, and to resolve disputes. Client records are generally kept for seven (7) years after the relationship ends.</p>
 
-<h2>7. Security</h2>
+<h2>6. Security</h2>
 <p>We use reasonable administrative, technical and physical safeguards. No system is completely secure, and we cannot guarantee the security of information.</p>
 
-<h2>8. Children</h2>
+<h2>7. Children</h2>
 <p>The Services are not directed to children under 13, and we do not knowingly collect their personal information. If you believe a child has provided us information, contact us and we will delete it.</p>
 
-<h2>9. Your choices and rights</h2>
+<h2>8. Your choices and rights</h2>
 <p>You may request access to, correction of or deletion of your personal information, and you may close your account at any time, by contacting us at ${mail}. If the law of your state gives you additional privacy rights, we will honor requests as that law requires. We will verify your identity before acting on a request.</p>
 
-<h2>10. Changes</h2>
+<h2>9. Changes</h2>
 <p>We may update this Privacy Policy by posting a new version with a new effective date. Material changes will be highlighted on the Services or sent by email.</p>
 
-<h2>11. Contact</h2>
+<h2>10. Contact</h2>
 <p>Spectecle LLC, ${mail}.</p>
 </article>`;
   return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: 'How Spectecle LLC collects, uses and shares information through Explore Dearborn and its other services.', body, cfg });
@@ -244,7 +241,7 @@ export function termsPage(cfg) {
 <h1>Explore Dearborn Terms of Use</h1>
 <p class="meta">Effective October 27, 2026</p>
 
-<p>These Terms of Use (“Terms”) are a binding agreement between you and Spectecle LLC, a Michigan limited liability company (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual), and govern your use of Explore Dearborn, a product developed by Spectecle LLC, and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 14 that affect your legal rights.</strong></p>
+<p>These Terms of Use (“Terms”) are a binding agreement between you and Spectecle LLC, a Michigan limited liability company (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual), and govern your use of Explore Dearborn, a product developed by Spectecle LLC, and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 13 that affect your legal rights.</strong></p>
 
 <h2>1. Eligibility and accounts</h2>
 <p>You must be at least 13 years old to use the Product, and at least 18 (or the age of majority where you live) to make purchases or submit business listings. You are responsible for your account, its security and everything done through it. Give us accurate information and keep it current.</p>
@@ -267,45 +264,42 @@ export function termsPage(cfg) {
 <h2>6. Purchases and subscriptions</h2>
 <p>Purchases made through the Apple App Store or Google Play are processed and billed by that store under its terms, including its refund policy. Subscriptions renew automatically until you cancel in your store account settings. Purchases made directly with us are non-refundable except as required by law.</p>
 
-<h2>7. AI features</h2>
-<p>AI-generated content in the Product may be incomplete or wrong. Do not rely on it for legal, medical, financial or safety decisions.</p>
-
-<h2>8. Changes and availability</h2>
+<h2>7. Changes and availability</h2>
 <p>We may change, suspend or discontinue all or part of the Product at any time. We may suspend or terminate your access if you violate these Terms or if needed to protect the Product or others.</p>
 
-<h2>9. Third-party services</h2>
+<h2>8. Third-party services</h2>
 <p>The Product may link to or rely on third-party maps, calendars, ticketing, payment and other services. We are not responsible for them.</p>
 
-<h2>10. Disclaimer of warranties</h2>
+<h2>9. Disclaimer of warranties</h2>
 <p>THE PRODUCT AND ALL INFORMATION IN IT ARE PROVIDED “AS IS” AND “AS AVAILABLE.” TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, NON-INFRINGEMENT AND UNINTERRUPTED OR ERROR-FREE OPERATION.</p>
 
-<h2>11. Limitation of liability</h2>
+<h2>10. Limitation of liability</h2>
 <p>TO THE MAXIMUM EXTENT PERMITTED BY LAW, SPECTECLE WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL, OR FOR ANY HARM ARISING FROM ANY EVENT, VENUE, BUSINESS OR THIRD PARTY SHOWN IN THE PRODUCT. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE PRODUCT WILL NOT EXCEED THE GREATER OF FIFTY DOLLARS ($50) OR THE AMOUNT YOU PAID US FOR THE PRODUCT IN THE TWELVE (12) MONTHS BEFORE THE CLAIM. Some jurisdictions do not allow certain limits, so some of these may not apply to you.</p>
 
-<h2>12. No personal liability</h2>
+<h2>11. No personal liability</h2>
 <p>You agree that the Product is provided solely by Spectecle LLC, and that you will bring any claim only against Spectecle LLC and not against any of its members, managers, employees or contractors individually, to the maximum extent permitted by law.</p>
 
-<h2>13. Indemnity</h2>
+<h2>12. Indemnity</h2>
 <p>You will indemnify and hold harmless Spectecle and its members, managers, employees and contractors from claims, losses and costs, including attorney fees, arising from your content, your use of the Product or your violation of these Terms or the law.</p>
 
-<h2>14. Arbitration and class action waiver</h2>
-<p>14.1 Before filing any claim, you agree to email ${mail} a description of the dispute and give us thirty (30) days to resolve it informally.</p>
-<p>14.2 Any unresolved dispute will be decided by binding individual arbitration administered by the American Arbitration Association under its Consumer Arbitration Rules. Arbitration fees will be allocated as those rules provide. The arbitration may be held by video or in Wayne County, Michigan, or in the county where you live if you prefer.</p>
-<p>14.3 Either party may instead bring an individual claim in small claims court. Either party may seek an injunction in court to stop infringement or misuse of intellectual property.</p>
-<p>14.4 <strong>YOU AND SPECTECLE WAIVE THE RIGHT TO A JURY TRIAL AND TO PARTICIPATE IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.</strong></p>
-<p>14.5 <strong>Opt-out.</strong> You may opt out of this Section 14 by emailing ${mail} within thirty (30) days of first accepting these Terms, with your name and a statement that you opt out of arbitration. If you opt out, Section 15 applies to all disputes.</p>
-<p>14.6 Any claim must be filed within one (1) year after it arises, unless applicable law requires a longer period.</p>
+<h2>13. Arbitration and class action waiver</h2>
+<p>13.1 Before filing any claim, you agree to email ${mail} a description of the dispute and give us thirty (30) days to resolve it informally.</p>
+<p>13.2 Any unresolved dispute will be decided by binding individual arbitration administered by the American Arbitration Association under its Consumer Arbitration Rules. Arbitration fees will be allocated as those rules provide. The arbitration may be held by video or in Wayne County, Michigan, or in the county where you live if you prefer.</p>
+<p>13.3 Either party may instead bring an individual claim in small claims court. Either party may seek an injunction in court to stop infringement or misuse of intellectual property.</p>
+<p>13.4 <strong>YOU AND SPECTECLE WAIVE THE RIGHT TO A JURY TRIAL AND TO PARTICIPATE IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.</strong></p>
+<p>13.5 <strong>Opt-out.</strong> You may opt out of this Section 13 by emailing ${mail} within thirty (30) days of first accepting these Terms, with your name and a statement that you opt out of arbitration. If you opt out, Section 14 applies to all disputes.</p>
+<p>13.6 Any claim must be filed within one (1) year after it arises, unless applicable law requires a longer period.</p>
 
-<h2>15. Governing law and venue</h2>
+<h2>14. Governing law and venue</h2>
 <p>These Terms are governed by Michigan law. Any matter not subject to arbitration will be heard exclusively in the state or federal courts located in Wayne County, Michigan.</p>
 
-<h2>16. Apple and Google app store terms</h2>
+<h2>15. Apple and Google app store terms</h2>
 <p>If you downloaded the Product from the Apple App Store: (a) these Terms are between you and Spectecle only, not Apple, and Spectecle, not Apple, is solely responsible for the Product and its content; (b) Apple has no obligation to provide maintenance or support; (c) if the Product fails to conform to any applicable warranty, you may notify Apple, and Apple will refund the purchase price, if any, and Apple has no other warranty obligation; (d) Spectecle, not Apple, is responsible for addressing any product liability, legal compliance or consumer protection claims relating to the Product; (e) Spectecle, not Apple, is responsible for investigating and resolving any claim that the Product infringes third-party intellectual property; (f) you represent that you are not located in a country subject to a U.S. government embargo or listed on any U.S. government restricted-party list; (g) you must comply with applicable third-party terms when using the Product; and (h) Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you. Similar terms apply to Google Play, whose terms also govern your download.</p>
 
-<h2>17. General</h2>
+<h2>16. General</h2>
 <p>If any provision is unenforceable, the rest remains in effect. Our failure to enforce a provision is not a waiver. You may not assign these Terms; we may. These Terms, with our Privacy Policy, are the entire agreement about the Product. We may update these Terms by posting a new version; continued use after the effective date is acceptance, and material changes will be notified in the Product or by email.</p>
 
-<h2>18. Contact</h2>
+<h2>17. Contact</h2>
 <p>Spectecle LLC, ${mail}.</p>
 </article>`;
   return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}, a product developed by Spectecle LLC.`, body, cfg });

@@ -41,7 +41,6 @@ export type EventItem = {
   sale_queue_at: string | null;
   sale_time_known: boolean;
   important: boolean;
-  source_post_url: string | null;
   why: string | null;
   why_ar: string | null;
   fun_fact: string | null;
@@ -93,7 +92,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, source_post_url, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 

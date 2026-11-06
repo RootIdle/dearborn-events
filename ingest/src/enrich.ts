@@ -351,8 +351,8 @@ export async function enrich(db: SupabaseClient) {
       });
     }
 
-    // Instagram flyers and city banners are already ours; otherwise use the feed's image, then the catalog's.
-    const origin = e.image_source === 'instagram' || e.image_source === 'city' ? null : (e.image_origin_url ?? image);
+    // City banners are already ours; otherwise use the feed's image, then the catalog's.
+    const origin = e.image_source === 'city' ? null : (e.image_origin_url ?? image);
     if (origin && (e.image_source !== 'organizer' || !e.image_url || e.image_origin_url !== origin || !e.image_url.includes(BUCKET))) {
       const stored = await storeImage(db, origin, images);
       if (stored) Object.assign(patch, { image_url: stored, image_source: 'organizer', image_origin_url: origin });

@@ -1,5 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-
 import { normalizeText } from './normalize.js';
 
 const STOP = new Set(['dearborn', 'city', 'of', 'and', 'event', 'events', 'annual', 'the', 'at', 'in', 'for', 'a', 'an', 'to', 'up', 'on', 'meeting', 'meets', 'begins', 'session', 'am', 'pm', 'canceled', 'cancelled', 'postponed']);
@@ -41,22 +39,4 @@ export function titleSimilarity(a: string, b: string): number {
   let hit = 0;
   for (const w of small) if (big.has(w)) hit++;
   return hit / small.size;
-}
-
-/** Calendar events (any non-Instagram source) on the post's dates whose titles match it. */
-export async function findCalendarMatches(
-  db: SupabaseClient,
-  post: { title: string; starts_at: string; ends_at: string | null },
-): Promise<{ id: string; title: string; image_url: string | null }[]> {
-  const day = 86_400_000;
-  const from = new Date(new Date(post.starts_at).getTime() - day).toISOString();
-  const to = new Date(new Date(post.ends_at ?? post.starts_at).getTime() + day).toISOString();
-  const { data, error } = await db
-    .from('events')
-    .select('id, title, image_url, source:sources!inner(slug)')
-    .gte('starts_at', from)
-    .lte('starts_at', to)
-    .neq('source.slug', 'instagram');
-  if (error) throw error;
-  return (data ?? []).filter((e) => titleSimilarity(e.title, post.title) >= 0.75);
 }
