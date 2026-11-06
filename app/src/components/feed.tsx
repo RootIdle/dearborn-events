@@ -138,15 +138,19 @@ export function PickOfDay({ event, label = 'pickOfDay', cardHeight }: { event: E
       <ThemedText style={styles.pickIntro} themeColor="textSecondary">
         {t('discover.pickIntro')}
       </ThemedText>
-      <EventArtwork event={event} style={[styles.pick, { height: cardHeight ?? Math.min(460, (width - 40) * 1.15) }]} iconSize={90}>
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(10,20,25,0.88)']} locations={[0.3, 0.55, 1]} style={StyleSheet.absoluteFill} />
-        <View style={styles.pickBadge}>
-          <SymbolView name="star.fill" tintColor={Brand.ink} size={12} />
-          <ThemedText style={styles.pickBadgeText}>{t(`discover.${label}`)}</ThemedText>
-        </View>
+      {/* Flyers often carry their own text, so ours sits in a panel under the image, never on top of it. */}
+      <View style={[styles.pick, { height: cardHeight ?? Math.min(540, (width - 40) * 1.4) }]}>
+        <EventArtwork event={event} style={styles.pickArt} iconSize={90}>
+          <View style={styles.pickBadge}>
+            <SymbolView name="star.fill" tintColor={Brand.ink} size={12} />
+            <ThemedText style={styles.pickBadgeText}>{t(`discover.${label}`)}</ThemedText>
+          </View>
+        </EventArtwork>
         <View style={styles.pickBody}>
           <ThemedText style={styles.pickWhen}>{[formatCardWhen(event), price === t('common.free') ? price : null].filter(Boolean).join(' · ')}</ThemedText>
-          <ThemedText style={styles.pickTitle}>{eventText(event).title}</ThemedText>
+          <ThemedText style={styles.pickTitle} numberOfLines={2}>
+            {eventText(event).title}
+          </ThemedText>
           {cardLine(event) ? (
             <ThemedText style={styles.pickWhy} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
               {cardLine(event)}
@@ -160,7 +164,7 @@ export function PickOfDay({ event, label = 'pickOfDay', cardHeight }: { event: E
             </View>
           </View>
         </View>
-      </EventArtwork>
+      </View>
     </Pressable>
   );
 }
@@ -338,13 +342,14 @@ const styles = StyleSheet.create({
   liveTagText: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: 800, letterSpacing: 0.5 },
   storyLabel: { fontSize: 12, lineHeight: 15, fontWeight: 600, textAlign: 'center' },
 
-  pick: { borderRadius: Radius.xl + 8 },
+  pick: { borderRadius: Radius.xl + 8, overflow: 'hidden', backgroundColor: Brand.teal },
+  pickArt: { flex: 1 },
   pickIntro: { fontSize: 15, lineHeight: 20, fontWeight: 600 },
   pickBadge: { position: 'absolute', top: Spacing.three, start: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: Brand.amber, borderRadius: Radius.pill, paddingHorizontal: 11, paddingVertical: 6 },
   pickBadgeText: { color: Brand.ink, fontSize: 12, lineHeight: 15, fontWeight: 800, letterSpacing: 0.6, textTransform: 'uppercase' },
-  pickBody: { position: 'absolute', start: Spacing.four - 4, end: Spacing.four - 4, bottom: Spacing.four - 4, gap: 4 },
+  pickBody: { paddingHorizontal: Spacing.four - 4, paddingTop: Spacing.three, paddingBottom: Spacing.three + 2, gap: 4 },
   pickWhen: { color: Brand.amber, fontSize: 14, lineHeight: 18, fontWeight: 700 },
-  pickTitle: { color: '#fff', fontSize: 28, lineHeight: 32, fontWeight: 800, letterSpacing: -0.6 },
+  pickTitle: { color: '#fff', fontSize: 24, lineHeight: 29, fontWeight: 800, letterSpacing: -0.5 },
   pickWhy: { color: 'rgba(255,255,255,0.88)', fontSize: 15, lineHeight: 21, fontWeight: 500 },
   pickActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.two },
   pickCta: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: Radius.pill, paddingHorizontal: 16, paddingVertical: 9 },

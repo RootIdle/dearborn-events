@@ -29,6 +29,14 @@ import { startOfDay } from '@/lib/dates';
 
 const MARK = require('@/assets/images/logo-mark.png');
 
+/** Splash beats (ms): the tagline rises after the car arrives, the car cruises for a while, then drives off as it fades. */
+const TAGLINE_MS = 420;
+const CRUISE_HOLD_MS = 1600;
+const EXIT_MS = 450;
+/** The car starts driving off this long before the fade begins. */
+const LEAVE_LEAD_MS = 150;
+const LEAVE_AT_S = (LOGO_DRIVE_MS + TAGLINE_MS + CRUISE_HOLD_MS - LEAVE_LEAD_MS) / 1000;
+
 // Survives the re-mount that happens when the language changes, so the splash plays once per launch.
 let splashPlayed = false;
 let welcomeDismissed = false;
@@ -112,9 +120,10 @@ function Splash({ onDone }: { onDone: () => void }) {
       Animated.sequence([
         // The car drives in and the wordmark rises (AnimatedLogo), then the tagline.
         Animated.delay(reduce ? 0 : LOGO_DRIVE_MS),
-        Animated.timing(words, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.delay(reduce ? 300 : 650),
-        Animated.timing(exit, { toValue: 0, duration: 320, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.timing(words, { toValue: 1, duration: TAGLINE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        // The car keeps cruising in the logo, then drives off as the splash fades (AnimatedLogo `leaveAt`).
+        Animated.delay(reduce ? 300 : CRUISE_HOLD_MS),
+        Animated.timing(exit, { toValue: 0, duration: reduce ? 320 : EXIT_MS, easing: Easing.in(Easing.quad), useNativeDriver: true }),
       ]).start(() => !cancelled && onDoneRef.current());
     });
     return () => {
@@ -128,7 +137,7 @@ function Splash({ onDone }: { onDone: () => void }) {
       // Our first frame matches the native splash, so hide it now for a seamless hand-off.
       onLayout={() => SplashScreen.hide()}>
       <View style={styles.splashLogo} accessible accessibilityRole="image" accessibilityLabel={App.name}>
-        {still !== null ? <AnimatedLogo width={styles.splashLogo.width} still={still} /> : null}
+        {still !== null ? <AnimatedLogo width={styles.splashLogo.width} still={still} leaveAt={LEAVE_AT_S} /> : null}
       </View>
       <Animated.View
         style={{
@@ -318,7 +327,8 @@ function Column({ items, width, gap, reverse, offset }: { items: EventItem[]; wi
 
 const styles = StyleSheet.create({
   splash: { alignItems: 'center', justifyContent: 'center', gap: Spacing.four, zIndex: 100 },
-  splashLogo: { width: 170, height: 191 },
+  // 153 × 172 brand proportions; big enough that the spinning wheels read.
+  splashLogo: { width: 196, height: 220 },
   tagline: { fontSize: 16, lineHeight: 22, fontWeight: 500, textAlign: 'center', marginTop: 4 },
 
   collage: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },

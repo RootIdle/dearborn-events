@@ -260,12 +260,12 @@ const PICK_INTRO = 28; // the intro line above the card, and the gap under it
 /**
  * The Pick of the day card's height: whatever is left of the first screen under everything above it, so the
  * whole card shows without scrolling. Kept between a sensible minimum and a portrait shape no taller than
- * 1.3 × its width. Until the layout is measured, the card sizes itself by width.
+ * 1.4 × its width (the info panel under the image takes part of it). Until the layout is measured, the card sizes itself by width.
  */
 function pickCardHeight(viewport: number, top: number, bottomInset: number, width: number): number | undefined {
   if (!viewport || !top) return undefined;
   const room = viewport - top - bottomInset - TAB_BAR - PICK_INTRO;
-  return Math.round(Math.max(300, Math.min(room, (width - 40) * 1.3)));
+  return Math.round(Math.max(380, Math.min(room, (width - 40) * 1.4)));
 }
 
 const styles = StyleSheet.create({
