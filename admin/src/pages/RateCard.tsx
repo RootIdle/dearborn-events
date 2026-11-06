@@ -13,10 +13,10 @@ const CODES = ['boost-7', 'boost-14', 'featured-7', 'featured-14'] as const;
 type Code = (typeof CODES)[number];
 
 const STAGES: { name: string; from: number; to: number | null; prices: Record<Code, number> }[] = [
-  { name: 'Launch', from: 0, to: 2500, prices: { 'boost-7': 2500, 'boost-14': 3900, 'featured-7': 7900, 'featured-14': 13900 } },
-  { name: 'Growing', from: 2500, to: 7500, prices: { 'boost-7': 3500, 'boost-14': 5500, 'featured-7': 11900, 'featured-14': 20900 } },
-  { name: 'Established', from: 7500, to: 20000, prices: { 'boost-7': 4900, 'boost-14': 7900, 'featured-7': 17900, 'featured-14': 31900 } },
-  { name: 'Citywide', from: 20000, to: null, prices: { 'boost-7': 7500, 'boost-14': 11900, 'featured-7': 27900, 'featured-14': 49900 } },
+  { name: 'Launch', from: 0, to: 2500, prices: { 'boost-7': 4900, 'boost-14': 9800, 'featured-7': 8900, 'featured-14': 17800 } },
+  { name: 'Growing', from: 2500, to: 7500, prices: { 'boost-7': 6900, 'boost-14': 13800, 'featured-7': 12900, 'featured-14': 25800 } },
+  { name: 'Established', from: 7500, to: 20000, prices: { 'boost-7': 9900, 'boost-14': 19800, 'featured-7': 19900, 'featured-14': 39800 } },
+  { name: 'Citywide', from: 20000, to: null, prices: { 'boost-7': 14900, 'boost-14': 29800, 'featured-7': 29900, 'featured-14': 59800 } },
 ];
 /** Spots at once (also enforced by the database). */
 const SPOTS = { featured: 3, boost: 6 };

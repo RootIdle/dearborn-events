@@ -1,7 +1,7 @@
 // Copy for promotions: /promote/, its thanks page, the submit form's "Promote it" step, and the results page.
 // Prices aren't here: they come from the database (promotion_packages); DEFAULT_PRICES is only the fallback.
 
-export const DEFAULT_PRICES = { 'boost-7': 2500, 'boost-14': 3900, 'featured-7': 7900, 'featured-14': 13900 };
+export const DEFAULT_PRICES = { 'boost-7': 4900, 'boost-14': 9800, 'featured-7': 8900, 'featured-14': 17800 };
 
 export const promoteStrings = {
   en: {

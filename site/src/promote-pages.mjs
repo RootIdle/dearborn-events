@@ -26,9 +26,9 @@ export function placementMock(kind, lang = 'en') {
   return `
   <div class="pm" dir="${ar ? 'rtl' : 'ltr'}" aria-hidden="true"><div class="pm-screen">
     <div class="pm-head"><span class="pm-logo"></span><strong>${ar ? 'عندك خطط؟' : 'Got plans?<br>Get some.'}</strong><span class="pm-wx">☀ 58°</span></div>
-    <div class="pm-search"></div>
     <div class="pm-kicker">${ar ? 'قريبًا جدًا' : 'HAPPENING SOON'}</div>
     <div class="pm-bubbles">${bubbles}</div>
+    <div class="pm-kicker">${ar ? 'يومياتك في ديربورن' : 'YOUR DEARBORN FEED'}</div>
     ${kind === 'featured' ? `${card(ar ? 'أمسية موسيقية' : 'Symphony Night', false)}${featured}` : `${card(ar ? 'أمسية موسيقية' : 'Symphony Night', false)}${card(you, true)}`}
   </div></div>`;
 }

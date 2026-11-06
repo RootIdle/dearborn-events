@@ -255,10 +255,12 @@ const styles = StyleSheet.create({
   logo: { width: 84, height: 94, marginTop: -15, marginBottom: -7, marginEnd: -20 },
   side: { width: 64, alignItems: 'flex-end' },
   // Even side padding keeps the title centered and clear of the logo's overhang.
-  greeting: { flex: 1, fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center', paddingHorizontal: 10 },
+  // Header type follows the common app scale: a 24pt title (two short lines), not the 34pt iOS large title,
+  // which is meant for a single line and made this header dominate the screen.
+  greeting: { flex: 1, fontSize: 24, lineHeight: 29, fontWeight: 700, letterSpacing: -0.4, textAlign: 'center', paddingHorizontal: 10 },
   greetingBox: { flex: 1, alignItems: 'center', paddingHorizontal: 10 },
-  greetingLine: { fontSize: 26, lineHeight: 32, fontWeight: 800, letterSpacing: -0.6, textAlign: 'center' },
-  greetingName: { fontSize: 30, lineHeight: 36, fontWeight: 800, letterSpacing: -0.7, textAlign: 'center' },
+  greetingLine: { fontSize: 17, lineHeight: 22, fontWeight: 600, textAlign: 'center' },
+  greetingName: { fontSize: 24, lineHeight: 29, fontWeight: 700, letterSpacing: -0.4, textAlign: 'center' },
   error: { textAlign: 'center', paddingHorizontal: Spacing.four },
   advertise: {
     marginHorizontal: Spacing.three + 4,

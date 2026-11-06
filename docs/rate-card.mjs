@@ -20,10 +20,10 @@ const $ = (d) => '$' + d.toLocaleString('en-US', { minimumFractionDigits: Number
 // Stages follow monthly active users (Admin → Insights). Featured views/week ≈ 0.28 × MAU: about 40% of monthly
 // users open the app in a given week, ~3 times, ~70% scroll past the first card, and 3 events share the card.
 const STAGES = [
-  { name: 'Launch', when: 'Now, under 2,500 monthly users', mau: 'under 2,500', views: 'up to ~700', boost: [25, 39], featured: [79, 139], now: true },
-  { name: 'Growing', when: '2,500 – 7,500 monthly users', mau: '2,500 – 7,500', views: '~700 – 2,100', boost: [35, 55], featured: [119, 209] },
-  { name: 'Established', when: '7,500 – 20,000 monthly users', mau: '7,500 – 20,000', views: '~2,100 – 5,600', boost: [49, 79], featured: [179, 319] },
-  { name: 'Citywide', when: '20,000+ monthly users', mau: '20,000+', views: '5,600+', boost: [75, 119], featured: [279, 499] },
+  { name: 'Launch', when: 'Now, under 2,500 monthly users', mau: 'under 2,500', views: 'up to ~700', boost: [49, 98], featured: [89, 178], now: true },
+  { name: 'Growing', when: '2,500 – 7,500 monthly users', mau: '2,500 – 7,500', views: '~700 – 2,100', boost: [69, 138], featured: [129, 258] },
+  { name: 'Established', when: '7,500 – 20,000 monthly users', mau: '7,500 – 20,000', views: '~2,100 – 5,600', boost: [99, 198], featured: [199, 398] },
+  { name: 'Citywide', when: '20,000+ monthly users', mau: '20,000+', views: '5,600+', boost: [149, 298], featured: [299, 598] },
 ];
 
 const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -80,7 +80,7 @@ const html = `<!doctype html>
     <div class="box teal">
       <p class="eyebrow">More eyes, right away</p>
       <h3>Boost</h3>
-      <p class="big">from $25</p>
+      <p class="big">from $${STAGES[0].boost[0]}</p>
       <ul>
         <li>First in <b>Happening soon</b>, the row of bubbles at the top of Discover (right after city reminders like Election Day)</li>
         <li>Placed near the top of the Discover feed (second card)</li>
@@ -92,7 +92,7 @@ const html = `<!doctype html>
     <div class="box amber">
       <p class="eyebrow">The big spotlight</p>
       <h3>Featured</h3>
-      <p class="big">from $79</p>
+      <p class="big">from $${STAGES[0].featured[0]}</p>
       <ul>
         <li>The large <b>Featured</b> card on Discover: event photo, date, title, place, and <b>See event</b> / <b>Get tickets</b> buttons</li>
         <li>Everything in Boost</li>

@@ -227,7 +227,6 @@ section { padding: 56px 0; }
 .pm-head strong { font-size: 13px; line-height: 1.15; text-align: center; color: #12232b; }
 .pm-logo { width: 26px; height: 30px; border-radius: 6px; background: var(--brand-teal); }
 .pm-wx { font-size: 10px; color: #12232b; background: #fff; border-radius: var(--radius-full); padding: 3px 7px; }
-.pm-search { height: 24px; border-radius: var(--radius-full); background: #fff; border: 1px solid #e3ddd2; }
 .pm-kicker { font-size: 9px; font-weight: 600; letter-spacing: 0.8px; color: #5c6f77; }
 .pm-bubbles { display: flex; gap: 9px; }
 .pm-bubble { display: grid; justify-items: center; gap: 3px; font-size: 8px; color: #12232b; }
