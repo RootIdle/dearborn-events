@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Brand, CardShadow, Radius } from '@/constants/theme';
+import { Brand } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
@@ -33,7 +33,7 @@ export function WeatherChip({ refreshKey }: { refreshKey?: number }) {
     <View
       accessible
       accessibilityLabel={`${t('discover.weather', { temp: data.temp })}, ${data.summary}`}
-      style={[styles.chip, CardShadow, { backgroundColor: theme.surface }]}>
+      style={styles.chip}>
       <SymbolView name={data.symbol} size={22} type="multicolor" tintColor={sunny ? Brand.amber : theme.tint} />
       <ThemedText style={styles.temp}>{`${data.temp}°`}</ThemedText>
     </View>
@@ -41,6 +41,6 @@ export function WeatherChip({ refreshKey }: { refreshKey?: number }) {
 }
 
 const styles = StyleSheet.create({
-  chip: { alignItems: 'center', justifyContent: 'center', gap: 2, width: 64, height: 64, borderRadius: Radius.xl },
+  chip: { alignItems: 'center', justifyContent: 'center', gap: 2, width: 64, height: 64 },
   temp: { fontSize: 17, lineHeight: 21, fontWeight: 600 },
 });

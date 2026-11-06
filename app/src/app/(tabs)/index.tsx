@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView } from 'expo-symbols';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/alert-banner';
 import { EventRail, SectionHeader } from '@/components/event-rail';
@@ -83,6 +83,12 @@ export default function DiscoverScreen() {
   const { version } = useSaved();
   // Bumped on pull-to-refresh so sections with their own data reload too.
   const [tick, setTick] = useState(0);
+  // Pick of the day is the centerpiece: its card grows or shrinks so all of it shows on the first screen.
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [viewport, setViewport] = useState(0);
+  const [pickTop, setPickTop] = useState(0);
+  const pickCard = pickCardHeight(viewport, pickTop, insets.bottom, width);
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
@@ -153,6 +159,7 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView
+        onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         refreshControl={
@@ -168,7 +175,7 @@ export default function DiscoverScreen() {
         <View style={styles.header}>
           {/* Long-press the logo: the hidden season preview switcher. */}
           <Pressable onLongPress={pickFestivePreview} delayLongPress={600} accessible={false}>
-            <Image source={require('@/assets/images/logo-stacked.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
+            <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
           </Pressable>
           {/* “Good evening,” on one line and the name under it, each shrinking to fit its line rather than wrapping. */}
           {firstName ? (
@@ -205,9 +212,11 @@ export default function DiscoverScreen() {
           </ThemedText>
         ) : null}
 
-        <NextPlan event={data?.nextPlan} />
+        <View onLayout={(e) => setPickTop(e.nativeEvent.layout.y)}>
+          <PickOfDay event={data?.pick} label={data?.pickLabel} cardHeight={pickCard} />
+        </View>
 
-        <PickOfDay event={data?.pick} label={data?.pickLabel} />
+        <NextPlan event={data?.nextPlan} />
 
         {data?.feed.length ? (
           <View style={styles.pad}>
@@ -244,15 +253,29 @@ export default function DiscoverScreen() {
   );
 }
 
+/** Room for the tab bar under the scroll view (iOS draws it over the bottom of the screen), plus a small gap. */
+const TAB_BAR = 52;
+const PICK_INTRO = 28; // the intro line above the card, and the gap under it
+
+/**
+ * The Pick of the day card's height: whatever is left of the first screen under everything above it, so the
+ * whole card shows without scrolling. Kept between a sensible minimum and a portrait shape no taller than
+ * 1.3 × its width. Until the layout is measured, the card sizes itself by width.
+ */
+function pickCardHeight(viewport: number, top: number, bottomInset: number, width: number): number | undefined {
+  if (!viewport || !top) return undefined;
+  const room = viewport - top - bottomInset - TAB_BAR - PICK_INTRO;
+  return Math.round(Math.max(300, Math.min(room, (width - 40) * 1.3)));
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { gap: Spacing.four, paddingBottom: Spacing.six },
   pad: { paddingHorizontal: Spacing.three + 4 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
   // Logo and weather sit in equal side columns so the title stays truly centered.
-  // Drawn larger than its 64×72 slot (negative margins keep the slot), so nothing else moves. The image's
-  // own transparent border keeps the visible logo inside the header's top padding and off the search bar.
-  logo: { width: 84, height: 94, marginTop: -15, marginBottom: -7, marginEnd: -20 },
+  // The pin mark, in the same 64-wide column as the weather so the title stays centered.
+  logo: { width: 64, height: 64 },
   side: { width: 64, alignItems: 'flex-end' },
   // Even side padding keeps the title centered and clear of the logo's overhang.
   // Header type follows the common app scale: a 24pt title (two short lines), not the 34pt iOS large title,

@@ -128,7 +128,8 @@ export function StoriesRow({ events }: { events: EventItem[] | undefined }) {
 
 export type PickLabel = 'pickTonight' | 'pickToday' | 'pickWeekend' | 'pickOfDay';
 
-export function PickOfDay({ event, label = 'pickOfDay' }: { event: EventItem | undefined; label?: PickLabel }) {
+/** `cardHeight`: set by Discover so the whole card fits on the first screen; otherwise sized by width. */
+export function PickOfDay({ event, label = 'pickOfDay', cardHeight }: { event: EventItem | undefined; label?: PickLabel; cardHeight?: number }) {
   const { width } = useWindowDimensions();
   if (!event) return null;
   const price = priceOf(event);
@@ -137,7 +138,7 @@ export function PickOfDay({ event, label = 'pickOfDay' }: { event: EventItem | u
       <ThemedText style={styles.pickIntro} themeColor="textSecondary">
         {t('discover.pickIntro')}
       </ThemedText>
-      <EventArtwork event={event} style={[styles.pick, { height: Math.min(460, (width - 40) * 1.15) }]} iconSize={90}>
+      <EventArtwork event={event} style={[styles.pick, { height: cardHeight ?? Math.min(460, (width - 40) * 1.15) }]} iconSize={90}>
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(10,20,25,0.88)']} locations={[0.3, 0.55, 1]} style={StyleSheet.absoluteFill} />
         <View style={styles.pickBadge}>
           <SymbolView name="star.fill" tintColor={Brand.ink} size={12} />
