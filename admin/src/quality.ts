@@ -1,12 +1,13 @@
 /**
  * What a listing needs to look like every other one in the app: a photo of its own, a real description in the
- * app's formatting (paragraphs, "- " bullets, **bold**), price, link, place, sensible times and Arabic.
+ * app's formatting (paragraphs, "- " bullets, **bold**), price, link, place and sensible times. Arabic is optional:
+ * the app shows English wherever it's missing, so it's never flagged.
  * Each check names the problem the way the editor fixes it.
  */
 export type IssueId =
   | 'no_image' | 'shared_image' | 'no_description' | 'short_description' | 'wall_of_text' | 'markup'
   | 'caps_title' | 'messy_title' | 'no_price' | 'no_link' | 'no_location' | 'no_end' | 'odd_times'
-  | 'no_category' | 'no_arabic' | 'held';
+  | 'no_category' | 'held';
 
 export type Issue = { id: IssueId; label: string; level: 'missing' | 'check' };
 
@@ -25,7 +26,6 @@ export const ISSUES: Record<IssueId, Omit<Issue, 'id'>> = {
   no_end: { label: 'No end time', level: 'check' },
   odd_times: { label: 'Check the times', level: 'check' },
   no_category: { label: 'No category', level: 'missing' },
-  no_arabic: { label: 'Not translated to Arabic', level: 'missing' },
   held: { label: 'Held for typos', level: 'missing' },
 };
 
@@ -87,7 +87,6 @@ export function issuesOf(e: Checkable, sharedImages?: Set<string>): Issue[] {
     }
   }
 
-  if (!e.title_ar?.trim() || (desc && !e.description_ar?.trim())) out.push('no_arabic');
   return out.map((id) => ({ id, ...ISSUES[id] }));
 }
 

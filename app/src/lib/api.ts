@@ -101,7 +101,7 @@ export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar
   const ar = getLang() === 'ar';
   return {
     title: noMarkup((ar && e.title_ar) || e.title),
-    description: noMarkup((ar && e.title_ar ? e.description_ar : null) ?? e.description),
+    description: noMarkup((ar && e.title_ar && e.description_ar) || e.description),
     tagline: noMarkup((ar && e.tagline_ar) || e.tagline || null),
   };
 }
@@ -130,7 +130,7 @@ export function eventDetails(e: Pick<EventItem, 'details'>) {
   const d = e.details;
   if (!d) return { hours: null, tips: [] as string[], app: null };
   const ar = getLang() === 'ar';
-  const tips = ar && d.tips_ar.length === d.tips.length ? d.tips_ar : d.tips;
+  const tips = ar && d.tips_ar?.length === d.tips?.length ? d.tips_ar : (d.tips ?? []);
   const store = Platform.OS === 'android' ? d.app?.android_url : d.app?.ios_url;
   return {
     hours: (ar && d.hours_ar) || d.hours,

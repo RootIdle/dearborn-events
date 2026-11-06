@@ -236,7 +236,7 @@ export function EventsPage() {
         <div>
           <h1>Events</h1>
           <p className="muted">
-            Every listing should have a photo of its own, a formatted description, price, link, place, times and Arabic.
+            Every listing should have a photo of its own, a formatted description, price, link, place and times. Arabic is optional: the app shows English where it’s missing.
             Edits to imported events are kept through future imports.
           </p>
         </div>
@@ -704,8 +704,8 @@ export function EventEditor({
           {text('fun_fact', 'Fun fact (only if verified)', { full: true, placeholder: 'Leave empty unless the organizer’s site says it. E.g. “This is the festival’s 42nd year.”' })}
         </Section>
 
-        <details className="section" open={live.some((i) => i.id === 'no_arabic')}>
-          <summary>Arabic</summary>
+        <details className="section">
+          <summary>Arabic (optional)</summary>
           <div className="form" style={{ marginTop: 12 }}>
             {text('title_ar', 'Title (Arabic)', { full: true, dir: 'rtl', placeholder: 'مهرجان الأشجار' })}
             <DescriptionEditor value={String(f.description_ar ?? '')} onChange={(v) => set('description_ar', v)} dir="rtl" label="Description (Arabic)" />
