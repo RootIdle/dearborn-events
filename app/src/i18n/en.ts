@@ -358,12 +358,12 @@ export const en = {
   },
   /** City alert notifications (lib/city-alerts.ts). Fun, calm and clear for every age: a siren test is never scary. */
   cityAlerts: {
-    siren1Title: '📢 Do you hear that?',
-    siren1Body: 'It’s Dearborn’s monthly siren test. Nothing to worry about, carry on!',
-    siren2Title: '🔊 Loud and clear, Dearborn!',
-    siren2Body: 'That’s just the monthly siren test. All good out there.',
-    siren3Title: '📣 Sirens? No sweat.',
-    siren3Body: 'Just the city’s monthly test. Enjoy your day!',
+    siren1Title: '📢 Sirens in a few minutes',
+    siren1Body: 'Dearborn’s monthly siren test starts soon. Nothing to worry about, carry on!',
+    siren2Title: '🔊 Heads up, Dearborn!',
+    siren2Body: 'The monthly siren test is about to start. All good out there.',
+    siren3Title: '📣 Sirens coming up? No sweat.',
+    siren3Body: 'Just the city’s monthly test, starting in a few minutes. Enjoy your day!',
     electionTitle: '🗳️ It’s Election Day, Dearborn!',
     electionBody: 'Make your voice heard today.',
     closedTitle: '🔒 Closed today',

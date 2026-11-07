@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 /**
  * Planned city alerts as local notifications, scheduled on the phone for the exact moment, so they arrive
  * as it happens (a server push could be hours off):
- *   siren test    when the sirens go off (the city calendar's time), with a fun "Do you hear that?"
+ *   siren test    6 minutes before the city calendar's time (the sirens start a few minutes early), a heads-up
  *   Election Day  8 AM that day
  *   closures      7 AM that day, one notification for everything closed that day
  * Urgent, unplanned alerts (snow emergency, boil water) are pushed by the server instead (ingest/src/notify.ts).
@@ -21,6 +21,8 @@ const ELECTION = /\belection day\b/i;
 const CLOSED = /\b(closed|closure|closing)\b/i;
 /** A few ways to say it, so the monthly test doesn't read the same every time. */
 const SIREN_LINES = 3;
+/** How long before the listed siren time the heads-up arrives. */
+const SIREN_LEAD_MS = 6 * 60_000;
 
 /** Dearborn's wall-clock time on the event's date (handles daylight saving). */
 function detroitAt(day: string, hour: number, minute = 0): Date {
@@ -43,8 +45,10 @@ function plan(alerts: Upcoming[], now: Date): Planned[] {
   const closedByDay = new Map<string, Upcoming[]>();
   for (const a of alerts) {
     if (SIREN.test(a.title)) {
-      // At the listed time, or 1 PM (when the city tests them) if it's listed as all-day.
-      const at = a.all_day ? detroitAt(dayOf(a.starts_at), 13) : new Date(a.starts_at);
+      // A heads-up just before: the city's sirens start a few minutes early (12:56 for a 1 PM test), so 6 minutes
+      // ahead of the listed time, or of 1 PM if it's listed as all-day.
+      const listed = a.all_day ? detroitAt(dayOf(a.starts_at), 13) : new Date(a.starts_at);
+      const at = new Date(listed.getTime() - SIREN_LEAD_MS);
       const n = (at.getMonth() % SIREN_LINES) + 1;
       out.push({ id: `siren:${a.id}`, at, title: t(`cityAlerts.siren${n}Title` as TKey), body: t(`cityAlerts.siren${n}Body` as TKey) });
     } else if (ELECTION.test(a.title)) {
