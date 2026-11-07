@@ -26,7 +26,8 @@ DISCOVER WHAT'S ON
 
 SAVE IT. SAY YOU'RE GOING.
 • Save events with one tap and find them later in your Saved tab
-• Mark yourself as Interested or Going and see how many others are too
+• Mark yourself as Interested or Going, see who else is going, and send them a heart
+• Add a profile photo so friends recognize you
 • Add any event to your calendar
 • Share events with friends and family
 
@@ -60,7 +61,8 @@ const ar = {
 
 احفظها وأخبرنا أنك ذاهب
 • احفظ الفعاليات بلمسة واحدة وستجدها لاحقًا في قائمة المحفوظات
-• اختر "مهتم" أو "ذاهب" وشاهد عدد المهتمين والذاهبين
+• اختر "مهتم" أو "ذاهب"، وشاهد من سيحضر وأرسل له قلبًا
+• أضف صورة شخصية ليتعرّف عليك أصدقاؤك
 • أضف أي فعالية إلى تقويمك
 • شارك الفعاليات مع الأصدقاء والعائلة
 
@@ -112,6 +114,8 @@ module.exports = {
       unrestrictedWebAccess: false,
       kidsAgeBand: null,
       seventeenPlus: false,
+      ageRatingOverride: 'NONE',
+      koreaAgeRatingOverride: 'NONE',
     },
     release: { automaticRelease: false },
     review: {
@@ -126,7 +130,9 @@ module.exports = {
 
 An account is needed to save events and RSVP (Interested / Going). Regular users sign in with Apple, Google, or a 6-digit code sent to their email. The demo account skips the email: enter appreview@exploredearborn.com, tap Continue with email, then enter the 6-digit password above in the code field.
 
-Account deletion: Profile > Delete account.
+Account deletion: Profile > Delete account (also deletes the profile photo).
+
+User content and moderation (Guideline 1.2): signed-in people can add a profile photo and appear on an event's Going list as first name + last initial (they can hide themselves in Edit profile). On any Going list, the "..." next to a person reports their photo or name, or blocks them (blocked people disappear from each other's lists). Reports go to our admin portal and are reviewed within 24 hours; a photo reported by two different people is removed automatically right away. Hearts on people going are anonymous (only a count is shown). There is no messaging or posting. Our Terms (exploredearborn.com/terms/) have a zero-tolerance policy for objectionable content.
 Language: Profile > Language switches the whole app to Arabic (right-to-left).
 
 Event data comes from public calendars (the City of Dearborn, the library, local venues) and from organizers who submit their events on our website, reviewed by us before publishing. The app is independent and not affiliated with the City; this is stated in the app, the listing and the website.
