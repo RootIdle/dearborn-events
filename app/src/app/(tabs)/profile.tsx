@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -17,7 +18,7 @@ import { useSaved } from '@/lib/saved';
 
 export default function ProfileScreen() {
   const theme = useTheme();
-  const { user, displayName } = useAuth();
+  const { user, displayName, profile } = useAuth();
   const { statuses } = useSaved();
   const goingCount = [...statuses.values()].filter((v) => v === 'going').length;
 
@@ -39,9 +40,15 @@ export default function ProfileScreen() {
         {user ? (
           <View style={[styles.card, CardShadow, { backgroundColor: theme.surface }]}>
             <View style={styles.identity}>
-              <LinearGradient colors={[Brand.teal, Brand.tealLight]} style={styles.avatar}>
-                <ThemedText style={styles.avatarText}>{(displayName ?? user.email ?? '?').charAt(0).toUpperCase()}</ThemedText>
-              </LinearGradient>
+              <Pressable onPress={() => router.push('/edit-profile')} accessibilityRole="button" accessibilityLabel={t('profile.editProfile')}>
+                {profile?.avatar_url ? (
+                  <Image source={profile.avatar_url} style={styles.avatar} contentFit="cover" />
+                ) : (
+                  <LinearGradient colors={[Brand.teal, Brand.tealLight]} style={styles.avatar}>
+                    <ThemedText style={styles.avatarText}>{(displayName ?? user.email ?? '?').charAt(0).toUpperCase()}</ThemedText>
+                  </LinearGradient>
+                )}
+              </Pressable>
               <View style={{ flex: 1 }}>
                 <ThemedText style={styles.name} numberOfLines={1}>
                   {displayName ?? t('profile.addName')}

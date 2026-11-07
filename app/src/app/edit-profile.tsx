@@ -1,13 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar-stack';
 
 import { PrimaryButton } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { SymbolView } from 'expo-symbols';
+
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLang, t } from '@/i18n';
 import { updateMyProfile, useAuth } from '@/lib/auth';
+import { pickProfilePhoto, removeProfilePhoto } from '@/lib/avatar';
 
 export default function EditProfileScreen() {
   const theme = useTheme();
@@ -21,6 +26,22 @@ export default function EditProfileScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const name = `${first.trim()} ${last.trim()}`.trim();
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  // The photo saves on its own, right away (no need to tap Save).
+  const changePhoto = async (remove = false) => {
+    if (!user) return;
+    setPhotoBusy(true);
+    try {
+      if (remove) await removeProfilePhoto(user.id);
+      else if (!(await pickProfilePhoto(user.id))) return;
+      await refreshProfile();
+    } catch (e) {
+      Alert.alert(t('editProfile.photoFailed'), e instanceof Error ? e.message : String(e));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const save = async () => {
     if (!user) return;
@@ -44,6 +65,31 @@ export default function EditProfileScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ThemedText style={styles.label} themeColor="textSecondary">
+        {t('editProfile.photoLabel')}
+      </ThemedText>
+      <View style={styles.photoRow}>
+        <Pressable onPress={() => changePhoto()} disabled={photoBusy} accessibilityRole="button" accessibilityLabel={profile?.avatar_url ? t('editProfile.changePhoto') : t('editProfile.addPhoto')}>
+          <Avatar person={{ name: name || '?', avatar_url: profile?.avatar_url ?? null }} size={84} />
+          <View style={[styles.photoBadge, { backgroundColor: theme.tint, borderColor: theme.background }]}>
+            {photoBusy ? <ActivityIndicator color={theme.onTint} size="small" /> : <SymbolView name="camera.fill" tintColor={theme.onTint} size={14} />}
+          </View>
+        </Pressable>
+        <View style={{ flex: 1, gap: Spacing.two }}>
+          <Pressable onPress={() => changePhoto()} disabled={photoBusy} hitSlop={6}>
+            <ThemedText style={[styles.photoAction, { color: theme.tint }]}>{profile?.avatar_url ? t('editProfile.changePhoto') : t('editProfile.addPhoto')}</ThemedText>
+          </Pressable>
+          {profile?.avatar_url ? (
+            <Pressable onPress={() => changePhoto(true)} disabled={photoBusy} hitSlop={6}>
+              <ThemedText style={[styles.photoAction, { color: theme.danger }]}>{t('editProfile.removePhoto')}</ThemedText>
+            </Pressable>
+          ) : null}
+          <ThemedText style={styles.hint} themeColor="textSecondary">
+            {t('editProfile.photoHint')}
+          </ThemedText>
+        </View>
+      </View>
+
       <ThemedText style={styles.label} themeColor="textSecondary">
         {t('editProfile.nameLabel')}
       </ThemedText>
@@ -77,4 +123,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, lineHeight: 18 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, marginTop: Spacing.two },
   switchTitle: { fontSize: 16, fontWeight: 600, marginBottom: 2 },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  photoBadge: { position: 'absolute', end: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  photoAction: { fontSize: 16, fontWeight: 700 },
 });

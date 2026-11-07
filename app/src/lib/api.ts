@@ -224,10 +224,14 @@ export async function getTrending(range: { from: Date; to: Date }, limit = 10, m
   return data;
 }
 
-/** Upcoming events in the categories the signed-in user saves most. Empty for guests. */
+/**
+ * Upcoming events picked for this person from what they heart, save and go to (and what people with the same
+ * taste like): see events_for_you in the database. Guests get picks from the hearts on their device.
+ * Empty until there's something to learn from.
+ */
 export async function getForYou(range: { from: Date; to: Date }, limit = 10): Promise<EventItem[]> {
   const { data, error } = await supabase
-    .rpc('events_for_you', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit })
+    .rpc('events_for_you', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit, p_device_id: await getDeviceId() })
     .select(EVENT_SELECT)
     .returns<EventItem[]>();
   if (error) throw error;
@@ -253,13 +257,35 @@ export async function getSavedEvents(): Promise<(EventItem & { rsvp: 'interested
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
 }
 
-export type Attendee = { name: string; avatar_url: string | null; is_me: boolean };
+/** `person`: an id for this person on this event only (for hearts and reports); `hearts`: how many hearted them. */
+export type Attendee = { name: string; avatar_url: string | null; is_me: boolean; person?: string; hearts?: number; hearted?: boolean };
 
 /** People marked Going who chose to be visible ("Sarah K."). The total comes from `event.going`. */
 export async function getAttendees(eventId: string, limit = 50): Promise<Attendee[]> {
   const { data, error } = await supabase.rpc('event_attendees', { p_event_id: eventId, p_limit: limit });
   if (error) throw error;
   return (data ?? []) as Attendee[];
+}
+
+/** Hearts someone on an event's Going list, or takes the heart back. Returns whether it's on now. */
+export async function toggleAttendeeHeart(eventId: string, person: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('toggle_attendee_heart', { p_event_id: eventId, p_person: person });
+  if (error) throw error;
+  return !!data;
+}
+
+export type ReportReason = 'photo' | 'name' | 'spam' | 'other';
+
+/** Sends a report about someone on a Going list to the admin portal. */
+export async function reportAttendee(eventId: string, person: string, reason: ReportReason) {
+  const { error } = await supabase.rpc('report_attendee', { p_event_id: eventId, p_person: person, p_reason: reason });
+  if (error) throw error;
+}
+
+/** Hides this person from you (and you from them) on every Going list. */
+export async function blockAttendee(eventId: string, person: string) {
+  const { error } = await supabase.rpc('block_attendee', { p_event_id: eventId, p_person: person });
+  if (error) throw error;
 }
 
 const PRIORITY_RANK: Record<Alert['priority'], number> = { urgent: 0, high: 1, normal: 2, low: 3 };

@@ -37,10 +37,14 @@ const Link = ({ href, children }: { href: string | null; children?: React.ReactN
   return safe ? <a href={safe} target="_blank" rel="noreferrer noopener">{children ?? safe}</a> : <span className="faint">{href}</span>;
 };
 
+type UserReport = { id: string; reported: string; reason: string; name_seen: string | null; photo_seen: string | null; created_at: string; event: { title: string } | null };
+const REPORT_LABEL: Record<string, string> = { photo: 'Photo', name: 'Name', spam: 'Spam', other: 'Other' };
+
 export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [items, setItems] = useState<Correction[] | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [removed, setRemoved] = useState<Removed[]>([]);
+  const [reports, setReports] = useState<UserReport[]>([]);
   const [filter, setFilter] = useState<string>('all');
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -50,7 +54,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [openAlert, setOpenAlert] = useState<Alert | null>(null);
 
   const load = useCallback(async () => {
-    const [c, a, r] = await Promise.all([
+    const [c, a, r, u] = await Promise.all([
       supabase
         .from('event_corrections')
         .select('id, field, current_value, proposed_value, evidence_url, note, event:events(id, title, starts_at, ends_at, sessions)')
@@ -60,7 +64,9 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
         .returns<Correction[]>(),
       supabase.from('alerts').select('*').is('reviewed_at', null).gte('expires_at', new Date().toISOString()).order('starts_at').returns<Alert[]>(),
       supabase.from('events').select('id, title, starts_at, url, removed_at, source:sources(name)').not('removed_at', 'is', null).gte('starts_at', new Date().toISOString()).order('starts_at').returns<Removed[]>(),
+      supabase.from('user_reports').select('id, reported, reason, name_seen, photo_seen, created_at, event:events(title)').is('resolved_at', null).order('created_at').returns<UserReport[]>(),
     ]);
+    setReports(u.data ?? []);
     setItems(c.data ?? []);
     setAlerts(a.data ?? []);
     setRemoved(r.data ?? []);
@@ -121,6 +127,14 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
       return cancelled ? `“${e.title}” is back in the app, marked cancelled.` : `“${e.title}” removed.`;
     });
 
+  // One decision covers every open report about that person.
+  const resolveReport = (r: UserReport, action: 'photo' | 'hide' | 'dismiss') =>
+    guard(async () => {
+      const { error } = await supabase.rpc('resolve_user_report', { p_report: r.id, p_action: action });
+      if (error) throw error;
+      return action === 'photo' ? 'Photo removed.' : action === 'hide' ? 'Taken off every Going list.' : 'Report dismissed.';
+    });
+
   const editEvent = async (id: string) => {
     const e = await loadEventForEdit(id);
     if (e) setOpenEvent(e);
@@ -128,7 +142,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   };
 
   if (!items) return <p className="muted">Loading…</p>;
-  const nothing = !items.length && !alerts.length && !removed.length;
+  const nothing = !items.length && !alerts.length && !removed.length && !reports.length;
   // Search by event name across every section.
   const term = q.trim().toLowerCase();
   const matches = (...texts: (string | null | undefined)[]) => !term || texts.some((t) => t?.toLowerCase().includes(term));
@@ -141,8 +155,8 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const pastCount = pastFixes.length;
   const kinds = [...new Set(fixes.map((c) => c.field))];
   const shown = filter === 'all' ? fixes : fixes.filter((c) => c.field === filter);
-  const noMatch = !nothing && !alertsShown.length && !removedShown.length && !fixes.length && !pastCount;
-  const upcomingNothing = !nothing && !noMatch && !term && !alertsShown.length && !removedShown.length && !fixes.length;
+  const noMatch = !nothing && !reports.length && !alertsShown.length && !removedShown.length && !fixes.length && !pastCount;
+  const upcomingNothing = !nothing && !noMatch && !term && !reports.length && !alertsShown.length && !removedShown.length && !fixes.length;
 
   // Clears Past events: their fixes are rejected (nothing left to fix on an event that's over).
   const clearPast = () =>
@@ -172,6 +186,34 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
       )}
       {noMatch ? <div className="card empty">Nothing in the queue matches “{q.trim()}”.</div> : null}
       {upcomingNothing ? <div className="card empty">All caught up on upcoming events. Only past ones are left, below.</div> : null}
+
+      {reports.length ? (
+        <section style={{ marginBottom: 28 }}>
+          <h2>Reported people ({reports.length})</h2>
+          <p className="muted">Someone in the app reported a person on a Going list. Two photo reports take the photo down on their own; you decide the rest. Apple expects reports handled within a day.</p>
+          <div className="grid">
+            {reports.map((r) => (
+              <div className="card" key={r.id}>
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div className="row" style={{ alignItems: 'flex-start' }}>
+                    {r.photo_seen ? <img src={r.photo_seen} alt="" width={56} height={56} style={{ borderRadius: 28, objectFit: 'cover' }} /> : null}
+                    <div>
+                      <span className="tag red">{REPORT_LABEL[r.reason] ?? r.reason}</span>
+                      <b>{r.name_seen ?? 'No name'}</b>
+                      <div className="faint">{r.event ? `On “${r.event.title}” · ` : ''}reported {fmtDate(r.created_at)}</div>
+                    </div>
+                  </div>
+                  <div className="row">
+                    {r.photo_seen ? <button className="btn danger small" disabled={busy} onClick={() => resolveReport(r, 'photo')}>Remove photo</button> : null}
+                    <button className="btn danger small" disabled={busy} onClick={() => confirm('Hide this person on every Going list and remove their photo?') && resolveReport(r, 'hide')}>Hide from lists</button>
+                    <button className="btn small" disabled={busy} onClick={() => resolveReport(r, 'dismiss')}>Dismiss</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {alertsShown.length ? (
         <section style={{ marginBottom: 28 }}>

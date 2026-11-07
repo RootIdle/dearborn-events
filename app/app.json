@@ -64,7 +64,9 @@
       "expo-apple-authentication",
       [
         "@react-native-google-signin/google-signin",
-        { "iosUrlScheme": "com.googleusercontent.apps.1078197152560-i0cmuir2pi64o0e71q7nd6uql88rmcuu" }
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1078197152560-i0cmuir2pi64o0e71q7nd6uql88rmcuu"
+        }
       ],
       [
         "expo-localization",
@@ -86,6 +88,14 @@
         "expo-notifications",
         {
           "color": "#0e4a5c"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Explore Dearborn uses your photos only when you choose a profile picture.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

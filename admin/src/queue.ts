@@ -11,6 +11,10 @@ export function isPast(e: Dated | null | undefined, now = Date.now()): boolean {
 
 /** Pending fixes for events still to come (past ones sit in the queue's Past events section). */
 export async function countUpcomingQueue(): Promise<{ fixes: number }> {
-  const { data } = await supabase.from('event_corrections').select('event:events(starts_at, ends_at, sessions)').eq('status', 'pending').returns<{ event: Dated | null }[]>();
-  return { fixes: (data ?? []).filter((x) => !isPast(x.event)).length };
+  const [{ data }, reports] = await Promise.all([
+    supabase.from('event_corrections').select('event:events(starts_at, ends_at, sessions)').eq('status', 'pending').returns<{ event: Dated | null }[]>(),
+    // Reports about people on Going lists (photos, names) wait here too.
+    supabase.from('user_reports').select('id', { count: 'exact', head: true }).is('resolved_at', null),
+  ]);
+  return { fixes: (data ?? []).filter((x) => !isPast(x.event)).length + (reports.count ?? 0) };
 }

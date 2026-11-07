@@ -42,7 +42,7 @@ and clear anything the reviewer saved. If a reviewer deletes the account, just c
 |---|---|---|---|
 | Contact Info → **Email Address** | Yes | No | App Functionality |
 | Contact Info → **Name** | Yes | No | App Functionality |
-| User Content → **Other User Content** (saved events, Interested / Going, likes) | Yes | No | App Functionality |
+| User Content → **Other User Content** (saved events, Interested / Going, likes, hearts sent to people going) | Yes | No | App Functionality |
 | Identifiers → **Device ID** (random per-install ID: guest likes, sponsor counts, daily active devices) | **No** | No | App Functionality, Analytics, Third-Party Advertising |
 | Usage Data → **Product Interaction** (last time a signed-in user opened the app) | Yes | No | Analytics |
 | Usage Data → **Advertising Data** (views/taps on featured and boosted events) | **No** | No | Analytics, Third-Party Advertising |
@@ -52,7 +52,7 @@ financial info, health. Calendar access is write-only (we never read it), so it 
 Language preference stays on the device. Weather comes from the National Weather Service for a fixed
 Dearborn location; nothing about the user is sent, so it isn't "collected".
 
-Google sign-in is on and saves the profile photo: add User Content → **Photos or Videos**, linked, App Functionality.
+Profile photos (uploaded, or from Google sign-in): add User Content → **Photos or Videos**, linked, App Functionality.
 When we add **push notifications**, nothing new to declare (a push token is not a listed data type).
 If we ever add crash reporting or analytics SDKs, update this.
 
@@ -64,7 +64,7 @@ Privacy policy URL: https://exploredearborn.com/privacy/ (already matches the ta
   have the rights: public calendars (City, library, venues) and events organizers submit
   themselves, shown with their source.
 - **Age rating:** 4+. Answer "None" to everything. If asked about advertising: yes (paid Featured
-  and boosted events, sold on the website). User-generated content: no (attendee names only; no posts or messages).
+  and boosted events, sold on the website). User-generated content: **yes** (names and profile photos on Going lists), moderated: report and block on every Going list, reports in the portal Review queue, two photo reports remove a photo automatically.
   Web access: no unrestricted browser.
 - **Encryption:** handled. `usesNonExemptEncryption: false` in app.json (HTTPS only).
 - **Sign in with Apple:** on, alongside Google (guideline 4.8). ✓

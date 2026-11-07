@@ -62,9 +62,10 @@ const ticketed = (e: EventItem) => !!e.ticket_url && e.is_free !== true;
 /**
  * The two cards that open the feed ("Fresh picks, every day"): a different pair each day, drawn from everything
  * worth seeing in the next FRESH_DAYS days. The first is a ticketed event when there is one (so people find
- * them early); the second comes from all the rest. Flyers first: events with a photo when there are enough.
+ * them early); the second is picked for this person when we know their taste (`personal`, from For you),
+ * otherwise from all the rest. Flyers first: events with a photo when there are enough.
  */
-function freshPicks(pool: EventItem[], day: number, skip: (e: EventItem) => boolean): EventItem[] {
+function freshPicks(pool: EventItem[], day: number, skip: (e: EventItem) => boolean, personal: EventItem[] = []): EventItem[] {
   const ok = pool.filter((e) => !unavailable(e) && !skip(e));
   const withArt = ok.filter((e) => e.image_url);
   const usable = withArt.length >= 4 ? withArt : ok;
@@ -73,6 +74,9 @@ function freshPicks(pool: EventItem[], day: number, skip: (e: EventItem) => bool
   if (!first) return [];
   // Half the list ahead of where the first slot is, moving one a day, so every event gets its turn.
   const rest = usable.filter((e) => seriesKey(e) !== seriesKey(first));
+  // Their top few matches take turns, so it's personal and still changes daily.
+  const mine = personal.filter((e) => !unavailable(e) && !skip(e) && e.image_url && seriesKey(e) !== seriesKey(first)).slice(0, 5);
+  if (mine.length) return [first, mine[day % mine.length]];
   const second = rest.length ? rest[(day + Math.floor(rest.length / 2)) % rest.length] : undefined;
   return second ? [first, second] : [first];
 }
@@ -126,7 +130,8 @@ export default function DiscoverScreen() {
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
       // The pool the two fresh picks rotate through: further ahead, so a show a month out still gets its day.
       getTrending({ from: now, to: startOfDay(now, FRESH_DAYS) }, 80).catch(() => []),
-      user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
+      // Learns from hearts, saves and Going (guests too, from the hearts on this phone).
+      getForYou({ from: now, to: startOfDay(now, 45) }, 12).catch(() => []),
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
       getPromotions().catch(() => ({ featured: [], boosted: [] })),
       getActiveAlerts().catch(() => []),
@@ -141,7 +146,7 @@ export default function DiscoverScreen() {
     const boostedIds = new Set(boosted.map((e) => e.id));
     const { pick, label: pickLabel } = pickLabelFor(chosen ?? standInPick(trending, now, day), now);
     // Two fresh picks open the feed (paid boosts right after the first, as sold), then the most popular.
-    const fresh = freshPicks(freshPool.length ? freshPool : trending, day, (e) => boostedIds.has(e.id) || (!!pick && seriesKey(e) === seriesKey(pick)));
+    const fresh = freshPicks(freshPool.length ? freshPool : trending, day, (e) => boostedIds.has(e.id) || (!!pick && seriesKey(e) === seriesKey(pick)), forYou);
     const freshSeries = new Set(fresh.map(seriesKey));
     const popular = trending.filter((e) => !boostedIds.has(e.id) && !freshSeries.has(seriesKey(e)));
     const feed = [...fresh.slice(0, 1), ...boosted, ...fresh.slice(1), ...popular];
@@ -159,7 +164,8 @@ export default function DiscoverScreen() {
       fresh: new Set(feed.filter((e) => isNewEvent(e, now.getTime())).map((e) => e.id)),
       fact: withFacts.length ? withFacts[(day * 7) % withFacts.length] : undefined,
       nextPlan: saved.find((e) => new Date(e.ends_at ?? e.starts_at).getTime() > now.getTime()),
-      forYou,
+      // Not repeating the cards above it.
+      forYou: forYou.filter((e) => !freshSeries.has(seriesKey(e)) && (!pick || seriesKey(e) !== seriesKey(pick))),
       // Up to three events share the Featured card; each app open shows one of them, so they get equal turns.
       featured: promos.featured.length ? promos.featured[Math.floor(Math.random() * promos.featured.length)] : null,
       boostedPromotions: promos.boosted.map((p) => p.promotionId),
@@ -181,9 +187,9 @@ export default function DiscoverScreen() {
       </View>
     ) : null,
     2: <TrendingChart refreshKey={tick} />,
-    3: data?.holidays.length ? <EventRail title={t('discover.holidays')} subtitle={t('discover.holidaysSub')} events={data.holidays} /> : null,
-    4: <FactOfDay event={data?.fact} />,
-    6: data?.forYou.length ? <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data.forYou)} events={data.forYou} /> : null,
+    3: data?.forYou.length ? <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data.forYou)} events={data.forYou} /> : null,
+    4: data?.holidays.length ? <EventRail title={t('discover.holidays')} subtitle={t('discover.holidaysSub')} events={data.holidays} /> : null,
+    5: <FactOfDay event={data?.fact} />,
   };
 
   return (

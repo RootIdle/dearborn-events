@@ -185,7 +185,7 @@ export function privacyPage(cfg) {
   const body = `
 <article class="legal">
 <h1>Privacy Policy</h1>
-<p class="meta">Effective October 27, 2026</p>
+<p class="meta">Effective November 6, 2026</p>
 
 <p>This Privacy Policy explains how Spectecle LLC (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual) collects, uses and shares information through spectecle.com, The Loop client portal, and Spectecle apps, software and online services, including Explore Dearborn (together, the “Services”). It does not cover websites we build or host for clients. Each client is responsible for its own website’s privacy practices.</p>
 
@@ -197,6 +197,7 @@ export function privacyPage(cfg) {
 <tr><td><strong>Client and billing records</strong></td><td>Contracts, invoices, project files, support requests</td><td>You; payments are processed by third-party processors, and we do not store full card numbers</td></tr>
 <tr><td><strong>Usage and device data</strong></td><td>Pages viewed, features used, app version, device type, operating system, IP address, crash logs</td><td>Automatically, through cookies, SDKs and server logs</td></tr>
 <tr><td><strong>Approximate location</strong></td><td>City-level location derived from IP address; precise location only if you allow it in your device settings</td><td>Automatically or with your permission</td></tr>
+<tr><td><strong>App profile and activity</strong></td><td>The name and profile photo you choose (shown as “Sarah K.” on events you’re going to, unless you turn that off), events you like, save or mark Going, hearts you send to people going, and people you block or report. Others only ever see how many hearts someone got, never who sent them</td><td>You, in the app; we use your activity to suggest events you may like, inside the app only, and never share it for advertising</td></tr>
 <tr><td><strong>Organizer account information</strong></td><td>Full name, email, phone number, organization and website, plus the events, photos and links you submit</td><td>Organizers who create an account to submit events; we use it to review submissions and contact you about them, and we do not show your phone or email in the app</td></tr>
 <tr><td><strong>Business listing data</strong></td><td>Business name, address, hours, images and descriptions submitted for featured listings</td><td>Businesses that submit them</td></tr>
 <tr><td><strong>Public event information</strong></td><td>Event names, dates, locations and descriptions</td><td>Public calendars and websites</td></tr>
@@ -239,7 +240,7 @@ export function termsPage(cfg) {
   const body = `
 <article class="legal">
 <h1>Explore Dearborn Terms of Use</h1>
-<p class="meta">Effective October 27, 2026</p>
+<p class="meta">Effective November 6, 2026</p>
 
 <p>These Terms of Use (“Terms”) are a binding agreement between you and Spectecle LLC, a Michigan limited liability company (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual), and govern your use of Explore Dearborn, a product developed by Spectecle LLC, and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 13 that affect your legal rights.</strong></p>
 
@@ -259,6 +260,7 @@ export function termsPage(cfg) {
 <p>If you submit reviews, photos, events, comments or other content, you keep ownership and grant us a worldwide, non-exclusive, royalty-free, sublicensable license to host, display, reproduce, modify for formatting and distribute it in connection with the Product. You confirm you have the right to submit it and that it is lawful and accurate. We may remove any content at any time for any reason.</p>
 
 <h2>5. Acceptable use</h2>
+<p>We have zero tolerance for objectionable content or abusive users. In the app you can report a person’s name or photo, or block them, from any Going list. We review reports within 24 hours and remove content or accounts that break these Terms.</p>
 <p>You will not: break the law; post false, defamatory, hateful, harassing, sexual or infringing content; impersonate anyone; scrape, copy or resell the Product or its data; reverse engineer it except as law allows; interfere with its security or operation; use bots or automated access; or use it to send spam.</p>
 
 <h2>6. Purchases and subscriptions</h2>

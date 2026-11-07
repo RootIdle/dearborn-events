@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { ActivityIndicator, Alert, Animated, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AvatarStack } from '@/components/avatar-stack';
+import { Avatar } from '@/components/avatar-stack';
 import { priceDetailOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
@@ -160,6 +160,7 @@ export default function EventDetailScreen() {
           </View>
 
           <ThemedText style={styles.title}>{text.title}</ThemedText>
+          {!cancelled && attendable ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
 
           {/* When / What / Where / Why */}
           <View style={styles.tiles}>
@@ -251,8 +252,6 @@ export default function EventDetailScreen() {
               ) : null}
             </View>
           ) : null}
-
-          {!cancelled && attendable ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
 
           {description ? (
             <View style={styles.about}>
@@ -429,47 +428,82 @@ function openMaps(e: EventItem) {
   Linking.openURL(`https://maps.apple.com/?q=${encodeURIComponent(q)}`).catch(() => {});
 }
 
+/**
+ * Who's going, right under the title: faces first, then the count and a line that matches the crowd.
+ * No names here (the list has them), so it reads the same whoever is looking.
+ */
 function WhoIsGoing({ event, attendees }: { event: EventItem; attendees: Attendee[] }) {
   const theme = useTheme();
   const { going, interested } = event;
+  const justMe = going === 1 && attendees.length === 1 && attendees[0].is_me;
 
+  let headline: string;
+  let line: string;
+  let onPress: (() => void) | undefined;
   if (going === 0 && interested === 0) {
-    return (
-      <View style={[styles.social, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <SymbolView name="hand.wave.fill" tintColor={theme.tint} size={18} />
-        <ThemedText style={styles.socialText} themeColor="textSecondary">
-          {t('event.beFirst')}
-        </ThemedText>
-      </View>
-    );
+    headline = t('event.goingNobody');
+    line = t('event.goingNobodySub');
+  } else if (going === 0) {
+    headline = t('event.interestedHeadline', { count: interested });
+    line = t('event.goingThinking');
+  } else if (justMe) {
+    headline = t('event.goingJustYou');
+    line = t('event.goingJustYouSub');
+    onPress = () => shareEvent(event);
+  } else {
+    headline = [t('event.goingCount', { count: going }), interested > 0 ? t('event.interestedShort', { count: interested }) : null].filter(Boolean).join(' · ');
+    line = going < 5 ? t('event.vibeSmall') : going < 20 ? t('event.vibeCrew') : t('event.vibeBig');
+    onPress = () => router.push({ pathname: '/attendees/[id]', params: { id: event.id } });
   }
-
-  const named = attendees.slice(0, 2).map((a) => (a.is_me ? t('event.you') : a.name));
-  const headline = going === 0 ? t('event.interestedHeadline', { count: interested }) : t('event.goingHeadline', { count: going });
-  const sub = [
-    going > 0 && named.length ? t('event.including', { names: named.join(t('event.and')) }) : null,
-    going > 0 && interested > 0 ? t('event.interestedShort', { count: interested }) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const shown = attendees.slice(0, 4);
+  const more = Math.max(0, going - shown.length);
+  const hot = going >= 20;
 
   return (
     <Pressable
-      disabled={going === 0}
-      onPress={() => router.push({ pathname: '/attendees/[id]', params: { id: event.id } })}
-      style={({ pressed }) => [styles.social, { backgroundColor: pressed ? theme.backgroundElement : theme.surface, borderColor: theme.border }]}>
-      {attendees.length ? <AvatarStack people={attendees} size={32} /> : <SymbolView name="person.2.fill" tintColor={theme.tint} size={18} />}
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => [styles.going, { opacity: pressed ? 0.7 : 1 }]}>
+      {shown.length ? (
+        <View style={styles.faces}>
+          {shown.map((a, i) => (
+            <View key={a.person ?? `${a.name}-${i}`} style={{ marginStart: i === 0 ? 0 : -12, zIndex: 10 - i }}>
+              <LinearGradient colors={[Brand.amber, Brand.like]} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.faceRing}>
+                <View style={[styles.faceGap, { backgroundColor: theme.background }]}>
+                  <Avatar person={a} size={32} />
+                </View>
+              </LinearGradient>
+            </View>
+          ))}
+          {more > 0 ? (
+            <View style={[styles.faceMore, { backgroundColor: theme.tint, borderColor: theme.background }]}>
+              <ThemedText style={[styles.faceMoreText, { color: theme.onTint }]}>{`+${more > 99 ? 99 : more}`}</ThemedText>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <View style={[styles.faceEmpty, { backgroundColor: theme.tintSoft }]}>
+          <SymbolView name={going === 0 ? 'hand.wave.fill' : 'person.2.fill'} tintColor={theme.tint} size={18} />
+        </View>
+      )}
       <View style={{ flex: 1 }}>
-        <ThemedText style={styles.socialText} numberOfLines={2}>
+        <ThemedText style={styles.goingHead} numberOfLines={1}>
           {headline}
         </ThemedText>
-        {sub ? (
-          <ThemedText style={styles.socialSub} themeColor="textSecondary" numberOfLines={1}>
-            {sub}
+        <View style={styles.goingLineRow}>
+          {hot ? <SymbolView name="flame.fill" tintColor={Brand.amber} size={12} /> : null}
+          <ThemedText style={styles.goingLine} themeColor="textSecondary" numberOfLines={1}>
+            {line}
           </ThemedText>
-        ) : null}
+        </View>
       </View>
-      {going > 0 ? <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} /> : null}
+      {onPress ? (
+        <View style={[styles.goingPill, { backgroundColor: theme.tintSoft }]}>
+          {justMe ? <SymbolView name="square.and.arrow.up" tintColor={theme.tint} size={12} /> : null}
+          <ThemedText style={[styles.goingPillText, { color: theme.tint }]}>{justMe ? t('event.share') : t('event.seeWho')}</ThemedText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -567,9 +601,18 @@ const styles = StyleSheet.create({
   hostInitial: { fontSize: 18, fontWeight: 800 },
   hostLabel: { fontSize: 13, fontWeight: 500 },
   hostName: { fontSize: 16, fontWeight: 700 },
-  social: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: 12 },
-  socialText: { fontSize: 15, lineHeight: 20, fontWeight: 600 },
-  socialSub: { fontSize: 13, lineHeight: 18 },
+  going: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 4, marginTop: -2 },
+  faces: { flexDirection: 'row', alignItems: 'center' },
+  faceRing: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  faceGap: { width: 35, height: 35, borderRadius: 17.5, alignItems: 'center', justifyContent: 'center' },
+  faceMore: { minWidth: 38, height: 38, borderRadius: 19, borderWidth: 2, marginStart: -12, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  faceMoreText: { fontSize: 13, lineHeight: 16, fontWeight: 800 },
+  faceEmpty: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  goingHead: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
+  goingLineRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  goingLine: { fontSize: 13, lineHeight: 18 },
+  goingPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
+  goingPillText: { fontSize: 13, lineHeight: 16, fontWeight: 700 },
   hostBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two + 2 },
   // When + What share a row (dates and category names are short words). Where and Why go full width,

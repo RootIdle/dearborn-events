@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { App } from '@/constants/app';
 import { getLang } from '@/i18n';
+import { deleteAllProfilePhotos } from '@/lib/avatar';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -225,6 +226,8 @@ export async function signOut() {
 }
 
 export async function deleteAccount() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) await deleteAllProfilePhotos(data.session.user.id);
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' });
