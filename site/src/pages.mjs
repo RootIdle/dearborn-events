@@ -5,6 +5,7 @@ import { strings } from './strings.mjs';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const ICONS = {
+  phone: '<path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 2v16h8V4H8Zm3 13h2v1.5h-2V17Z"/>',
   calendar: '<path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2Zm12 8H5v9h14v-9Z"/>',
   bell: '<path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/>',
   heart: '<path d="M12 21s-7.5-4.6-10-9.3C.4 8.6 2.2 4.5 6 4.1c2.2-.2 3.6 1 4.5 2.2h3C14.4 5.1 15.8 3.9 18 4.1c3.8.4 5.6 4.5 4 7.6C19.5 16.4 12 21 12 21Z"/>',
@@ -120,7 +121,10 @@ export function homePage(lang, cfg) {
     <span class="pill">${esc(cfg.appStoreUrl ? h.eyebrowLive : h.eyebrow)}</span>
     <h1>${esc(h.h1)}</h1>
     <p class="lead">${esc(h.lead)}</p>
-    ${cfg.appStoreUrl ? `<a class="store-badge" href="${esc(cfg.appStoreUrl)}"><img src="/assets/app-store-badge.svg" alt="${esc(h.storeAlt)}" width="162" height="54"></a>` : `<form class="waitlist" method="post" action="/waitlist.php">
+    ${cfg.appStoreUrl ? `<div class="get-app">
+      <a class="store-badge" href="${esc(cfg.appStoreUrl)}"><img src="/assets/app-store-badge.svg" alt="${esc(h.storeAlt)}" width="162" height="54"></a>
+      ${cfg.appStoreQr ? `<div class="store-qr"><img src="/assets/app-store-qr.svg" alt="${esc(h.qrAlt)}" width="92" height="92"><span>${esc(h.qrHint)}</span></div>` : ''}
+    </div>` : `<form class="waitlist" method="post" action="/waitlist.php">
       <label for="email">${esc(h.waitlistLabel)}</label>
       <div class="row">
         <input id="email" name="email" type="email" required autocomplete="email" placeholder="${esc(h.waitlistPlaceholder)}">
@@ -131,6 +135,7 @@ export function homePage(lang, cfg) {
       <p class="notice ok" data-show="joined" hidden>${esc(h.waitlistThanks)}</p>
       <p class="notice err" data-show="error" hidden>${esc(h.waitlistError)}</p>
     </form>`}
+    <p class="android-soon">${icon('phone')}<span><b>${esc(h.androidTitle)}</b> ${esc(h.androidText)}</span></p>
   </div>
   ${phoneMockup(lang)}
 </div></div>

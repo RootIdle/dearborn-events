@@ -303,3 +303,16 @@ section { padding: 56px 0; }
 /* App Store badge in the hero, once the app is live. Apple's artwork, unaltered; at least 40px tall. */
 .store-badge { display: inline-block; margin-top: 8px; }
 .store-badge img { display: block; height: 54px; width: auto; }
+
+/* Badge plus a QR code to scan from a computer. Phones don't need the QR (they tap the badge). */
+.get-app { display: flex; align-items: center; gap: var(--space-5, 20px); margin-top: 8px; }
+.get-app .store-badge { margin-top: 0; }
+.store-qr { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md); }
+html[dir='rtl'] .store-qr { padding: 8px 8px 8px 14px; }
+.store-qr img { display: block; width: 92px; height: 92px; border-radius: 6px; }
+.store-qr span { font-size: 14px; font-weight: 600; color: var(--muted, #4f6670); max-width: 9em; line-height: 1.35; }
+@media (max-width: 760px) { .store-qr { display: none; } }
+/* Android isn't out yet: a quiet line under the iPhone options. */
+.android-soon { display: inline-flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 15px; color: var(--muted, #4f6670); }
+.android-soon svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.android-soon b { color: var(--ink); font-weight: 700; }

@@ -16,6 +16,8 @@ import { myPromotionsPage, promotePage, promoteTermsPage, promoteThanksPage, rep
 const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
 const cfg = { ...JSON.parse(readFileSync(join(here, 'site.config.json'), 'utf8')), buildId: Date.now().toString(36) };
+// A QR code for the App Store link, shown beside the badge on large screens once it exists (src/app-store-qr.svg).
+cfg.appStoreQr = existsSync(join(here, 'src/app-store-qr.svg'));
 
 if (cfg.legalName.startsWith('[')) console.warn('⚠  site.config.json: set "legalName" to the LLC name exactly as on the D-U-N-S record.');
 
@@ -64,6 +66,7 @@ cpSync(join(here, 'public'), dist, { recursive: true });
 write('assets/styles.css', readFileSync(join(here, 'src/styles.css')));
 // Apple's official badge (developer.apple.com/app-store/marketing/guidelines), shown once appStoreUrl is set.
 write('assets/app-store-badge.svg', readFileSync(join(here, 'src/app-store-badge.svg')));
+if (cfg.appStoreQr) write('assets/app-store-qr.svg', readFileSync(join(here, 'src/app-store-qr.svg')));
 
 // Brand kit (brand/): logos as-is, favicon set at the root, tokens loaded before styles.css.
 // Fonts are linked from each page's <head>, so drop the kit's @import to avoid a second request.

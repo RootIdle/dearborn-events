@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 
 import { errorText, fmtDate, supabase } from '../supabase';
 
-type Daily = { day: string; active: number; signups: number; likes: number };
+type Daily = { day: string; active: number; new: number; signups: number; likes: number };
 type Insights = {
-  totals: { users: number; signups: number; active_devices: number; active_users: number; likes: number; saves: number; going: number; submissions: number };
-  today: { active_devices: number; active_7: number; active_30: number };
+  totals: { users: number; signups: number; active_devices: number; new_devices: number; active_users: number; likes: number; saves: number; going: number; submissions: number };
+  today: { active_devices: number; new_devices: number; active_7: number; active_30: number };
   daily: Daily[];
   top_liked: { id: string; title: string; starts_at: string; likes: number }[];
   top_saved: { id: string; title: string; starts_at: string; saves: number; going: number }[];
@@ -45,7 +45,7 @@ export function InsightsPage() {
       <div className="head">
         <div>
           <h1>Insights</h1>
-          <p className="muted">Who’s using Explore Dearborn and what they love. Active counts are anonymous devices that opened the app.</p>
+          <p className="muted">Who’s using Explore Dearborn and what they love. Device counts are anonymous phones that opened the app. Downloads themselves are in App Store Connect → Analytics (a day or two behind).</p>
         </div>
       </div>
       <div className="toolbar">
@@ -66,6 +66,7 @@ export function InsightsPage() {
       {data && t ? (
         <>
           <div className="grid stats" style={{ marginBottom: 14 }}>
+            <Stat label="New devices" value={t.new_devices} hint="opened the app for the first time (about the same as installs)" />
             <Stat label="Active devices" value={t.active_devices} hint={`in ${label(preset, from, to)}`} />
             <Stat label="Signed-in users active" value={t.active_users} hint="opened the app while signed in" />
             <Stat label="New sign-ups" value={t.signups} hint={`${data.totals.users} accounts in total`} />
@@ -74,6 +75,7 @@ export function InsightsPage() {
             <Stat label="Event submissions" value={t.submissions} />
           </div>
           <div className="grid stats" style={{ marginBottom: 18 }}>
+            <Stat label="New today" value={data.today.new_devices} hint="first-time opens" small />
             <Stat label="Active today" value={data.today.active_devices} small />
             <Stat label="Active this week" value={data.today.active_7} hint="last 7 days" small />
             <Stat label="Active this month" value={data.today.active_30} hint="last 30 days" small />
@@ -81,6 +83,7 @@ export function InsightsPage() {
 
           {data.daily.length > 1 ? (
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', marginBottom: 18 }}>
+              <Bars title="New devices per day" daily={data.daily} k="new" color="#2f8aa3" />
               <Bars title="Active devices per day" daily={data.daily} k="active" color="var(--teal)" />
               <Bars title="Sign-ups per day" daily={data.daily} k="signups" color="var(--amber)" />
               <Bars title="Likes per day" daily={data.daily} k="likes" color="#e0245e" />
@@ -110,7 +113,7 @@ function Stat({ label, value, hint, small }: { label: string; value: number; hin
 }
 
 /** A plain bar chart: one bar per day, labeled at the ends, hover shows the exact number. */
-function Bars({ title, daily, k, color }: { title: string; daily: Daily[]; k: 'active' | 'signups' | 'likes'; color: string }) {
+function Bars({ title, daily, k, color }: { title: string; daily: Daily[]; k: 'active' | 'new' | 'signups' | 'likes'; color: string }) {
   const max = Math.max(1, ...daily.map((d) => d[k]));
   const w = 100 / daily.length;
   return (
