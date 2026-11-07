@@ -89,14 +89,23 @@ const urls = (lang) => ({
   privacyPolicyUrl: 'https://exploredearborn.com/privacy/',
 });
 
+/**
+ * Screenshots, 1290 x 2796 (Apple's 6.7"/6.9" iPhone size), in store/screenshots/<lang>, uploaded in file-name
+ * order. Taken from TestFlight builds with real events. A push replaces what's in App Store Connect.
+ */
+const shots = (lang) => {
+  const dir = `store/screenshots/${lang}`;
+  return { APP_IPHONE_67: require('fs').readdirSync(`${__dirname}/${dir}`).filter((f) => f.endsWith('.png')).sort().map((f) => `./${dir}/${f}`) };
+};
+
 module.exports = {
   configVersion: 0,
   apple: {
     copyright: `${new Date().getFullYear()} Spectecle LLC`,
     categories: ['LIFESTYLE', 'ENTERTAINMENT'],
     info: {
-      'en-US': { ...en, ...urls('en') },
-      'ar-SA': { ...ar, ...urls('ar') },
+      'en-US': { ...en, ...urls('en'), screenshots: shots('en') },
+      'ar-SA': { ...ar, ...urls('ar'), screenshots: shots('ar') },
     },
     // Age rating: answered in App Store Connect. Apple added questions (social media, etc.) that EAS Metadata
     // cannot send yet, and a partial answer makes the whole push fail. Answers: store/README.md.
