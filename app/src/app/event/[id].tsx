@@ -171,7 +171,8 @@ export default function EventDetailScreen() {
               detail={formatEventWhen(event, allDates)}
               colors={{ bg: Brand.teal, fg: Brand.onBrand }}
               onPress={hiddenDateCount(event) ? () => setAllDates((v) => !v) : undefined}
-              onAction={!cancelled ? () => addToCalendar(event) : undefined}
+              // Holidays are already in the phone's calendar.
+              onAction={!cancelled && event.kind !== 'observance' ? () => addToCalendar(event) : undefined}
               actionLabel={t('event.addToCalendar')}
               actionIcon="plus"
               wide={series}
@@ -208,6 +209,19 @@ export default function EventDetailScreen() {
               />
             ) : null}
           </View>
+
+          {/* Holidays: a quick spin on the day, before the fun fact. */}
+          {event.kind === 'observance' && story.why ? (
+            <View style={[styles.spin, { backgroundColor: theme.tintSoft }]}>
+              <View style={[styles.factBadge, { backgroundColor: theme.tint }]}>
+                <SymbolView name="sparkles" tintColor={theme.onTint} size={16} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <ThemedText style={[styles.factLabel, { color: theme.tint }]}>{t('event.spin')}</ThemedText>
+                <ThemedText style={styles.spinText}>{story.why}</ThemedText>
+              </View>
+            </View>
+          ) : null}
 
           {story.funFact ? (
             <View style={[styles.fact, { backgroundColor: theme.surface, borderColor: Brand.amber }]}>
@@ -601,6 +615,8 @@ const styles = StyleSheet.create({
   hostInitial: { fontSize: 18, fontWeight: 800 },
   hostLabel: { fontSize: 13, fontWeight: 500 },
   hostName: { fontSize: 16, fontWeight: 700 },
+  spin: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: 14 },
+  spinText: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
   going: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 4, marginTop: -2 },
   faces: { flexDirection: 'row', alignItems: 'center' },
   faceRing: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },

@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
-import { kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
@@ -213,7 +213,8 @@ function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: 
   const fact = layers.find((l) => l?.fact);
   return {
     story: { why: why?.why, why_ar: why?.why_ar, fact: fact?.fact, fact_ar: fact?.fact_ar },
-    image: series?.image ?? org?.image ?? place?.image ?? (e.category?.slug === 'entertainment' ? place?.stageImage : undefined) ?? null,
+    // Holiday days get their own photo; never an event that happens to share the name ("Veterans Day Ceremony").
+    image: (e.kind === 'observance' ? HOLIDAY_IMAGES.find((h) => h.match.test(e.title))?.image : undefined) ?? series?.image ?? org?.image ?? place?.image ?? (e.category?.slug === 'entertainment' ? place?.stageImage : undefined) ?? null,
   };
 }
 

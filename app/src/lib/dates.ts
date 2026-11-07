@@ -168,3 +168,27 @@ export function weekendRange(now: Date = new Date()): { from: Date; to: Date } {
   if (idx === 6) return { from: now, to: startOfDay(now, 2) };
   return { from: startOfDay(today, 6 - idx), to: startOfDay(today, 8 - idx) };
 }
+
+const shortWeekdayFmt = () => fmt('wkshort', { weekday: 'short' });
+const monthDayFmt = () => fmt('monthday', { month: 'short', day: 'numeric' });
+
+/**
+ * Two short lines for small spaces (the Happening soon bubbles): the day ("Today", "Tomorrow", "Sat",
+ * "Nov 18") and the time ("7 PM", "7:30 PM", "All day"). `time` is empty when there's nothing to add.
+ */
+export function compactWhen(d: string | Date, allDay = false): { day: string; time: string } {
+  const key = dayKey(d);
+  const diff = new Date(d).getTime() - Date.now();
+  const day =
+    key === dayKey(new Date())
+      ? t('dates.today')
+      : key === dayKey(addDays(new Date(), 1))
+        ? t('dates.tomorrow')
+        : diff > 0 && diff < 6 * DAY
+          ? shortWeekdayFmt().format(new Date(d))
+          : monthDayFmt().format(new Date(d));
+  if (allDay) return { day, time: t('dates.allDay') };
+  // "7 PM" on the hour, "7:30 PM" otherwise (Detroit minutes, any digits).
+  const time = formatTime(d).replace(/[:٫](00|٠٠)(?=D|$)/, '');
+  return { day, time };
+}

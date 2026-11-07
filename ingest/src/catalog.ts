@@ -375,6 +375,8 @@ export const SERIES: Series[] = [
   {
     match: /diwali/i,
     story: {
+      why: 'Light a lamp and share the sweets.',
+      why_ar: 'أشعل قنديلًا ووزّع الحلوى.',
       fact: 'Diwali, the festival of lights, celebrates light winning over darkness.',
       fact_ar: 'ديوالي، مهرجان الأنوار، احتفال بانتصار النور على الظلام.',
     },
@@ -382,6 +384,8 @@ export const SERIES: Series[] = [
   {
     match: /hanukkah/i,
     story: {
+      why: 'Eight nights of candles, latkes and dreidel.',
+      why_ar: 'ثماني ليالٍ من الشموع واللاتكس ولعبة الدريدل.',
       fact: 'Hanukkah lasts eight nights, with one more candle lit each night.',
       fact_ar: 'يستمر عيد الحانوكا ثماني ليالٍ، وتُضاء شمعة إضافية كل ليلة.',
     },
@@ -389,6 +393,8 @@ export const SERIES: Series[] = [
   {
     match: /kwanzaa/i,
     story: {
+      why: 'Seven days, seven principles, one big feast.',
+      why_ar: 'سبعة أيام وسبعة مبادئ ووليمة كبيرة.',
       fact: 'Kwanzaa was created in 1966 and runs seven days, one for each of its seven principles.',
       fact_ar: 'أُطلق احتفال كوانزا عام 1966، ويستمر سبعة أيام، يومًا لكل مبدأ من مبادئه السبعة.',
     },
@@ -405,6 +411,8 @@ export const SERIES: Series[] = [
   {
     match: /winter begins/i,
     story: {
+      why: 'Longest night of the year. Blanket, cocoa, done.',
+      why_ar: 'أطول ليلة في السنة. بطانية وكاكاو ساخن.',
       fact: 'The first day of winter is the shortest day of the year. It’s all longer days from here.',
       fact_ar: 'أول أيام الشتاء هو أقصر يوم في السنة، وبعده تبدأ الأيام بالطول.',
     },
@@ -412,6 +420,8 @@ export const SERIES: Series[] = [
   {
     match: /veterans day/i,
     story: {
+      why: 'Know a veteran? Today’s the day to say thanks.',
+      why_ar: 'هل تعرف أحد المحاربين القدامى؟ اليوم يوم شكره.',
       fact: 'Veterans Day falls on November 11, the day World War I fighting ended in 1918.',
       fact_ar: 'يوافق يوم المحاربين القدامى 11 نوفمبر، اليوم الذي توقف فيه القتال في الحرب العالمية الأولى عام 1918.',
     },
@@ -419,6 +429,8 @@ export const SERIES: Series[] = [
   {
     match: /pearl harbor/i,
     story: {
+      why: 'A quiet moment for those who served.',
+      why_ar: 'لحظة هادئة لتذكّر من خدموا.',
       fact: 'The attack on Pearl Harbor on December 7, 1941 brought the U.S. into World War II.',
       fact_ar: 'أدخل الهجوم على بيرل هاربر في 7 ديسمبر 1941 الولايات المتحدة الحرب العالمية الثانية.',
     },
@@ -461,6 +473,8 @@ export const SERIES: Series[] = [
   {
     match: /^juneteenth$/i,
     story: {
+      why: 'Celebrate freedom, and learn the story behind it.',
+      why_ar: 'احتفل بالحرية وتعرّف على قصتها.',
       fact: 'It marks June 19, 1865, when word of emancipation reached enslaved people in Galveston, Texas. It became a federal holiday in 2021.',
       fact_ar: 'يحيي ذكرى 19 يونيو 1865، حين وصل خبر تحرير المستعبدين إلى غالفستون في تكساس، وأصبح عطلة فدرالية عام 2021.',
     },
@@ -477,6 +491,8 @@ export const SERIES: Series[] = [
   {
     match: /^memorial day$/i,
     story: {
+      why: 'Remember the fallen, then gather with family.',
+      why_ar: 'تذكّر من ضحّوا، ثم اجتمع مع عائلتك.',
       fact: 'Memorial Day began after the Civil War as Decoration Day, when families decorated soldiers’ graves.',
       fact_ar: 'بدأ يوم الذكرى بعد الحرب الأهلية باسم «يوم التزيين»، حين كانت العائلات تزيّن قبور الجنود.',
     },
@@ -493,6 +509,8 @@ export const SERIES: Series[] = [
   {
     match: /^presidents’ day$/i,
     story: {
+      why: 'A long weekend. Make a plan.',
+      why_ar: 'عطلة نهاية أسبوع طويلة. خطّط لشيء ممتع.',
       fact: 'Officially, the federal holiday is still called Washington’s Birthday.',
       fact_ar: 'لا يزال الاسم الرسمي لهذه العطلة الفدرالية «عيد ميلاد واشنطن».',
     },
@@ -514,4 +532,77 @@ export const SERIES: Series[] = [
     match: /^new year’s (eve|day)$/i,
     story: { why: 'Out with the old, in with the new.', why_ar: 'وداعًا للقديم، وأهلًا بالجديد.' },
   },
+  {
+    match: /first day of winter/i,
+    story: { why: 'Longest night of the year. Blanket, cocoa, done.', why_ar: 'أطول ليلة في السنة. بطانية وكاكاو ساخن.' },
+  },
+  {
+    match: /first day of spring/i,
+    story: { why: 'Windows open. The parks are calling.', why_ar: 'افتح النوافذ، الحدائق تناديك.' },
+  },
+  {
+    match: /first day of summer/i,
+    story: { why: 'Longest day of the year. Stay out late.', why_ar: 'أطول يوم في السنة. ابقَ في الخارج حتى وقت متأخر.' },
+  },
+  {
+    match: /first day of fall|fall begins/i,
+    story: { why: 'Cider, sweaters and color on every street.', why_ar: 'عصير التفاح والسترات والألوان في كل شارع.' },
+  },
+  {
+    match: /national day of giving|giving tuesday/i,
+    story: { why: 'Give a little. It goes a long way here.', why_ar: 'أعطِ ولو القليل، فهو يصنع فرقًا كبيرًا هنا.' },
+  },
+  {
+    match: /^christmas eve$/i,
+    story: { why: 'Cookies out, lights on.', why_ar: 'جهّز الكعك وأشعل الأضواء.' },
+  },
+  {
+    match: /^valentine’s day$/i,
+    story: { why: 'Say it with flowers, or a really good dinner.', why_ar: 'عبّر بالورود أو بعشاء مميز.' },
+  },
+  {
+    match: /^mother’s day$/i,
+    story: { why: 'Call Mom. Brunch is a bonus.', why_ar: 'اتصل بأمك، والفطور المتأخر مكافأة.' },
+  },
+  {
+    match: /^father’s day$/i,
+    story: { why: 'Fire up the grill. Dad’s off duty.', why_ar: 'أشعل الشواية، الأب في إجازة اليوم.' },
+  },
+  {
+    match: /^indigenous peoples’ day/i,
+    story: { why: 'Honor the first people of this land.', why_ar: 'كرّم أول من سكنوا هذه الأرض.' },
+  },
+];
+
+/**
+ * Photos for holiday days (observances only; a real event like "Veterans Day Ceremony" keeps its own).
+ * All public domain or CC0 (no attribution needed), from Openverse / Wikimedia Commons. Copied into our bucket.
+ */
+export const HOLIDAY_IMAGES: { match: RegExp; image: string; license: string }[] = [
+  { match: /diwali/i, image: 'https://live.staticflickr.com/4849/44911090145_837ce33d29_b.jpg', license: 'CC0 · https://www.flickr.com/photos/143413219@N06/44911090145' },
+  { match: /^veterans day$/i, image: 'https://cdn.stocksnap.io/img-thumbs/960w/NQXUIJFCXZ.jpg', license: 'CC0 · https://stocksnap.io/photo/american-flag-NQXUIJFCXZ' },
+  { match: /small business saturday/i, image: 'https://live.staticflickr.com/4477/38037160762_5caa77c3d7_b.jpg', license: 'Public domain · https://www.flickr.com/photos/41284017@N08/38037160762' },
+  { match: /national day of giving|giving tuesday/i, image: 'https://live.staticflickr.com/7341/27682891592_8b0c78b46c_b.jpg', license: 'Public domain · https://www.flickr.com/photos/41284017@N08/27682891592' },
+  { match: /hanukkah/i, image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Christmas_Hanukkah_decoration_Pariser_Platz_2020-12-11_07.jpg/1280px-Christmas_Hanukkah_decoration_Pariser_Platz_2020-12-11_07.jpg', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Christmas_Hanukkah_decoration_Pariser_Platz_2020-12-11_07.jpg' },
+  { match: /pearl harbor/i, image: 'https://live.staticflickr.com/7290/10545884496_ae1696d7c4_b.jpg', license: 'CC0 · https://www.flickr.com/photos/101561334@N08/10545884496' },
+  { match: /winter begins|first day of winter/i, image: 'https://live.staticflickr.com/65535/51783534708_542cd978e7_b.jpg', license: 'Public domain · https://www.flickr.com/photos/66741228@N05/51783534708' },
+  { match: /^christmas eve$/i, image: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyaG91c2VzX2hpc3RvcmljYWxfdG93bl9zdHJlZXQtaW1hZ2Uta3liYmFzb3UuanBn.jpg', license: 'CC0 · https://www.rawpixel.com/image/6022955/photo-image-christmas-public-domain-nature' },
+  { match: /^christmas day$/i, image: 'https://cdn.stocksnap.io/img-thumbs/960w/3DPEHG8EOI.jpg', license: 'CC0 · https://stocksnap.io/photo/christmas-gifts-3DPEHG8EOI' },
+  { match: /^new year’s eve$/i, image: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyZmlyZXdvcmtzX2luX2JlcmdhcmEtaW1hZ2Uta3liZG1vYzUuanBn.jpg', license: 'CC0 · https://www.rawpixel.com/image/6037462/photo-image-new-year-public-domain-celebration' },
+  { match: /^new year’s day$/i, image: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2ODU1OTQtaW1hZ2Uta3d2eGkzcDIuanBn.jpg', license: 'CC0 · https://www.rawpixel.com/image/5921670/photo-image-new-year-public-domain-celebration' },
+  { match: /^martin luther king/i, image: 'https://live.staticflickr.com/7835/32953801658_c1540b2f32_b.jpg', license: 'Public domain · https://www.flickr.com/photos/148748355@N05/32953801658' },
+  { match: /^valentine/i, image: 'https://cdn.stocksnap.io/img-thumbs/960w/U7HD0CO2AS.jpg', license: 'CC0 · https://stocksnap.io/photo/love-valentine%27sday-U7HD0CO2AS' },
+  { match: /^presidents/i, image: 'https://live.staticflickr.com/65535/49070673026_2d5466c406_b.jpg', license: 'CC0 · https://www.flickr.com/photos/141783395@N02/49070673026' },
+  { match: /first day of spring|spring begins/i, image: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHUyMzMxNTI1LWltYWdlLWt3eXJyYnhwLmpwZw.jpg', license: 'CC0 · https://www.rawpixel.com/image/5965839/red-colorful-tulips-tulips-spring' },
+  { match: /^mother’s day$/i, image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Tulip-bouquet-vienna_%28Unsplash%29.jpg/1280px-Tulip-bouquet-vienna_%28Unsplash%29.jpg', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Tulip-bouquet-vienna_(Unsplash).jpg' },
+  { match: /^memorial day$/i, image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Memorial_Day_weekend_Rosehill_flags.jpg/1280px-Memorial_Day_weekend_Rosehill_flags.jpg', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Memorial_Day_weekend_Rosehill_flags.jpg' },
+  { match: /^father’s day$/i, image: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHUyMzQ2MjExLWltYWdlLWt3dndoaHJpLmpwZw.jpg', license: 'CC0 · https://www.rawpixel.com/image/5914943/image-public-domain-food-free' },
+  { match: /first day of summer|summer begins/i, image: 'https://live.staticflickr.com/65535/52172044198_7426e7e5c9_b.jpg', license: 'Public domain · https://www.flickr.com/photos/66741228@N05/52172044198' },
+  { match: /^independence day$/i, image: 'https://live.staticflickr.com/3578/3684396632_34a663e190_b.jpg', license: 'Public domain · https://www.flickr.com/photos/10101046@N06/3684396632' },
+  { match: /^labor day$/i, image: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvbnMzNDU1LWltYWdlLWt3eXJ4MGN5LmpwZw.jpg', license: 'CC0 · https://www.rawpixel.com/image/5966911/picnic-blanket-hamper-utensils' },
+  { match: /^indigenous peoples/i, image: 'https://live.staticflickr.com/7535/15877635235_0fae793e11_b.jpg', license: 'Public domain · https://www.flickr.com/photos/127934495@N07/15877635235' },
+  { match: /^halloween$/i, image: 'https://live.staticflickr.com/65535/52475161753_0fd00bca2b_b.jpg', license: 'CC0 · https://www.flickr.com/photos/184594136@N08/52475161753' },
+  { match: /^thanksgiving$/i, image: 'https://live.staticflickr.com/24/51325865_b61d80ac38_b.jpg', license: 'CC0 · https://www.flickr.com/photos/35034347371@N01/51325865' },
+  { match: /first day of fall|fall begins|first day of autumn/i, image: 'https://live.staticflickr.com/4492/37340422850_9d7e8303df_b.jpg', license: 'CC0 · https://www.flickr.com/photos/151415985@N06/37340422850' },
+  { match: /daylight saving/i, image: 'https://live.staticflickr.com/7731/17623616424_2c26dac516_b.jpg', license: 'CC0 · https://www.flickr.com/photos/132795455@N08/17623616424' },
 ];

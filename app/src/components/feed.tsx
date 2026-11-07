@@ -12,14 +12,13 @@ import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
-import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, CardShadow, CategoryArt, DefaultArt, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryName, hScrollStyles, t, type TKey } from '@/i18n';
 import { eventStory, eventText, type EventItem } from '@/lib/api';
 import { expectLine, expectations } from '@/lib/expect';
 import { seasonOf } from '@/lib/season';
-import { dateBadge, dayKey, formatCardWhen, formatDayHeading, formatTime, isHappeningNow } from '@/lib/dates';
+import { dateBadge, dayKey, formatCardWhen, compactWhen, formatTime, isHappeningNow } from '@/lib/dates';
 import { useLikes } from '@/lib/likes';
 import { shareEvent } from '@/lib/share';
 
@@ -70,6 +69,22 @@ export function reminderOf(e: EventItem) {
   return r ? { icon: r[1], label: t(r[2]), colors: r[3] } : null;
 }
 
+/** Under a bubble: the day on top, the time (or what it is) under it, one short line each. */
+function StoryLabel({ top, bottom }: { top: string; bottom?: string }) {
+  return (
+    <View style={styles.storyLabelBox}>
+      <ThemedText style={styles.storyDay} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {top}
+      </ThemedText>
+      {bottom ? (
+        <ThemedText style={styles.storyTime} themeColor="textSecondary" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {bottom}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
 export function StoriesRow({ events }: { events: EventItem[] | undefined }) {
   const theme = useTheme();
   if (!events?.length) return null;
@@ -91,12 +106,12 @@ export function StoriesRow({ events }: { events: EventItem[] | undefined }) {
                     </LinearGradient>
                   </View>
                 </LinearGradient>
-                <WholeWordLines text={`${reminder.label} ${formatDayHeading(e.starts_at)}`} lineChars={10} style={[styles.storyLabel, styles.reminderLabel]} />
+                <StoryLabel top={reminder.label} bottom={compactWhen(e.starts_at, true).day} />
               </Pressable>
             );
           }
           const live = isHappeningNow(e);
-          const when = live ? t('discover.now') : e.all_day ? `${formatDayHeading(e.starts_at)} ${t('dates.allDay')}` : `${formatDayHeading(e.starts_at)} ${formatTime(e.starts_at)}`;
+          const when = compactWhen(e.starts_at, e.all_day);
           return (
             <Pressable key={e.id} onPress={() => open(e)} style={({ pressed }) => [styles.story, { opacity: pressed ? 0.75 : 1 }]}>
               <LinearGradient colors={live ? ['#E0245E', Brand.amber] : (seasonOf(e)?.ring ?? [Brand.amber, Brand.tealLight])} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring}>
@@ -109,11 +124,11 @@ export function StoriesRow({ events }: { events: EventItem[] | undefined }) {
                   <ThemedText style={styles.liveTagText}>{t('discover.now')}</ThemedText>
                 </View>
               ) : null}
-              <WholeWordLines
-                text={live ? (e.ends_at ? t('dates.until', { time: formatTime(e.ends_at) }) : t('discover.now')) : when}
-                lineChars={10}
-                style={styles.storyLabel}
-              />
+              {live ? (
+                <StoryLabel top={e.ends_at ? t('dates.until', { time: formatTime(e.ends_at) }) : t('discover.now')} />
+              ) : (
+                <StoryLabel top={when.day} bottom={when.time} />
+              )}
             </Pressable>
           );
         })}
@@ -337,10 +352,11 @@ const styles = StyleSheet.create({
   ringGap: { flex: 1, borderRadius: 34, padding: 2.5 },
   storyArt: { flex: 1, borderRadius: 32 },
   reminderArt: { alignItems: 'center', justifyContent: 'center' },
-  reminderLabel: { fontWeight: 800 },
   liveTag: { position: 'absolute', top: 60, alignSelf: 'center', backgroundColor: '#E0245E', borderRadius: Radius.sm, paddingHorizontal: 6, paddingVertical: 1 },
   liveTagText: { color: '#fff', fontSize: 10, lineHeight: 13, fontWeight: 800, letterSpacing: 0.5 },
-  storyLabel: { fontSize: 12, lineHeight: 15, fontWeight: 600, textAlign: 'center' },
+  storyLabelBox: { alignItems: 'center', alignSelf: 'stretch' },
+  storyDay: { fontSize: 13, lineHeight: 16, fontWeight: 700, textAlign: 'center' },
+  storyTime: { fontSize: 12, lineHeight: 15, fontWeight: 500, textAlign: 'center' },
 
   pick: { borderRadius: Radius.xl + 8, overflow: 'hidden', backgroundColor: Brand.teal },
   pickArt: { flex: 1 },

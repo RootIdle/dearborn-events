@@ -46,7 +46,7 @@ export const ar: Dictionary = {
     pickWeekend: 'اختيار العطلة',
     pickIntro: 'محتار؟ ابدأ من هنا.',
     holidays: 'مناسبات قادمة',
-    holidaysSub: 'أيام تستحق أن تضعها في تقويمك.',
+    holidaysSub: 'أسباب صغيرة للاحتفال.',
     submit: 'تنظّم فعالية؟ أرسلها إلينا',
     stories: 'قريبًا جدًا',
     now: 'الآن',
@@ -204,6 +204,7 @@ export const ar: Dictionary = {
     vibeCrew: 'الشلّة تكتمل',
     vibeBig: 'الكل رايح!',
     seeWho: 'شاهد من',
+    spin: 'اجعلها مميزة',
     share: 'شارك',
     goingHeadline: {
       zero: 'لا أحد سيحضر بعد',
