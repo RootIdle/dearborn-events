@@ -48,7 +48,8 @@ ${disclaimer.en}`,
 };
 
 const ar = {
-  title: 'Explore Dearborn',
+  // Apple keeps a name to one listing, so the Arabic listing has its own: Explore Dearborn, in Arabic.
+  title: 'اكتشف ديربورن',
   subtitle: 'فعاليات وتنبيهات ديربورن',
   promoText: 'اكتشف ما يحدث في ديربورن اليوم. حفلات وأسواق ومهرجانات وفعاليات المدينة، بالعربية والإنجليزية.',
   keywords: ['ديربورن', 'فعاليات', 'مهرجانات', 'حفلات', 'عائلة', 'ميشيغان', 'أسواق', 'مكتبة', 'عطلة', 'عرب', 'مجتمع', 'ديترويت'],
