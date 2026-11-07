@@ -67,7 +67,7 @@ export const en = {
     greetingLine: '{greeting},',
     title: 'Got plans?\nGet some.',
     searchPlaceholder: 'Search events and places',
-    advertise: 'Own a Dearborn business? Get featured',
+    promote: 'Hosting an event? Promote it',
   },
   explore: {
     title: 'Explore',
@@ -105,7 +105,7 @@ export const en = {
     language: 'Language',
     cityAlerts: 'City alerts',
     suggestEvent: 'Submit an event',
-    featureBusiness: 'Feature your business',
+    promoteEvent: 'Promote your event',
     contact: 'Contact us',
     privacy: 'Privacy policy',
     terms: 'Terms of use',

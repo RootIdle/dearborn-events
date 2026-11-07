@@ -275,10 +275,10 @@ export default function DiscoverScreen() {
           <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
         </Pressable>
 
-        <Pressable onPress={() => Linking.openURL(App.sponsorUrl)} style={[styles.advertise, { borderColor: theme.border }]}>
-          <SymbolView name="storefront" tintColor={theme.textSecondary} size={18} />
+        <Pressable onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.promoteUrl.replace('/promote/', '/ar/promote/') : App.promoteUrl)} style={[styles.advertise, { borderColor: theme.border }]}>
+          <SymbolView name="sparkles" tintColor={theme.textSecondary} size={18} />
           <ThemedText style={styles.advertiseText} themeColor="textSecondary">
-            {t('discover.advertise')}
+            {t('discover.promote')}
           </ThemedText>
           <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
         </Pressable>

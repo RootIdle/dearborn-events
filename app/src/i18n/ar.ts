@@ -72,7 +72,7 @@ export const ar: Dictionary = {
     greetingLine: '{greeting}،',
     title: 'هل لديك خطط؟\nابدأ التخطيط.',
     searchPlaceholder: 'ابحث عن فعاليات وأماكن',
-    advertise: 'لديك عمل في ديربورن؟ كن مميزًا هنا',
+    promote: 'هل تنظّم فعالية؟ روّج لها',
   },
   explore: {
     title: 'استكشف',
@@ -117,7 +117,7 @@ export const ar: Dictionary = {
     language: 'اللغة',
     cityAlerts: 'تنبيهات المدينة',
     suggestEvent: 'أرسل فعالية',
-    featureBusiness: 'اعرض عملك التجاري',
+    promoteEvent: 'روّج لفعاليتك',
     contact: 'تواصل معنا',
     privacy: 'سياسة الخصوصية',
     terms: 'شروط الاستخدام',

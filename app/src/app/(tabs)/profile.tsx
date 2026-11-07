@@ -88,7 +88,7 @@ export default function ProfileScreen() {
           <Row icon="bell.badge" label={t('profile.notifications')} onPress={() => router.push('/notifications')} />
           <Row icon="megaphone" label={t('profile.cityAlerts')} onPress={() => router.push('/alerts')} />
           <Row icon="plus.bubble" label={t('profile.suggestEvent')} onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.submitUrl.replace('/submit/', '/ar/submit/') : App.submitUrl)} />
-          <Row icon="storefront" label={t('profile.featureBusiness')} onPress={() => Linking.openURL(App.sponsorUrl)} />
+          <Row icon="sparkles" label={t('profile.promoteEvent')} onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.promoteUrl.replace('/promote/', '/ar/promote/') : App.promoteUrl)} />
         </Group>
 
         <Group>
