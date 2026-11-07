@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
-import { getLang } from '@/i18n';
+import { getLang, t } from '@/i18n';
+import { compactWhen } from '@/lib/dates';
 import { getDeviceId } from '@/lib/device-id';
 import { supabase } from '@/lib/supabase';
 
@@ -87,7 +88,8 @@ export type Alert = {
   expires_at: string;
   url: string | null;
   event_id: string | null;
-  event: { title_ar: string | null } | null;
+  /** The day it's about (an alert itself starts showing a day or more ahead). */
+  event: { title_ar: string | null; starts_at: string; all_day: boolean } | null;
 };
 
 const EVENT_SELECT =
@@ -142,6 +144,19 @@ export function eventDetails(e: Pick<EventItem, 'details'>) {
 
 export function alertTitle(a: Alert): string {
   return (getLang() === 'ar' && a.event?.title_ar) || a.title;
+}
+
+/** Siren tests go off at 1 PM; the city sometimes lists them as all-day. */
+const SIREN_TEST = /siren test/i;
+
+/** When the thing an alert is about happens: "Today · 1 PM", "Sat · All day". Null without a linked event. */
+export function alertWhen(a: Alert): string | null {
+  if (!a.event) return null;
+  if (a.event.all_day && SIREN_TEST.test(a.title)) {
+    return `${compactWhen(a.event.starts_at, true).day} · ${t('alerts.sirenTime')}`;
+  }
+  const w = compactWhen(a.event.starts_at, a.event.all_day);
+  return `${w.day} · ${w.time}`;
 }
 
 export async function getCategories(): Promise<Category[]> {
@@ -293,7 +308,7 @@ const PRIORITY_RANK: Record<Alert['priority'], number> = { urgent: 0, high: 1, n
 export async function getActiveAlerts(): Promise<Alert[]> {
   const { data, error } = await supabase
     .from('active_alerts')
-    .select('id, title, body, priority, starts_at, expires_at, url, event_id, event:events(title_ar)')
+    .select('id, title, body, priority, starts_at, expires_at, url, event_id, event:events(title_ar, starts_at, all_day)')
     .order('expires_at')
     .returns<Alert[]>();
   if (error) throw error;

@@ -276,6 +276,7 @@ export const en = {
     cityNotice: 'City notice',
     more: '+{count} more',
     until: 'Until {day}',
+    sirenTime: '1 PM',
     allClear: 'All clear',
     allClearMsg: 'Closures, siren tests, election days and other city notices show up here.',
     loadError: 'Couldn’t load alerts',

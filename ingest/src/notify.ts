@@ -31,6 +31,9 @@ const TZ = 'America/Detroit';
 const REMINDER_FROM_H = 6; // remind events starting 6 to 30 hours out (runs are ~12 hours apart)
 const REMINDER_TO_H = 30;
 const DIGEST_EVERY_H = 20;
+/** Routine pushes only go out between these hours, Dearborn time. */
+const QUIET_UNTIL_H = 9;
+const QUIET_FROM_H = 21;
 
 type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { new_events?: boolean; updates?: boolean; reminders?: boolean; on_sale?: boolean; city_alerts?: boolean; lang?: 'en' | 'ar' } };
 type Ev = {
@@ -161,147 +164,155 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
 
   // 1. Updates (and first-time snapshots).
   let firstSnapshots = 0;
-  for (const e of events) {
-    const snap = snapshotOf(e);
-    const old = e.notify_snapshot;
-    if (!old) {
-      firstSnapshots++;
-      if (!opts.dry) await db.from('events').update({ notify_snapshot: snap }).eq('id', e.id);
-      continue;
-    }
-    if (hash(old) === hash(snap)) continue;
-    for (const t of tokensFor(e.id, 'updates', false)) {
-      const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
-      const parts: string[] = [];
-      if (snap.status === 'cancelled' && old.status !== 'cancelled') parts.push(lang === 'ar' ? 'أُلغيت هذه الفعالية.' : 'This event is cancelled.');
-      else {
-        if ((snap.starts_at !== old.starts_at && !sameDateListed(old, snap)) || snap.all_day !== old.all_day) parts.push(lang === 'ar' ? `الموعد الجديد: ${when(e, lang)}.` : `New time: ${when(e, lang)}.`);
-        if (snap.place !== old.place && snap.place) parts.push(lang === 'ar' ? `المكان الجديد: ${snap.place}.` : `New place: ${snap.place}.`);
+  // Quiet hours: nothing routine wakes anyone up. Sections 1–4 wait for the next run (their state only moves
+  // when they run, so nothing is lost); urgent city alerts and announcements below still go out.
+  const hour = Number(new Date(now).toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }));
+  const quiet = hour < QUIET_UNTIL_H || hour >= QUIET_FROM_H;
+  if (quiet) console.log(`  quiet hours in Dearborn (${hour}:00): holding updates, reminders, roundups and on-sale alerts`);
+  if (!quiet) {
+    for (const e of events) {
+      const snap = snapshotOf(e);
+      const old = e.notify_snapshot;
+      if (!old) {
+        firstSnapshots++;
+        if (!opts.dry) await db.from('events').update({ notify_snapshot: snap }).eq('id', e.id);
+        continue;
       }
-      if (!parts.length) continue; // e.g. only the end time moved: not worth a buzz
-      messages.push({ token: t.token, kind: 'update', event_id: e.id, dedupe_key: `update:${e.id}:${hash(snap)}`, title: clip(`${lang === 'ar' ? 'تنبيه' : 'Heads up'}: ${titleIn(e, lang)}`, 60), body: parts.join(' ') });
-    }
-    if (!opts.dry) await db.from('events').update({ notify_snapshot: snap }).eq('id', e.id);
-  }
-
-  // 2. Reminders, the day before.
-  for (const e of events) {
-    const startsIn = (Date.parse(e.starts_at) - now) / 3_600_000;
-    if (e.status === 'cancelled' || startsIn < REMINDER_FROM_H || startsIn > REMINDER_TO_H) continue;
-    for (const t of tokensFor(e.id, 'reminders', true)) {
-      const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
-      const place = placeOf(e);
-      messages.push({
-        // A series reminds before each of its dates.
-        token: t.token, kind: 'reminder', event_id: e.id, dedupe_key: e.sessions?.length ? `reminder:${e.id}:${e.starts_at}` : `reminder:${e.id}`,
-        title: clip(`${emojiFor(e.title, e.description)} ${lang === 'ar' ? 'غدًا' : 'Tomorrow'}: ${titleIn(e, lang)}`, 60),
-        body: `${[when(e, lang), place].filter(Boolean).join(' · ')}. ${lang === 'ar' ? 'نراك هناك!' : 'See you there!'}`,
-      });
-    }
-  }
-
-  // 3. New events roundup, at most once a day.
-  const { data: state } = await db.from('notify_state').select('value').eq('key', 'new_events').maybeSingle();
-  const last = state?.value?.at ? Date.parse(state.value.at as string) : null;
-  if (last === null) {
-    if (!opts.dry) await db.from('notify_state').upsert({ key: 'new_events', value: { at: new Date(now).toISOString() } });
-    console.log('  new events: first run, starting the clock (nothing sent)');
-  } else if (now - last >= DIGEST_EVERY_H * 3_600_000) {
-    const { data: added, error } = await db
-      .from('events')
-      .select('id, title, title_ar, starts_at, likes')
-      .eq('kind', 'event')
-      .eq('hidden', false)
-      .is('duplicate_of', null)
-      // Nothing to buy: sold-out events aren't news.
-      .eq('sold_out', false)
-      .gt('created_at', new Date(last).toISOString())
-      .gte('starts_at', new Date(now).toISOString())
-      .order('starts_at')
-      .limit(50);
-    if (error) throw error;
-    // One title per show (a run of three Nutcrackers is one "Nutcracker").
-    const titles = [...new Map(added.map((a) => [a.title.toLowerCase(), a])).values()];
-    if (titles.length) {
-      const day = new Date(now).toLocaleDateString('en-CA', { timeZone: TZ });
-      for (const t of tokens.filter((x) => x.prefs.new_events !== false)) {
+      if (hash(old) === hash(snap)) continue;
+      for (const t of tokensFor(e.id, 'updates', false)) {
         const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
-        const names = titles.slice(0, 2).map((a) => (lang === 'ar' && a.title_ar) || a.title);
-        const more = titles.length - names.length;
-        const body =
-          lang === 'ar'
-            ? `${names.join(' و')}${more > 0 ? ` و${more} غيرها` : ''} أُضيفت للتو. ألقِ نظرة!`
-            : `${names.join(names.length === 2 && !more ? ' and ' : ', ')}${more > 0 ? ` and ${more} more` : ''} just landed. Take a look!`;
-        messages.push({ token: t.token, kind: 'new_events', event_id: titles.length === 1 ? titles[0].id : null, dedupe_key: `new_events:${day}`, title: lang === 'ar' ? '✨ جديد في ديربورن' : '✨ Fresh in Dearborn', body: clip(body, 180) });
-      }
-    }
-    if (!opts.dry) await db.from('notify_state').upsert({ key: 'new_events', value: { at: new Date(now).toISOString() } });
-    console.log(`  new events since last roundup: ${titles.length}`);
-  }
-
-  // 4. Tickets going on sale, for account holders who left "Tickets on sale" on. Events that share an on-sale
-  // moment (Holiday Nights and its dinners) are one alert, led by the event with the most showings.
-  const buyers = tokens.filter((t) => t.user_id && t.prefs.on_sale !== false);
-  const groups = new Map<string, { stage: 'presale' | 'public' | 'now'; at: number; events: Ev[] }>();
-  for (const e of events) {
-    if (e.status === 'cancelled' || e.sold_out) continue;
-    const stages: ['presale' | 'public' | 'now', string | null][] = [['presale', e.presale_at], ['public', e.on_sale_at], ['now', e.on_sale_at]];
-    for (const [stage, iso] of stages) {
-      if (!iso) continue;
-      const hoursUntil = (Date.parse(iso) - now) / 3_600_000;
-      // The day before (14 to 30 hours out), or as sales open (15 minutes before to 3 hours after).
-      const due = stage === 'now' ? hoursUntil <= 0.25 && hoursUntil >= -3 : hoursUntil >= 14 && hoursUntil <= 30;
-      if (!due) continue;
-      const key = `${stage}:${iso}`;
-      const g = groups.get(key) ?? { stage, at: Date.parse(iso), events: [] };
-      g.events.push(e);
-      groups.set(key, g);
-    }
-  }
-  for (const [key, g] of groups) {
-    const counts = new Map<string, { e: Ev; n: number }>();
-    for (const e of g.events) counts.set(e.title, { e: counts.get(e.title)?.e ?? e, n: (counts.get(e.title)?.n ?? 0) + 1 });
-    // The main event leads: the one the others mention ("…includes general admission to Holiday Nights in
-    // Greenfield Village"), then the one with the most showings.
-    const mentions = (title: string) => g.events.filter((x) => x.title !== title && (x.description ?? '').includes(title)).length;
-    const ranked = [...counts.values()].sort((a, b) => mentions(b.e.title) - mentions(a.e.title) || b.n - a.n);
-    const lead = ranked[0].e;
-    const others = ranked.length - 1;
-    for (const t of buyers) {
-      const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
-      const locale = lang === 'ar' ? 'ar-u-nu-latn' : 'en-US';
-      const clock = (iso: number | string) => new Date(iso).toLocaleTimeString(locale, { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
-      const name = titleIn(lead, lang);
-      const emoji = emojiFor(lead.title, lead.description);
-      const at = lead.sale_time_known ? clock(g.at) : null;
-      const queue = lead.sale_queue_at && g.stage === 'public' ? clock(lead.sale_queue_at) : null;
-      const plus = others > 0 ? (lang === 'ar' ? ` و${others} غيرها` : ` and ${others} more`) : '';
-      let title: string;
-      let body: string;
-      if (lang === 'ar') {
-        if (g.stage === 'presale') {
-          title = `${emoji} للأعضاء: استعدّوا!`;
-          body = `البيع المسبق للأعضاء لتذاكر ${name}${plus} يبدأ غدًا${at ? ` الساعة ${at}` : ''}. التذاكر العامة تأتي بعده.`;
-        } else if (g.stage === 'public') {
-          title = `${emoji} تنبيه التذاكر!`;
-          body = `تذاكر ${name}${plus} تُطرح غدًا${at ? ` الساعة ${at}` : ''}.${queue ? ` يفتح الطابور الإلكتروني ${queue}.` : ''} تنفد بسرعة!`;
-        } else {
-          title = `${emoji} التذاكر متاحة الآن!`;
-          body = `تذاكر ${name}${plus} متاحة الآن. احجز قبل أن تنفد!`;
+        const parts: string[] = [];
+        if (snap.status === 'cancelled' && old.status !== 'cancelled') parts.push(lang === 'ar' ? 'أُلغيت هذه الفعالية.' : 'This event is cancelled.');
+        else {
+          if ((snap.starts_at !== old.starts_at && !sameDateListed(old, snap)) || snap.all_day !== old.all_day) parts.push(lang === 'ar' ? `الموعد الجديد: ${when(e, lang)}.` : `New time: ${when(e, lang)}.`);
+          if (snap.place !== old.place && snap.place) parts.push(lang === 'ar' ? `المكان الجديد: ${snap.place}.` : `New place: ${snap.place}.`);
         }
-      } else if (g.stage === 'presale') {
-        title = `${emoji} Members, get ready!`;
-        body = `Member presale for ${name}${plus} starts tomorrow${at ? ` at ${at}` : ''}. Not a member? Public tickets come next.`;
-      } else if (g.stage === 'public') {
-        title = `${emoji} Ticket alert!`;
-        body = `${name}${plus} tickets go on sale tomorrow${at ? ` at ${at}` : ''}.${queue ? ` The online line opens at ${queue}.` : ''} They go fast!`;
-      } else {
-        title = `${emoji} They're on sale!`;
-        body = `${name}${plus} tickets are on sale now. Grab yours before they're gone!`;
+        if (!parts.length) continue; // e.g. only the end time moved: not worth a buzz
+        messages.push({ token: t.token, kind: 'update', event_id: e.id, dedupe_key: `update:${e.id}:${hash(snap)}`, title: clip(`${lang === 'ar' ? 'تنبيه' : 'Heads up'}: ${titleIn(e, lang)}`, 60), body: parts.join(' ') });
       }
-      const dedupe = `on_sale:${key}:${createHash('md5').update(lead.title).digest('hex').slice(0, 8)}`;
-      messages.push({ token: t.token, kind: 'on_sale', event_id: lead.id, dedupe_key: dedupe, title: clip(title, 60), body: clip(body, 180) });
+      if (!opts.dry) await db.from('events').update({ notify_snapshot: snap }).eq('id', e.id);
     }
+
+    // 2. Reminders, the day before.
+    for (const e of events) {
+      const startsIn = (Date.parse(e.starts_at) - now) / 3_600_000;
+      if (e.status === 'cancelled' || startsIn < REMINDER_FROM_H || startsIn > REMINDER_TO_H) continue;
+      for (const t of tokensFor(e.id, 'reminders', true)) {
+        const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
+        const place = placeOf(e);
+        messages.push({
+          // A series reminds before each of its dates.
+          token: t.token, kind: 'reminder', event_id: e.id, dedupe_key: e.sessions?.length ? `reminder:${e.id}:${e.starts_at}` : `reminder:${e.id}`,
+          title: clip(`${emojiFor(e.title, e.description)} ${lang === 'ar' ? 'غدًا' : 'Tomorrow'}: ${titleIn(e, lang)}`, 60),
+          body: `${[when(e, lang), place].filter(Boolean).join(' · ')}. ${lang === 'ar' ? 'نراك هناك!' : 'See you there!'}`,
+        });
+      }
+    }
+
+    // 3. New events roundup, at most once a day.
+    const { data: state } = await db.from('notify_state').select('value').eq('key', 'new_events').maybeSingle();
+    const last = state?.value?.at ? Date.parse(state.value.at as string) : null;
+    if (last === null) {
+      if (!opts.dry) await db.from('notify_state').upsert({ key: 'new_events', value: { at: new Date(now).toISOString() } });
+      console.log('  new events: first run, starting the clock (nothing sent)');
+    } else if (now - last >= DIGEST_EVERY_H * 3_600_000) {
+      const { data: added, error } = await db
+        .from('events')
+        .select('id, title, title_ar, starts_at, likes')
+        .eq('kind', 'event')
+        .eq('hidden', false)
+        .is('duplicate_of', null)
+        // Nothing to buy: sold-out events aren't news.
+        .eq('sold_out', false)
+        .gt('created_at', new Date(last).toISOString())
+        .gte('starts_at', new Date(now).toISOString())
+        .order('starts_at')
+        .limit(50);
+      if (error) throw error;
+      // One title per show (a run of three Nutcrackers is one "Nutcracker").
+      const titles = [...new Map(added.map((a) => [a.title.toLowerCase(), a])).values()];
+      if (titles.length) {
+        const day = new Date(now).toLocaleDateString('en-CA', { timeZone: TZ });
+        for (const t of tokens.filter((x) => x.prefs.new_events !== false)) {
+          const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
+          const names = titles.slice(0, 2).map((a) => (lang === 'ar' && a.title_ar) || a.title);
+          const more = titles.length - names.length;
+          const body =
+            lang === 'ar'
+              ? `${names.join(' و')}${more > 0 ? ` و${more} غيرها` : ''} أُضيفت للتو. ألقِ نظرة!`
+              : `${names.join(names.length === 2 && !more ? ' and ' : ', ')}${more > 0 ? ` and ${more} more` : ''} just landed. Take a look!`;
+          messages.push({ token: t.token, kind: 'new_events', event_id: titles.length === 1 ? titles[0].id : null, dedupe_key: `new_events:${day}`, title: lang === 'ar' ? '✨ جديد في ديربورن' : '✨ Fresh in Dearborn', body: clip(body, 180) });
+        }
+      }
+      if (!opts.dry) await db.from('notify_state').upsert({ key: 'new_events', value: { at: new Date(now).toISOString() } });
+      console.log(`  new events since last roundup: ${titles.length}`);
+    }
+
+    // 4. Tickets going on sale, for account holders who left "Tickets on sale" on. Events that share an on-sale
+    // moment (Holiday Nights and its dinners) are one alert, led by the event with the most showings.
+    const buyers = tokens.filter((t) => t.user_id && t.prefs.on_sale !== false);
+    const groups = new Map<string, { stage: 'presale' | 'public' | 'now'; at: number; events: Ev[] }>();
+    for (const e of events) {
+      if (e.status === 'cancelled' || e.sold_out) continue;
+      const stages: ['presale' | 'public' | 'now', string | null][] = [['presale', e.presale_at], ['public', e.on_sale_at], ['now', e.on_sale_at]];
+      for (const [stage, iso] of stages) {
+        if (!iso) continue;
+        const hoursUntil = (Date.parse(iso) - now) / 3_600_000;
+        // The day before (14 to 30 hours out), or as sales open (15 minutes before to 3 hours after).
+        const due = stage === 'now' ? hoursUntil <= 0.25 && hoursUntil >= -3 : hoursUntil >= 14 && hoursUntil <= 30;
+        if (!due) continue;
+        const key = `${stage}:${iso}`;
+        const g = groups.get(key) ?? { stage, at: Date.parse(iso), events: [] };
+        g.events.push(e);
+        groups.set(key, g);
+      }
+    }
+    for (const [key, g] of groups) {
+      const counts = new Map<string, { e: Ev; n: number }>();
+      for (const e of g.events) counts.set(e.title, { e: counts.get(e.title)?.e ?? e, n: (counts.get(e.title)?.n ?? 0) + 1 });
+      // The main event leads: the one the others mention ("…includes general admission to Holiday Nights in
+      // Greenfield Village"), then the one with the most showings.
+      const mentions = (title: string) => g.events.filter((x) => x.title !== title && (x.description ?? '').includes(title)).length;
+      const ranked = [...counts.values()].sort((a, b) => mentions(b.e.title) - mentions(a.e.title) || b.n - a.n);
+      const lead = ranked[0].e;
+      const others = ranked.length - 1;
+      for (const t of buyers) {
+        const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
+        const locale = lang === 'ar' ? 'ar-u-nu-latn' : 'en-US';
+        const clock = (iso: number | string) => new Date(iso).toLocaleTimeString(locale, { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+        const name = titleIn(lead, lang);
+        const emoji = emojiFor(lead.title, lead.description);
+        const at = lead.sale_time_known ? clock(g.at) : null;
+        const queue = lead.sale_queue_at && g.stage === 'public' ? clock(lead.sale_queue_at) : null;
+        const plus = others > 0 ? (lang === 'ar' ? ` و${others} غيرها` : ` and ${others} more`) : '';
+        let title: string;
+        let body: string;
+        if (lang === 'ar') {
+          if (g.stage === 'presale') {
+            title = `${emoji} للأعضاء: استعدّوا!`;
+            body = `البيع المسبق للأعضاء لتذاكر ${name}${plus} يبدأ غدًا${at ? ` الساعة ${at}` : ''}. التذاكر العامة تأتي بعده.`;
+          } else if (g.stage === 'public') {
+            title = `${emoji} تنبيه التذاكر!`;
+            body = `تذاكر ${name}${plus} تُطرح غدًا${at ? ` الساعة ${at}` : ''}.${queue ? ` يفتح الطابور الإلكتروني ${queue}.` : ''} تنفد بسرعة!`;
+          } else {
+            title = `${emoji} التذاكر متاحة الآن!`;
+            body = `تذاكر ${name}${plus} متاحة الآن. احجز قبل أن تنفد!`;
+          }
+        } else if (g.stage === 'presale') {
+          title = `${emoji} Members, get ready!`;
+          body = `Member presale for ${name}${plus} starts tomorrow${at ? ` at ${at}` : ''}. Not a member? Public tickets come next.`;
+        } else if (g.stage === 'public') {
+          title = `${emoji} Ticket alert!`;
+          body = `${name}${plus} tickets go on sale tomorrow${at ? ` at ${at}` : ''}.${queue ? ` The online line opens at ${queue}.` : ''} They go fast!`;
+        } else {
+          title = `${emoji} They're on sale!`;
+          body = `${name}${plus} tickets are on sale now. Grab yours before they're gone!`;
+        }
+        const dedupe = `on_sale:${key}:${createHash('md5').update(lead.title).digest('hex').slice(0, 8)}`;
+        messages.push({ token: t.token, kind: 'on_sale', event_id: lead.id, dedupe_key: dedupe, title: clip(title, 60), body: clip(body, 180) });
+      }
+    }
+
   }
 
   // 5. Urgent city alerts, once each, while they're showing (and reviewed in the portal).

@@ -323,6 +323,7 @@ export const ar: Dictionary = {
     cityNotice: 'إشعار من المدينة',
     more: '+{count} أخرى',
     until: 'حتى {day}',
+    sirenTime: '1 ظهرًا',
     allClear: 'لا تنبيهات',
     allClearMsg: 'تظهر هنا الإغلاقات واختبارات صفارات الإنذار وأيام الانتخابات وغيرها من إشعارات المدينة.',
     loadError: 'تعذّر تحميل التنبيهات',

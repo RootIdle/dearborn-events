@@ -13,6 +13,7 @@ import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
+import { SmoothHeight } from '@/components/smooth-height';
 import { ThemedText } from '@/components/themed-text';
 import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, Radius, Spacing } from '@/constants/theme';
@@ -587,9 +588,10 @@ function Tile({
         <WholeWordLines text={title} maxLines={3} lineChars={13} style={[styles.tileTitle, { color: colors.fg }]} />
       )}
       {detail ? (
-        <ThemedText style={[styles.tileDetail, { color: colors.fg }]}>
-          {detail}
-        </ThemedText>
+        // Opening the full list of dates grows the tile smoothly instead of snapping open.
+        <SmoothHeight>
+          <ThemedText style={[styles.tileDetail, { color: colors.fg }]}>{detail}</ThemedText>
+        </SmoothHeight>
       ) : null}
     </Pressable>
   );

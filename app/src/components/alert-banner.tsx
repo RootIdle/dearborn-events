@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
-import { alertTitle, type Alert } from '@/lib/api';
+import { alertTitle, alertWhen, type Alert } from '@/lib/api';
 
 export function AlertBanner({ alert, moreCount }: { alert: Alert; moreCount: number }) {
   const theme = useTheme();
@@ -28,7 +28,7 @@ export function AlertBanner({ alert, moreCount }: { alert: Alert; moreCount: num
             {alertTitle(alert)}
           </ThemedText>
           <ThemedText style={styles.sub} themeColor="textSecondary">
-            {t('alerts.cityNotice')}
+            {[alertWhen(alert), t('alerts.cityNotice')].filter(Boolean).join(' · ')}
             {moreCount > 0 ? ` · ${t('alerts.more', { count: moreCount })}` : ''}
           </ThemedText>
         </View>

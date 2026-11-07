@@ -42,8 +42,9 @@ function plan(alerts: Upcoming[], now: Date): Planned[] {
   const out: Planned[] = [];
   const closedByDay = new Map<string, Upcoming[]>();
   for (const a of alerts) {
-    if (SIREN.test(a.title) && !a.all_day) {
-      const at = new Date(a.starts_at);
+    if (SIREN.test(a.title)) {
+      // At the listed time, or 1 PM (when the city tests them) if it's listed as all-day.
+      const at = a.all_day ? detroitAt(dayOf(a.starts_at), 13) : new Date(a.starts_at);
       const n = (at.getMonth() % SIREN_LINES) + 1;
       out.push({ id: `siren:${a.id}`, at, title: t(`cityAlerts.siren${n}Title` as TKey), body: t(`cityAlerts.siren${n}Body` as TKey) });
     } else if (ELECTION.test(a.title)) {

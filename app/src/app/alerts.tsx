@@ -8,7 +8,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
-import { alertTitle, getActiveAlerts, type Alert } from '@/lib/api';
+import { alertTitle, alertWhen, getActiveAlerts, type Alert } from '@/lib/api';
 import { formatDayHeading } from '@/lib/dates';
 
 export default function AlertsScreen() {
@@ -58,7 +58,7 @@ function AlertRow({ alert }: { alert: Alert }) {
       <View style={styles.text}>
         <ThemedText style={styles.title}>{alertTitle(alert)}</ThemedText>
         <ThemedText style={styles.meta} themeColor="textSecondary">
-          {t('alerts.until', { day: formatDayHeading(new Date(new Date(alert.expires_at).getTime() - 1)) })}
+          {alertWhen(alert) ?? t('alerts.until', { day: formatDayHeading(new Date(new Date(alert.expires_at).getTime() - 1)) })}
         </ThemedText>
         {alert.body ? (
           <ThemedText style={styles.meta} themeColor="textSecondary" numberOfLines={3}>
