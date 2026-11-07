@@ -97,26 +97,8 @@ module.exports = {
       'en-US': { ...en, ...urls('en') },
       'ar-SA': { ...ar, ...urls('ar') },
     },
-    advisory: {
-      alcoholTobaccoOrDrugUseOrReferences: 'NONE',
-      contests: 'NONE',
-      gamblingSimulated: 'NONE',
-      horrorOrFearThemes: 'NONE',
-      matureOrSuggestiveThemes: 'NONE',
-      medicalOrTreatmentInformation: 'NONE',
-      profanityOrCrudeHumor: 'NONE',
-      sexualContentGraphicAndNudity: 'NONE',
-      sexualContentOrNudity: 'NONE',
-      violenceCartoonOrFantasy: 'NONE',
-      violenceRealistic: 'NONE',
-      violenceRealisticProlongedGraphicOrSadistic: 'NONE',
-      gambling: false,
-      unrestrictedWebAccess: false,
-      kidsAgeBand: null,
-      seventeenPlus: false,
-      ageRatingOverride: 'NONE',
-      koreaAgeRatingOverride: 'NONE',
-    },
+    // Age rating: answered in App Store Connect. Apple added questions (social media, etc.) that EAS Metadata
+    // cannot send yet, and a partial answer makes the whole push fail. Answers: store/README.md.
     release: { automaticRelease: false },
     review: {
       firstName: 'Walid',
