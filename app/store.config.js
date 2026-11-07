@@ -100,6 +100,8 @@ module.exports = {
     },
     // Age rating: answered in App Store Connect. Apple added questions (social media, etc.) that EAS Metadata
     // cannot send yet, and a partial answer makes the whole push fail. Answers: store/README.md.
+    // The App Store version this listing is for; matches app.json's version (and the builds).
+    version: require('./app.json').expo.version,
     release: { automaticRelease: false },
     review: {
       firstName: 'Walid',
