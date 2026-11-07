@@ -53,6 +53,30 @@ function standInPick(feed: EventItem[], now: Date, day: number): EventItem | nul
   return pool.length ? pool[day % pool.length] : null;
 }
 
+/** How far ahead the two fresh picks reach, so ticketed shows a month or more out get seen while tickets last. */
+const FRESH_DAYS = 75;
+
+/** Needs a ticket: there's somewhere to buy one and it isn't free. */
+const ticketed = (e: EventItem) => !!e.ticket_url && e.is_free !== true;
+
+/**
+ * The two cards that open the feed ("Fresh picks, every day"): a different pair each day, drawn from everything
+ * worth seeing in the next FRESH_DAYS days. The first is a ticketed event when there is one (so people find
+ * them early); the second comes from all the rest. Flyers first: events with a photo when there are enough.
+ */
+function freshPicks(pool: EventItem[], day: number, skip: (e: EventItem) => boolean): EventItem[] {
+  const ok = pool.filter((e) => !unavailable(e) && !skip(e));
+  const withArt = ok.filter((e) => e.image_url);
+  const usable = withArt.length >= 4 ? withArt : ok;
+  const tickets = usable.filter(ticketed);
+  const first = tickets.length ? tickets[day % tickets.length] : usable.length ? usable[day % usable.length] : undefined;
+  if (!first) return [];
+  // Half the list ahead of where the first slot is, moving one a day, so every event gets its turn.
+  const rest = usable.filter((e) => seriesKey(e) !== seriesKey(first));
+  const second = rest.length ? rest[(day + Math.floor(rest.length / 2)) % rest.length] : undefined;
+  return second ? [first, second] : [first];
+}
+
 /** "Tonight's pick", "This weekend's pick"…: Pick of the day (chosen in the admin portal, never automatically). */
 function pickLabelFor(pick: EventItem | null, now: Date): { pick?: EventItem; label: PickLabel } {
   if (!pick) return { label: 'pickOfDay' };
@@ -94,12 +118,14 @@ export default function DiscoverScreen() {
     const now = new Date();
     // Pick of the day loads alongside the rest.
     const pickRequest = getPick().catch(() => null);
-    const [soon, reminders, trending, forYou, saved, promos, alerts, holidays] = await Promise.all([
+    const [soon, reminders, trending, freshPool, forYou, saved, promos, alerts, holidays] = await Promise.all([
       // Stories: real events this month (at least the next week). Closures and trash pickup live in the City tab.
       getEvents({ from: now, to: startOfDay(now, Math.max(7, daysLeftInMonth(now))), kinds: ['event'], limit: 150 }),
       // Pinned first: seasons, clock changes, election day, early voting, school closures (next 30 days).
       getEvents({ from: now, to: startOfDay(now, 30), important: true, limit: 6 }).catch(() => []),
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
+      // The pool the two fresh picks rotate through: further ahead, so a show a month out still gets its day.
+      getTrending({ from: now, to: startOfDay(now, FRESH_DAYS) }, 80).catch(() => []),
       user ? getForYou({ from: now, to: startOfDay(now, 45) }).catch(() => []) : Promise.resolve([]),
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
       getPromotions().catch(() => ({ featured: [], boosted: [] })),
@@ -113,8 +139,12 @@ export default function DiscoverScreen() {
     // the feed right after the top card.
     const boosted = promos.boosted.map((p) => p.event).filter((e) => !unavailable(e));
     const boostedIds = new Set(boosted.map((e) => e.id));
-    const feed = [...trending.slice(0, 1).filter((e) => !boostedIds.has(e.id)), ...boosted, ...trending.slice(1).filter((e) => !boostedIds.has(e.id))];
     const { pick, label: pickLabel } = pickLabelFor(chosen ?? standInPick(trending, now, day), now);
+    // Two fresh picks open the feed (paid boosts right after the first, as sold), then the most popular.
+    const fresh = freshPicks(freshPool.length ? freshPool : trending, day, (e) => boostedIds.has(e.id) || (!!pick && seriesKey(e) === seriesKey(pick)));
+    const freshSeries = new Set(fresh.map(seriesKey));
+    const popular = trending.filter((e) => !boostedIds.has(e.id) && !freshSeries.has(seriesKey(e)));
+    const feed = [...fresh.slice(0, 1), ...boosted, ...fresh.slice(1), ...popular];
     // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
     // Sold-out shows aren't a plan anyone can make.
     const stories = soon.filter((e, i) => !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
