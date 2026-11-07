@@ -62,6 +62,8 @@ if (existsSync(adminDist)) cpSync(adminDist, join(dist, 'admin'), { recursive: t
 // Static files: PHP endpoints, .htaccess, images
 cpSync(join(here, 'public'), dist, { recursive: true });
 write('assets/styles.css', readFileSync(join(here, 'src/styles.css')));
+// Apple's official badge (developer.apple.com/app-store/marketing/guidelines), shown once appStoreUrl is set.
+write('assets/app-store-badge.svg', readFileSync(join(here, 'src/app-store-badge.svg')));
 
 // Brand kit (brand/): logos as-is, favicon set at the root, tokens loaded before styles.css.
 // Fonts are linked from each page's <head>, so drop the kit's @import to avoid a second request.

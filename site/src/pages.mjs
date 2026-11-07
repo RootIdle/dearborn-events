@@ -44,7 +44,7 @@ ${hasAlt ? `<link rel="alternate" hreflang="en" href="${cfg.url}${altPath('ar', 
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(ogImage ?? cfg.url + '/og-image-1200x630.png')}">
 <meta name="twitter:card" content="summary_large_image">
-${cfg.appleTeamId && cfg.appStoreId ? `<meta name="apple-itunes-app" content="app-id=${cfg.appStoreId}">` : ''}
+${cfg.appStoreUrl && cfg.appStoreId ? `<meta name="apple-itunes-app" content="app-id=${cfg.appStoreId}">` : ''}
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -117,10 +117,10 @@ export function homePage(lang, cfg) {
   const body = `
 <div class="hero"><div class="wrap">
   <div>
-    <span class="pill">${esc(h.eyebrow)}</span>
+    <span class="pill">${esc(cfg.appStoreUrl ? h.eyebrowLive : h.eyebrow)}</span>
     <h1>${esc(h.h1)}</h1>
     <p class="lead">${esc(h.lead)}</p>
-    <form class="waitlist" method="post" action="/waitlist.php">
+    ${cfg.appStoreUrl ? `<a class="store-badge" href="${esc(cfg.appStoreUrl)}"><img src="/assets/app-store-badge.svg" alt="${esc(h.storeAlt)}" width="162" height="54"></a>` : `<form class="waitlist" method="post" action="/waitlist.php">
       <label for="email">${esc(h.waitlistLabel)}</label>
       <div class="row">
         <input id="email" name="email" type="email" required autocomplete="email" placeholder="${esc(h.waitlistPlaceholder)}">
@@ -130,7 +130,7 @@ export function homePage(lang, cfg) {
       </div>
       <p class="notice ok" data-show="joined" hidden>${esc(h.waitlistThanks)}</p>
       <p class="notice err" data-show="error" hidden>${esc(h.waitlistError)}</p>
-    </form>
+    </form>`}
   </div>
   ${phoneMockup(lang)}
 </div></div>

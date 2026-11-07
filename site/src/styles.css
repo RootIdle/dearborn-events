@@ -299,3 +299,7 @@ section { padding: 56px 0; }
 .org-thumbs:empty { display: none; }
 .org-thumbs img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); }
 .submit-form .check a { color: var(--brand-teal); }
+
+/* App Store badge in the hero, once the app is live. Apple's artwork, unaltered; at least 40px tall. */
+.store-badge { display: inline-block; margin-top: 8px; }
+.store-badge img { display: block; height: 54px; width: auto; }
