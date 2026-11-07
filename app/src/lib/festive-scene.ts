@@ -171,10 +171,11 @@ type FoliageSpec = {
   size: [number, number];
   /** Seconds to cross the screen: far (slow), near (fast). */
   dur: [number, number];
-  /** Tumble speed range (radians a second). */
-  flutter: [number, number];
-  rock: number;
-  spin: number;
+  /** How far each piece swings either way as it falls (radians), and how long one swing takes (s). */
+  swing: [number, number];
+  period: [number, number];
+  /** Share of pieces that tumble end over end instead of swinging. */
+  tumble: number;
   rise?: boolean;
   detailColor?: string;
   gloss?: boolean;
@@ -190,87 +191,149 @@ function shaded(path: SkPath, colors: string[], muted: string, detail?: SkPath):
   };
 }
 
+/** Samples a second along each precomputed flight (blended in between, so smooth at 120 Hz too). */
+const RATE = 60;
+
+type FlightInput = { x0: number; y0: number; vt: number; A: number; P: number; th0: number; tumble: number; delay: number; wind: (t: number) => number; exitY: number };
+
 /**
- * Pieces drift through the screen like the real thing: they swing side to side as they fall, rock with the
- * swing and flip over (the back is duller), carried by one wind. Depth z (0 far … 1 near) sets size, speed,
- * sharpness and opacity; near pieces cast a soft shadow on the screen below.
+ * One piece's flight, worked out up front with real physics instead of scripted waves. Air pushes back hard on
+ * the flat of a leaf and barely on its edge, so a tilted leaf glides toward its low side, speeds up through the
+ * middle of a swing, stalls and turns at the end of it, and swings back: the falling-leaf zigzag. The swing keeps
+ * itself going (a self-sustained pendulum), tumblers roll steadily instead, and everything rides one gusty wind.
+ * Returns x, y and tilt per sample, and how long it takes to leave the screen.
  */
-function foliage(s: FoliageSpec, { W, H, dark, scale }: Ctx): Draw {
-  const wind = rand(-40, 60);
+function flight(o: FlightInput) {
+  const g = 650;
+  const kN = g / (o.vt * o.vt);
+  const kT = kN * 0.06;
+  const S = ((2 * Math.PI) / o.P) ** 2;
+  const mu = 1.6 * Math.sqrt(S);
+  const sub = 4; // physics steps per sample
+  const dt = 1 / (RATE * sub);
+  let x = o.x0;
+  let y = o.y0;
+  let vx = 0;
+  let vy = o.vt * 0.5;
+  let th = o.th0;
+  let om = o.tumble;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const ths: number[] = [];
+  for (let i = 0; i < RATE * 16 * sub; i++) {
+    if (i % sub === 0) {
+      xs.push(x);
+      ys.push(y);
+      ths.push(th);
+      if (y > o.exitY) break;
+    }
+    const rx = vx - o.wind(o.delay + i * dt);
+    const s = Math.sin(th);
+    const c = Math.cos(th);
+    const an = -rx * s + vy * c; // air across the leaf
+    const at = rx * c + vy * s; // air along it
+    const fn = kN * an * Math.abs(an);
+    const ft = kT * at * Math.abs(at);
+    vx += (fn * s - ft * c) * dt;
+    vy += (g - fn * c - ft * s) * dt;
+    if (!o.tumble) om += (-S * Math.sin(th) + mu * (1 - ((2 * th) / o.A) ** 2) * om - 0.0003 * at * an) * dt;
+    th += om * dt;
+    x += vx * dt;
+    y += vy * dt;
+  }
+  return { xs, ys, ths, life: xs.length / RATE };
+}
+
+/**
+ * Pieces drift down (or up) through the screen like the real thing: see `flight`. Depth z (0 far … 1 near) sets
+ * size and speed; the farthest go a little soft. The flat of each piece faces you, so its swing shows as a tilt
+ * with slight foreshortening; tumblers narrow to an edge and come back showing their duller side.
+ */
+function foliage(s: FoliageSpec, { W, H, scale }: Ctx): Draw {
+  // One wind for the whole scene: a steady breeze with slow gusts on top.
+  const breeze = rand(-25, 35);
+  const gust = rand(15, 30);
+  const g1 = rand(0, 6.283);
+  const g2 = rand(0, 6.283);
+  const wind = (t: number) => breeze + gust * Math.sin(0.45 * t + g1) * (0.65 + 0.35 * Math.sin(1.1 * t + g2));
+  // Everything is off screen before the scene's closing fade, so nothing fades out in mid-air.
+  const latest = LIFE - 1.7;
+
   const items = Array.from({ length: Math.round(s.count * scale) }, () => {
     const z = Math.random() ** 0.75;
+    const size = lerp(s.size[0], s.size[1], z);
+    const dur = lerp(s.dur[0], s.dur[1], z) * rand(0.9, 1.1);
+    const A = rand(s.swing[0], s.swing[1]);
+    const tumble = Math.random() < s.tumble ? rand(1.8, 3.2) * (Math.random() < 0.5 ? -1 : 1) : 0;
+    const want = (H + size * 2.4) / dur;
+    let delay = rand(0, EMIT);
+    const input = { x0: rand(-0.05, 1.05) * W, y0: -size * 1.2, A, P: rand(s.period[0], s.period[1]), th0: rand(-A, A) * 0.5, tumble, delay, wind, exitY: H + size * 1.2 };
+    // Two passes: guess the drag from the crossing time we want, then correct it by what the flight really took.
+    let f = flight({ ...input, vt: want * 0.8 });
+    f = flight({ ...input, vt: want * 0.8 * (f.life / dur) });
+    if (delay + f.life > latest) delay = Math.max(0, latest - f.life);
     return {
       z,
+      size,
+      delay,
+      xs: f.xs,
+      ys: f.ys,
+      ths: f.ths,
+      n: f.xs.length,
+      yaw: rand(-35, 35),
       piece: Math.floor(Math.random() * s.pieces.length),
-      x0: rand(-0.05, 1.05) * W,
-      delay: rand(0, EMIT),
-      dur: lerp(s.dur[0], s.dur[1], z) * rand(0.9, 1.12),
-      size: lerp(s.size[0], s.size[1], z),
-      drift: wind * (0.4 + z) + rand(-30, 30),
-      sway: rand(14, 40) * (0.5 + z),
-      swayF: rand(0.9, 1.8),
-      ph: rand(0, 6.283),
-      rot0: rand(-40, 40),
-      rock: s.rock * rand(0.6, 1.2),
-      spin: rand(-s.spin, s.spin),
-      flipF: rand(s.flutter[0], s.flutter[1]),
-      flipPh: rand(0, 6.283),
+      tumbles: tumble !== 0,
     };
   }).sort((a, b) => a.z - b.z); // far ones underneath
+
   const pieces = s.pieces;
   const paint = fill();
-  const shadow = fill(dark ? '#000000' : '#3A2A1A');
-  shadow.setMaskFilter(blur(5));
-  const far = blur(2.2);
-  const soft = blur(0.8);
-  const detail = stroke(2.4, s.detailColor ?? '#3B1A08');
+  // Softer corners, so cut-out shapes read as leaves rather than clip art.
+  paint.setPathEffect(Skia.PathEffect.MakeCorner(4));
+  const far = blur(1.4);
+  const detail = stroke(1.6, s.detailColor ?? '#5A2A10');
   const gloss = fill('#FFFFFF');
   gloss.setMaskFilter(blur(1.6));
   const glossRect = Skia.XYWHRect(-36, -34, 26, 13);
   const hasGloss = !!s.gloss;
   const rise = !!s.rise;
+  const DEG = 180 / Math.PI;
 
   return (c, t, env) => {
     'worklet';
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      const u = t - it.delay;
-      if (u < 0 || u > it.dur) continue;
-      const p = u / it.dur;
-      const swing = Math.sin(it.swayF * u + it.ph);
-      const travel = p * (H + it.size * 2.4);
-      const y = (rise ? H + it.size * 1.2 - travel : -it.size * 1.2 + travel) + Math.cos(2 * it.swayF * u + it.ph) * it.size * 0.18;
-      const x = it.x0 + it.drift * p + it.sway * swing;
-      const rot = it.rot0 + it.rock * swing + it.spin * u;
-      const flip = Math.cos(it.flipF * u + it.flipPh);
-      const sx = flip >= 0 ? Math.max(0.07, flip) : Math.min(-0.07, flip);
-      const k = it.size / 100;
+      const f = (t - it.delay) * RATE;
+      if (f < 0 || f >= it.n - 1) continue;
+      const j = Math.floor(f);
+      const k = f - j;
+      const x = it.xs[j] + (it.xs[j + 1] - it.xs[j]) * k;
+      const yy = it.ys[j] + (it.ys[j + 1] - it.ys[j]) * k;
+      const th = it.ths[j] + (it.ths[j + 1] - it.ths[j]) * k;
+      const y = rise ? H - yy : yy;
+      const unit = it.size / 100;
+      // Swingers: the tilt shows as rotation, a little thinner at the ends of a swing.
+      // Tumblers: they roll over, narrowing to an edge and coming back on the other side.
+      const face = it.tumbles ? Math.cos(th) : 1;
+      const sx = it.tumbles ? (face >= 0 ? Math.max(0.08, face) : Math.min(-0.08, face)) : 1;
+      const sy = it.tumbles ? 1 : 0.7 + 0.3 * Math.cos(th);
+      const rot = it.yaw + (it.tumbles ? th * 0.25 : th) * DEG * (rise ? -1 : 1);
       const piece = pieces[it.piece];
-
-      if (it.z > 0.6) {
-        c.save();
-        c.translate(x + 7 * it.z, y + 14 * it.z);
-        c.rotate(rot, 0, 0);
-        c.scale(k * sx, k);
-        shadow.setAlphaf(0.2 * env * it.z);
-        c.drawPath(piece.path, shadow);
-        c.restore();
-      }
 
       c.save();
       c.translate(x, y);
       c.rotate(rot, 0, 0);
-      c.scale(k * sx, k);
-      paint.setShader(flip >= 0 ? piece.front : piece.back);
-      paint.setMaskFilter(it.z < 0.28 ? far : it.z < 0.45 ? soft : null);
-      paint.setAlphaf(env * (0.78 + 0.22 * it.z));
+      c.scale(unit * sx, unit * sy);
+      paint.setShader(face >= 0 ? piece.front : piece.back);
+      paint.setMaskFilter(it.z < 0.22 ? far : null);
+      paint.setAlphaf(env * (0.82 + 0.18 * it.z));
       c.drawPath(piece.path, paint);
       if (piece.detail && it.z >= 0.35) {
-        detail.setAlphaf(env * 0.32 * Math.abs(flip));
+        detail.setAlphaf(env * 0.22 * Math.abs(face));
         c.drawPath(piece.detail, detail);
       }
-      if (hasGloss && flip > 0.25) {
-        gloss.setAlphaf(env * 0.6 * flip);
+      if (hasGloss && face > 0.25) {
+        gloss.setAlphaf(env * 0.5 * face);
         c.drawOval(glossRect, gloss);
       }
       c.restore();
@@ -278,23 +341,24 @@ function foliage(s: FoliageSpec, { W, H, dark, scale }: Ctx): Draw {
   };
 }
 
+// Muted, sun-faded tones that sit on the app's cream and teal instead of shouting over them.
 const AUTUMN = [
-  ['#FF7A45', '#D7262E', '#86121F'],
-  ['#FFC15A', '#F27A1A', '#A8410D'],
-  ['#FFE98A', '#F2B51E', '#B9780C'],
-  ['#E8A866', '#A85A24', '#5E2C10'],
+  ['#E9A25B', '#C2622D', '#7E3518'],
+  ['#F2C46B', '#D9963A', '#9C5E1C'],
+  ['#D98A62', '#A8492E', '#6B2616'],
+  ['#D8B47A', '#A27A45', '#644626'],
 ];
 const EARLY = [
-  ['#D7E58A', '#8DBB3E', '#4A7A22'],
-  ['#F5E68A', '#C9C23E', '#7E8A1E'],
-  ['#F2DE6E', '#D99B2B', '#9A5A14'],
-  ['#C5DD7A', '#79A83A', '#3E6A1E'],
+  ['#D3DC92', '#97B04E', '#5A7A2E'],
+  ['#EEDF92', '#C8B84E', '#86832A'],
+  ['#F0D27A', '#D39A3A', '#93601C'],
+  ['#C6D48A', '#86A44A', '#4C6A2A'],
 ];
 const HALLOWEEN = [
-  ['#FF9A2A', '#E0480F', '#8A1F08'],
-  ['#F0505E', '#A3122A', '#550817'],
-  ['#FFB347', '#D2691E', '#6B2E0E'],
-  ['#C77A3A', '#7A3A14', '#3A1606'],
+  ['#F2A04A', '#D2601E', '#7E2A10'],
+  ['#E0706A', '#A3302E', '#5A1418'],
+  ['#F2B05A', '#C8702A', '#6B3414'],
+  ['#C98A4E', '#84482A', '#40200E'],
 ];
 /** Maple and oval leaves, alternating, in a set of palettes. */
 function leaves(palettes: string[][]) {
@@ -304,7 +368,7 @@ function leaves(palettes: string[][]) {
       [svg(OVAL), svg(OVAL_VEINS)],
     ];
     const pieces = palettes.map((p, i) => shaded(shapes[i % 2][0], p, '#D8C3A0', shapes[i % 2][1]));
-    return foliage({ pieces, count: 30, size: [26, 66], dur: [10, 6.4], flutter: [1.2, 2.8], rock: 42, spin: 50 }, ctx);
+    return foliage({ pieces, count: 14, size: [22, 46], dur: [8.4, 6], swing: [0.45, 0.8], period: [1.5, 2.4], tumble: 0.2 }, ctx);
   };
 }
 
@@ -323,7 +387,7 @@ function petals(ctx: Ctx) {
     front: linear(0, 44, 0, -46, colors, pos),
     back: linear(0, 44, 0, -46, colors.map((x) => mix(x, '#C9809A', 0.3)), pos),
   }));
-  return foliage({ pieces, count: 40, size: [18, 40], dur: [10, 6.5], flutter: [2.2, 4], rock: 40, spin: 90, detailColor: '#C2185B' }, ctx);
+  return foliage({ pieces, count: 26, size: [14, 30], dur: [9, 6.5], swing: [0.5, 0.9], period: [1, 1.6], tumble: 0.35, detailColor: '#C2185B' }, ctx);
 }
 
 function hearts(ctx: Ctx) {
@@ -336,7 +400,7 @@ function hearts(ctx: Ctx) {
     ['#FFE0D6', '#F4A6A0', '#B5655E'],
     ['#FF7A8A', '#D6002F', '#7A0019'],
   ].map((colors) => ({ path, front: lit(colors), back: lit(colors.map((x) => mix(x, '#3A0010', 0.3))) }));
-  return foliage({ pieces, count: 24, size: [18, 46], dur: [12, 8], flutter: [0.5, 1.1], rock: 16, spin: 8, rise: true, gloss: true }, ctx);
+  return foliage({ pieces, count: 16, size: [18, 40], dur: [10, 7.5], swing: [0.15, 0.3], period: [2.6, 3.6], tumble: 0, rise: true, gloss: true }, ctx);
 }
 
 function clover(ctx: Ctx) {
@@ -348,7 +412,7 @@ function clover(ctx: Ctx) {
     ['#B6EA7E', '#4CC064', '#1F8A45'],
     ['#7ED68A', '#22A06B', '#0E6142'],
   ].map((p) => shaded(path, p, '#B9D6B0', detail));
-  return foliage({ pieces, count: 24, size: [22, 46], dur: [10.5, 6.8], flutter: [1.2, 2.6], rock: 30, spin: 60, detailColor: '#0B4A26' }, ctx);
+  return foliage({ pieces, count: 16, size: [20, 40], dur: [8.4, 6], swing: [0.4, 0.7], period: [1.5, 2.2], tumble: 0.2, detailColor: '#0B4A26' }, ctx);
 }
 
 /* ───────────────────────── snow ───────────────────────── */
