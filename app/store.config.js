@@ -37,10 +37,10 @@ ENGLISH AND ARABIC
 Use the whole app in English or العربية, with a full right-to-left layout.
 
 NO ACCOUNT NEEDED
-Browse every event as a guest. Sign in with your email only when you want to save events or RSVP. No ad trackers and no third-party analytics.
+Browse every event as a guest. Sign in with Apple, Google or your email only when you want to save events or RSVP. No ad trackers and no third-party analytics.
 
 FOR LOCAL BUSINESSES
-Want to be the featured business of the day or week? Visit exploredearborn.com/advertise.
+Hosting an event? Boost it or feature it at the top of the app for 7 or 14 days. Visit exploredearborn.com/promote.
 
 ${disclaimer.en}`,
   releaseNotes: 'Welcome to Explore Dearborn! Find events, save your plans and get city alerts, in English and Arabic.',
@@ -71,10 +71,10 @@ const ar = {
 استخدم التطبيق كاملًا بالعربية أو بالإنجليزية، مع تصميم كامل من اليمين إلى اليسار.
 
 لا حاجة إلى حساب
-تصفح كل الفعاليات كضيف. سجّل الدخول ببريدك الإلكتروني فقط عندما تريد حفظ الفعاليات أو تأكيد حضورك. لا متتبعات إعلانية ولا أدوات تحليل من أطراف خارجية.
+تصفح كل الفعاليات كضيف. سجّل الدخول عبر Apple أو Google أو بريدك الإلكتروني فقط عندما تريد حفظ الفعاليات أو تأكيد حضورك. لا متتبعات إعلانية ولا أدوات تحليل من أطراف خارجية.
 
 لأصحاب الأعمال المحلية
-هل تريد أن يكون عملك هو المميز لليوم أو للأسبوع؟ زر exploredearborn.com/ar/advertise
+هل تنظّم فعالية؟ عزّزها أو اجعلها مميزة في أعلى التطبيق لمدة 7 أو 14 يومًا. زر exploredearborn.com/ar/promote
 
 ${disclaimer.ar}`,
   releaseNotes: 'مرحبًا بك في Explore Dearborn! اكتشف الفعاليات واحفظ خططك واحصل على تنبيهات المدينة، بالعربية والإنجليزية.',
@@ -124,14 +124,14 @@ module.exports = {
       demoRequired: true,
       notes: `No account is needed to browse: tap "Explore as guest" on the welcome screen.
 
-An account is needed to save events and RSVP (Interested / Going). Regular users sign in with a 6-digit code sent to their email. The demo account skips the email: enter appreview@exploredearborn.com, tap Continue with email, then enter the 6-digit password above in the code field.
+An account is needed to save events and RSVP (Interested / Going). Regular users sign in with Apple, Google, or a 6-digit code sent to their email. The demo account skips the email: enter appreview@exploredearborn.com, tap Continue with email, then enter the 6-digit password above in the code field.
 
 Account deletion: Profile > Delete account.
 Language: Profile > Language switches the whole app to Arabic (right-to-left).
 
-Event data comes from the City of Dearborn's public calendar feed and public posts by local organizations (via the official Instagram API), reviewed by us before publishing. The app is independent and not affiliated with the City; this is stated in the app, the listing and the website.
+Event data comes from public calendars (the City of Dearborn, the library, local venues) and from organizers who submit their events on our website, reviewed by us before publishing. The app is independent and not affiliated with the City; this is stated in the app, the listing and the website.
 
-"Featured" business cards are paid placements sold on our website (not in the app) and are labeled Sponsored.`,
+"Featured" event cards and boosted events are paid placements sold on our website (not in the app); Featured cards carry a FEATURED label.`,
     },
   },
 };

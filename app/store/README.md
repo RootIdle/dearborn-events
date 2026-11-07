@@ -45,14 +45,14 @@ and clear anything the reviewer saved. If a reviewer deletes the account, just c
 | User Content → **Other User Content** (saved events, Interested / Going, likes) | Yes | No | App Functionality |
 | Identifiers → **Device ID** (random per-install ID: guest likes, sponsor counts, daily active devices) | **No** | No | App Functionality, Analytics, Third-Party Advertising |
 | Usage Data → **Product Interaction** (last time a signed-in user opened the app) | Yes | No | Analytics |
-| Usage Data → **Advertising Data** (views/taps on featured business cards) | **No** | No | Analytics, Third-Party Advertising |
+| Usage Data → **Advertising Data** (views/taps on featured and boosted events) | **No** | No | Analytics, Third-Party Advertising |
 
 Not collected: location, contacts, photos, browsing history, purchases, diagnostics/crash data,
 financial info, health. Calendar access is write-only (we never read it), so it isn't "collected".
 Language preference stays on the device. Weather comes from the National Weather Service for a fixed
 Dearborn location; nothing about the user is sent, so it isn't "collected".
 
-When we turn on **Google sign-in** (profile photo) add User Content → Photos, linked, App Functionality.
+Google sign-in is on and saves the profile photo: add User Content → **Photos or Videos**, linked, App Functionality.
 When we add **push notifications**, nothing new to declare (a push token is not a listed data type).
 If we ever add crash reporting or analytics SDKs, update this.
 
@@ -61,14 +61,13 @@ Privacy policy URL: https://exploredearborn.com/privacy/ (already matches the ta
 ## Other App Store Connect answers
 
 - **Content Rights:** "Does your app contain, show, or access third-party content?" **Yes**, and we
-  have the rights: public City calendar feed, public Instagram posts via Meta's official API,
-  shown with their source.
-- **Age rating:** 4+. Answer "None" to everything. If asked about advertising: yes (sponsored
-  business cards, labeled). User-generated content: no (attendee names only; no posts or messages).
+  have the rights: public calendars (City, library, venues) and events organizers submit
+  themselves, shown with their source.
+- **Age rating:** 4+. Answer "None" to everything. If asked about advertising: yes (paid Featured
+  and boosted events, sold on the website). User-generated content: no (attendee names only; no posts or messages).
   Web access: no unrestricted browser.
 - **Encryption:** handled. `usesNonExemptEncryption: false` in app.json (HTTPS only).
-- **Sign in with Apple:** not required while email is the only sign-in method. It must be enabled
-  (`EXPO_PUBLIC_AUTH_APPLE=1`) before or together with Google sign-in (guideline 4.8).
+- **Sign in with Apple:** on, alongside Google (guideline 4.8). ✓
 - **Account deletion:** Profile → Delete account (guideline 5.1.1(v)). ✓
 - **Price:** Free. Availability: United States to start.
 
