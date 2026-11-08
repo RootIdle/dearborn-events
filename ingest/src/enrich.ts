@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
-import { HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
@@ -218,11 +218,30 @@ function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: 
   };
 }
 
+/** Puts the catalog's facility hours on matching venues (by name or address), and clears hours no longer listed. */
+async function syncFacilityHours(db: SupabaseClient) {
+  const { data: venues, error } = await db.from('venues').select('id, name, address, hours');
+  if (error) throw error;
+  let changed = 0;
+  for (const v of venues ?? []) {
+    const text = `${v.name ?? ''} ${v.address ?? ''}`;
+    const hours = FACILITY_HOURS.find((f) => f.match.test(text))?.hours ?? null;
+    if (JSON.stringify(hours) === JSON.stringify(v.hours ?? null)) continue;
+    const { error: upErr } = await db.from('venues').update({ hours }).eq('id', v.id);
+    if (upErr) throw upErr;
+    changed++;
+  }
+  if (changed) console.log(`  facility hours updated on ${changed} venue(s)`);
+}
+
 export async function enrich(db: SupabaseClient) {
   console.log('[enrich]');
 
   // 0. Reviewed corrections from event pages (the feed just put its own values back).
   const corrected = await applyCorrections(db);
+
+  // Opening hours for city facilities (catalog FACILITY_HOURS), on every venue that is one of them.
+  await syncFacilityHours(db);
 
   // 1. Organizers
   const { data: orgRows, error: orgErr } = await db

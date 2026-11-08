@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar-stack';
 import { priceDetailOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
+import { FacilityHoursCard } from '@/components/facility-hours';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
@@ -23,7 +24,7 @@ import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
-import { formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
+import { asOfNextDate, formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
 import { ticketInfo } from '@/lib/expect';
 import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
@@ -210,6 +211,9 @@ export default function EventDetailScreen() {
               />
             ) : null}
           </View>
+
+          {/* Opening hours of the city building it's at, for that day (closures included). */}
+          {event.venue?.hours ? <FacilityHoursCard hours={event.venue.hours} day={asOfNextDate(event).starts_at} /> : null}
 
           {/* Holidays: a quick spin on the day, before the fun fact. */}
           {event.kind === 'observance' && story.why ? (

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { getLang, t } from '@/i18n';
-import { compactWhen } from '@/lib/dates';
+import { compactWhen, startOfDay } from '@/lib/dates';
 import { getDeviceId } from '@/lib/device-id';
 import { supabase } from '@/lib/supabase';
 
@@ -59,7 +59,7 @@ export type EventItem = {
   /** Daily hours of a long run listed as one all-day event ("9:30 AM – 5 PM"), from the venue. */
   hours_text: string | null;
   category: Category | null;
-  venue: { name: string; address: string | null; lat: number | null; lng: number | null } | null;
+  venue: { name: string; address: string | null; lat: number | null; lng: number | null; hours?: FacilityHours | null } | null;
   source: { slug: string; name: string } | null;
   organizer: Organizer | null;
 };
@@ -95,7 +95,7 @@ export type Alert = {
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
   'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
-  'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng), source:sources(slug, name), ' +
+  'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng, hours), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
 /** Event text in the current language, falling back to English until a translation exists. */
@@ -280,6 +280,40 @@ export async function getAttendees(eventId: string, limit = 50): Promise<Attende
   const { data, error } = await supabase.rpc('event_attendees', { p_event_id: eventId, p_limit: limit });
   if (error) throw error;
   return (data ?? []) as Attendee[];
+}
+
+/** Opening hours of a city facility (ingest/src/catalog.ts FACILITY_HOURS). Weekday keys: "0" = Sunday. */
+export type FacilityHours = {
+  days: Record<string, [string, string][]>;
+  closed?: { days: number[]; from: string; to: string }[];
+  closures?: string;
+  note?: string;
+  source: string;
+};
+
+/**
+ * The city's closure notice for a facility on a Dearborn day ("Veterans Day (DAC, Court, Libraries) CLOSED"),
+ * or null. `pattern` is the facility's own name pattern from its hours.
+ */
+export async function facilityClosure(day: Date, pattern: string): Promise<string | null> {
+  const from = startOfDay(day);
+  const { data, error } = await supabase
+    .from('events')
+    .select('title, title_ar')
+    .eq('kind', 'notice')
+    .ilike('title', '%clos%')
+    .gte('starts_at', from.toISOString())
+    .lt('starts_at', startOfDay(day, 1).toISOString())
+    .limit(20);
+  if (error) throw error;
+  let re: RegExp;
+  try {
+    re = new RegExp(pattern, 'i');
+  } catch {
+    return null;
+  }
+  const hit = (data ?? []).find((e) => re.test(e.title));
+  return hit ? (getLang() === 'ar' && hit.title_ar) || hit.title : null;
 }
 
 /** Hearts someone on an event's Going list, or takes the heart back. Returns whether it's on now. */

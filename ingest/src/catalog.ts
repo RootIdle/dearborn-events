@@ -606,3 +606,56 @@ export const HOLIDAY_IMAGES: { match: RegExp; image: string; license: string }[]
   { match: /first day of fall|fall begins|first day of autumn/i, image: 'https://live.staticflickr.com/4492/37340422850_9d7e8303df_b.jpg', license: 'CC0 · https://www.flickr.com/photos/151415985@N06/37340422850' },
   { match: /daylight saving/i, image: 'https://live.staticflickr.com/7731/17623616424_2c26dac516_b.jpg', license: 'CC0 · https://www.flickr.com/photos/132795455@N08/17623616424' },
 ];
+
+export type FacilityHours = {
+  /** Open periods per weekday (0 = Sunday), 24-hour Dearborn time. A missing day is closed. */
+  days: Record<string, [string, string][]>;
+  /** Seasonal closures: those weekdays are closed between MM-DD dates (inclusive). */
+  closed?: { days: number[]; from: string; to: string }[];
+  /** How the city's closure notices name this place (JS regex, case-insensitive), e.g. "Veterans Day (DAC, Court, Libraries) CLOSED". */
+  closures?: string;
+  note?: string;
+  source: string;
+};
+
+/**
+ * Opening hours for city facilities, from the official pages (checked 2026-11-07). Matched against a venue's name
+ * or address. Left out on purpose: the Ice Skating Center (dearborn.gov lists "Sunday - Saturday: 8 a.m. - 1 p.m.",
+ * which contradicts its weekday line) and the DPW yard (no posted weekday hours, only third-Saturday drop-off).
+ */
+export const FACILITY_HOURS: { match: RegExp; hours: FacilityHours }[] = [
+  {
+    match: /dearborn administrative center|16901 michigan/i,
+    hours: {
+      days: { 1: [['08:00', '17:00']], 2: [['08:00', '17:00']], 3: [['08:00', '17:00']], 4: [['08:00', '17:00']], 5: [['08:00', '17:00']] },
+      closures: '\b(DAC|Administrative)\b',
+      source: 'https://dearborn.gov/government/mayors-office-city-departments/city-clerks-office',
+    },
+  },
+  {
+    match: /ford community & perform\w* arts center|15801 michigan/i,
+    hours: {
+      days: {
+        0: [['08:00', '17:00']],
+        1: [['05:30', '21:00']], 2: [['05:30', '21:00']], 3: [['05:30', '21:00']], 4: [['05:30', '21:00']], 5: [['05:30', '21:00']],
+        6: [['08:00', '20:00']],
+      },
+      closures: '\b(The Center)\b',
+      note: 'Service desk: Mon-Fri 8 AM-6 PM',
+      source: 'https://dearborn.gov/thecenter',
+    },
+  },
+  {
+    match: /henry ford centennial library|16301 michigan/i,
+    hours: {
+      days: {
+        0: [['13:00', '17:00']],
+        1: [['10:00', '20:00']], 2: [['10:00', '20:00']], 3: [['10:00', '20:00']], 4: [['10:00', '20:00']],
+        5: [['10:00', '17:30']], 6: [['10:00', '17:30']],
+      },
+      closed: [{ days: [0], from: '05-25', to: '08-31' }],
+      closures: '\b(Librar(y|ies)|HFCL)\b',
+      source: 'https://dearbornlibrary.org/about/',
+    },
+  },
+];

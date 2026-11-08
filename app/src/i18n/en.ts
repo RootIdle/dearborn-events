@@ -281,6 +281,12 @@ export const en = {
     allClearMsg: 'Closures, siren tests, election days and other city notices show up here.',
     loadError: 'Couldn’t load alerts',
   },
+  hours: {
+    title: 'Hours',
+    closed: 'Closed',
+    seasonal: 'Closed {days}, {from} – {to}',
+    from: 'Hours from {site}',
+  },
   attendees: {
     hidden: {
       one: '+ {count} person who keeps their plans private',

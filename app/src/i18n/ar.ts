@@ -328,6 +328,12 @@ export const ar: Dictionary = {
     allClearMsg: 'تظهر هنا الإغلاقات واختبارات صفارات الإنذار وأيام الانتخابات وغيرها من إشعارات المدينة.',
     loadError: 'تعذّر تحميل التنبيهات',
   },
+  hours: {
+    title: 'ساعات العمل',
+    closed: 'مغلق',
+    seasonal: 'مغلق أيام {days} من {from} إلى {to}',
+    from: 'المصدر: {site}',
+  },
   attendees: {
     hidden: {
       zero: '',
