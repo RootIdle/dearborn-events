@@ -212,8 +212,10 @@ export default function EventDetailScreen() {
             ) : null}
           </View>
 
-          {/* Opening hours of the city building it's at, for that day (closures included). */}
-          {event.venue?.hours ? <FacilityHoursCard hours={event.venue.hours} day={asOfNextDate(event).starts_at} /> : null}
+          {/* Opening hours of the city building it's at, for that day (closures included); hidden for evening meetings and shows. */}
+          {event.venue?.hours ? (
+            <FacilityHoursCard hours={event.venue.hours} day={asOfNextDate(event).starts_at} allDay={asOfNextDate(event).all_day} />
+          ) : null}
 
           {/* Holidays: a quick spin on the day, before the fun fact. */}
           {event.kind === 'observance' && story.why ? (

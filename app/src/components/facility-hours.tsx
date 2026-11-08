@@ -16,11 +16,13 @@ import { compactWhen, TZ } from '@/lib/dates';
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
-/** Weekday (0 = Sunday) and MM-DD of a moment, in Dearborn. */
+/** Weekday (0 = Sunday), MM-DD and "HH:MM" of a moment, in Dearborn. */
 function dearbornDay(d: Date) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: '2-digit', day: '2-digit' }).formatToParts(d);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ, weekday: 'short', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  return { weekday: WEEKDAY_INDEX[get('weekday')] ?? 0, md: `${get('month')}-${get('day')}` };
+  return { weekday: WEEKDAY_INDEX[get('weekday')] ?? 0, md: `${get('month')}-${get('day')}`, hm: `${get('hour')}:${get('minute')}` };
 }
 
 /** "8 AM", "5:30 PM" (or the Arabic equivalent) from "HH:MM". */
@@ -42,14 +44,17 @@ const ranges = (periods: [string, string][]) => periods.map(([a, b]) => `${clock
  * Opening hours of the city facility an event is at, for the day of the event: "Wed: 8 AM – 5 PM", or "Closed"
  * when the building is shut that weekday or the city has posted a closure ("Veterans Day (DAC…) CLOSED").
  * Tap for the whole week. Only for facilities with hours from an official page (venues.hours).
+ * Hidden when a timed event starts outside opening hours (a 7 PM council meeting, a Saturday-night show):
+ * "8 AM – 5 PM" there would read as if the event's building were shut. A posted closure always shows.
  */
-export function FacilityHoursCard({ hours, day }: { hours: FacilityHours; day: string }) {
+export function FacilityHoursCard({ hours, day, allDay }: { hours: FacilityHours; day: string; allDay: boolean }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
   const when = new Date(day);
-  const { weekday, md } = dearbornDay(when);
+  const { weekday, md, hm } = dearbornDay(when);
   const { data: closure } = useAsync(() => (hours.closures ? facilityClosure(when, hours.closures) : Promise.resolve(null)), [day, hours.closures]);
   const periods = closure ? [] : periodsOn(hours, weekday, md);
+  const duringHours = periods.some(([a, b]) => hm >= a && hm < b);
   const label = compactWhen(day, true).day;
   const site = (() => {
     try {
@@ -60,6 +65,8 @@ export function FacilityHoursCard({ hours, day }: { hours: FacilityHours; day: s
   })();
   const weekdayName = (d: number) =>
     new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 0, 1 + d))); // Jan 1, 2023 was a Sunday
+
+  if (!allDay && !closure && !duringHours) return null;
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
