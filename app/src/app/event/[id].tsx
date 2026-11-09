@@ -13,7 +13,7 @@ import { EventArtwork } from '@/components/event-artwork';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
-import { SmoothHeight } from '@/components/smooth-height';
+import { Collapse } from '@/components/collapse';
 import { ThemedText } from '@/components/themed-text';
 import { VenueMap } from '@/components/venue-map';
 import { Brand, Radius, Spacing } from '@/constants/theme';
@@ -248,7 +248,7 @@ export default function EventDetailScreen() {
                 </ThemedText>
                 <SymbolView name={allDates ? 'chevron.up' : 'chevron.down'} tintColor={theme.tint} size={12} />
               </Pressable>
-              <SmoothHeight>{allDates ? <DateList dates={dates} /> : null}</SmoothHeight>
+              <Collapse open={allDates}><DateList dates={dates} /></Collapse>
             </View>
           ) : null}
 

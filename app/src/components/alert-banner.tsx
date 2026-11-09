@@ -3,7 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { SmoothHeight } from '@/components/smooth-height';
+import { Collapse } from '@/components/collapse';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -41,15 +41,13 @@ export function AlertBanner({ alerts }: { alerts: Alert[] }) {
       <Row alert={alerts[0]} />
       {rest.length ? (
         <>
-          <SmoothHeight>
-            {open ? (
-              <View style={styles.stack}>
-                {rest.map((a) => (
-                  <Row key={a.id} alert={a} />
-                ))}
-              </View>
-            ) : null}
-          </SmoothHeight>
+          <Collapse open={open}>
+            <View style={styles.stack}>
+              {rest.map((a) => (
+                <Row key={a.id} alert={a} />
+              ))}
+            </View>
+          </Collapse>
           <Pressable
             onPress={() => setOpen((v) => !v)}
             hitSlop={6}
