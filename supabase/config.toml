@@ -462,6 +462,13 @@ verify_jwt = true
 [functions.welcome-email]
 verify_jwt = true
 
+# The iCal link in the going email opens from any mail app, without sign-in; it only reads published event details.
+[functions.event-ics]
+verify_jwt = false
+
+[functions.going-email]
+verify_jwt = true
+
 # Weekly newsletter: unsubscribe links must work without sign-in; sending checks the service role or an admin itself.
 [functions.newsletter]
 verify_jwt = false

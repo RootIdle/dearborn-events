@@ -80,7 +80,7 @@ export default function CityScreen() {
         </Pressable>
       ) : null}
 
-      {data?.alerts[0] ? <AlertBanner alert={data.alerts[0]} moreCount={data.alerts.length - 1} /> : null}
+      {data?.alerts[0] ? <AlertBanner alerts={data.alerts} /> : null}
       <ScrollView horizontal style={hScrollStyles().scroller} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         {(Object.keys(FILTERS) as FilterKey[]).map((k) => (
           <Chip key={k} label={t(`city.filters.${k}` as TKey)} selected={filter === k} onPress={() => setFilter(k)} />

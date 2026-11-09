@@ -31,14 +31,19 @@ async function clearUploads(userId: string, keep?: string) {
 }
 
 /**
- * Lets the person pick a photo (cropped square), shrinks it, uploads it and makes it their profile photo.
+ * Lets the person pick a photo, squares it keeping the top of the picture (where faces are: the system's crop
+ * screen was cutting heads off), shrinks it, uploads it and makes it their profile photo.
  * Returns false when they cancel. Their previous upload is deleted.
  */
 export async function pickProfilePhoto(userId: string): Promise<boolean> {
-  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
   if (picked.canceled || !picked.assets[0]) return false;
 
-  const ctx = ImageManipulator.manipulate(picked.assets[0].uri);
+  const { uri, width, height } = picked.assets[0];
+  const side = Math.min(width, height);
+  const ctx = ImageManipulator.manipulate(uri);
+  // Tall photos: a little off the top at most. Wide photos: the middle.
+  ctx.crop({ originX: Math.round((width - side) / 2), originY: Math.round((height - side) * 0.15), width: side, height: side });
   ctx.resize({ width: SIZE, height: SIZE });
   const image = await ctx.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });

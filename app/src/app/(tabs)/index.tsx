@@ -122,11 +122,9 @@ export default function DiscoverScreen() {
     const now = new Date();
     // Pick of the day loads alongside the rest.
     const pickRequest = getPick().catch(() => null);
-    const [soon, reminders, trending, freshPool, forYou, saved, promos, alerts, holidays] = await Promise.all([
-      // Stories: real events this month (at least the next week). Closures and trash pickup live in the City tab.
+    const [soon, trending, freshPool, forYou, saved, promos, alerts, holidays] = await Promise.all([
+      // Happening soon: real events this month (at least the next week). Anything city-related lives in the City tab.
       getEvents({ from: now, to: startOfDay(now, Math.max(7, daysLeftInMonth(now))), kinds: ['event'], limit: 150 }),
-      // Pinned first: seasons, clock changes, election day, early voting, school closures (next 30 days).
-      getEvents({ from: now, to: startOfDay(now, 30), important: true, limit: 6 }).catch(() => []),
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
       // The pool the two fresh picks rotate through: further ahead, so a show a month out still gets its day.
       getTrending({ from: now, to: startOfDay(now, FRESH_DAYS) }, 80).catch(() => []),
@@ -140,7 +138,7 @@ export default function DiscoverScreen() {
     ]);
     const chosen = await pickRequest;
     const day = dayNumber(now);
-    // Boosted events (paid; Featured includes Boost) go first: in Happening soon after the reminders, and in
+    // Boosted events (paid; Featured includes Boost) go first: in Happening soon, and in
     // the feed right after the top card.
     const boosted = promos.boosted.map((p) => p.event).filter((e) => !unavailable(e));
     const boostedIds = new Set(boosted.map((e) => e.id));
@@ -152,11 +150,11 @@ export default function DiscoverScreen() {
     const feed = [...fresh.slice(0, 1), ...boosted, ...fresh.slice(1), ...popular];
     // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
     // Sold-out shows aren't a plan anyone can make.
-    const stories = soon.filter((e, i) => !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
+    const stories = soon.filter((e, i) => !!e.image_url && !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
     const withFacts = feed.filter((e) => e.fun_fact);
     return {
-      // Reminders, then paid boosts, then this month's big seasonal events (Halloween in October…), then the rest.
-      stories: [...reminders, ...boosted, ...seasonFirst(stories.filter((e) => !boostedIds.has(e.id)), seriesKey, soon, now).slice(0, 20)],
+      // Paid boosts, then this month's big seasonal events (Halloween in October…), then the rest. Only with a picture.
+      stories: [...boosted.filter((e) => e.image_url), ...seasonFirst(stories.filter((e) => !boostedIds.has(e.id)), seriesKey, soon, now).slice(0, 20)],
       pick,
       pickLabel,
       // One card per series, so the feed doesn't repeat itself.
@@ -234,7 +232,7 @@ export default function DiscoverScreen() {
 
         {data?.alerts[0] ? (
           <View style={styles.pad}>
-            <AlertBanner alert={data.alerts[0]} moreCount={data.alerts.length - 1} />
+            <AlertBanner alerts={data.alerts} />
           </View>
         ) : null}
 

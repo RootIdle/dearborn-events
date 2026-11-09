@@ -19,11 +19,11 @@ import { supabase } from '@/lib/supabase';
  *               phone for the exact moment (lib/city-alerts.ts)
  * Off until the user turns them on. Nothing is sent to a device that hasn't opted in.
  */
-export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean; on_sale: boolean; city_alerts: boolean };
+export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean; on_sale: boolean; city_alerts: boolean; hearts: boolean };
 export type NotifyState = { enabled: boolean; prefs: NotifyPrefs };
 
 const KEY = 'notify-settings';
-const DEFAULTS: NotifyState = { enabled: false, prefs: { new_events: true, updates: true, reminders: true, on_sale: true, city_alerts: true } };
+const DEFAULTS: NotifyState = { enabled: false, prefs: { new_events: true, updates: true, reminders: true, on_sale: true, city_alerts: true, hearts: true } };
 
 /** Remote push needs a real build of the app; Expo Go can't receive it. */
 export const pushAvailable = Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Platform.OS !== 'web';
@@ -34,7 +34,10 @@ Notifications.setNotificationHandler({
 
 export async function getNotifyState(): Promise<NotifyState> {
   const raw = await AsyncStorage.getItem(KEY).catch(() => null);
-  return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+  if (!raw) return DEFAULTS;
+  const saved = JSON.parse(raw) as NotifyState;
+  // Settings added since this was saved start on.
+  return { ...DEFAULTS, ...saved, prefs: { ...DEFAULTS.prefs, ...saved.prefs } };
 }
 
 async function saveState(s: NotifyState) {

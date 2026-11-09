@@ -22,8 +22,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
-import { eventDetails, eventStory, eventText, getAttendees, getEvent, getRelated, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
-import { asOfNextDate, formatCardWhen, formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
+import { eventDetails, eventStory, eventText, getAttendees, getEvent, getRelated, logPromotion, sendGoingEmail, promotionFor, type Attendee, type EventItem } from '@/lib/api';
+import { asOfNextDate, formatCardWhen, formatEventDates, formatEventWhen, formatMonth, formatShortDate, formatTime, upcomingDates } from '@/lib/dates';
 import { expectations, ticketInfo } from '@/lib/expect';
 import { useAuth } from '@/lib/auth';
 import { useLikes } from '@/lib/likes';
@@ -43,7 +43,7 @@ export default function EventDetailScreen() {
   const insets = useSafeAreaInsets();
   const { statuses, setStatus, version } = useSaved();
   const [expanded, setExpanded] = useState(false);
-  // The When tile shows a few dates; tapping it lists them all.
+  // Events on several dates stay folded until someone asks to see them.
   const [allDates, setAllDates] = useState(false);
   const { liked, toggleLike } = useLikes();
   const { user, profile } = useAuth();
@@ -66,6 +66,10 @@ export default function EventDetailScreen() {
     }
     clearTimeout(tapTimer.current);
     tapTimer.current = null;
+    if (!user) {
+      router.push('/sign-in');
+      return;
+    }
     if (!liked.has(id)) toggleLike(id);
     pop.setValue(0);
     Animated.sequence([
@@ -97,6 +101,7 @@ export default function EventDetailScreen() {
       return;
     }
     if (!(await setStatus(e.id, 'going'))) return;
+    sendGoingEmail(e.id);
     // Offer a reminder too, unless notifications are already on (or can't work in this build).
     const notify = await getNotifyState();
     const offerReminder = pushAvailable && !notify.enabled;
@@ -146,8 +151,9 @@ export default function EventDetailScreen() {
   // Only web links: a listing can't make the app open another app or a scheme.
   const webUrl = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
   const heroHeight = event.image_url && aspect ? Math.min(HERO_MAX, Math.max(HERO_MIN, width / aspect)) : HERO_HEIGHT;
-  const whenLine = formatEventWhen(event, allDates);
-  const whenText = whenLine.includes('\n') ? null : `${formatEventDates(event)} · ${whenLine}`;
+  const dates = upcomingDates(event);
+  const whenLine = dates.length ? '' : formatEventWhen(event);
+  const whenText = dates.length ? formatEventDates(event) : whenLine.includes('\n') ? null : `${formatEventDates(event)} · ${whenLine}`;
   const canTicket = !!event.ticket_url && !cancelled && !event.sold_out;
   const openTickets = () => {
     if (data?.promotionId) logPromotion(data.promotionId, 'ticket');
@@ -199,25 +205,22 @@ export default function EventDetailScreen() {
               </ThemedText>
             ) : null}
             <View style={styles.whenRow}>
-              {/* Every date lives here; tap to see the ones past the first few. */}
-              <Pressable disabled={!hiddenDateCount(event)} onPress={() => setAllDates((v) => !v)} style={{ flex: 1 }}>
-                <SmoothHeight>
-                  {whenText ? (
+              <View style={{ flex: 1 }}>
+                {whenText ? (
+                  <ThemedText style={styles.subline} themeColor="textSecondary">
+                    {whenText}
+                  </ThemedText>
+                ) : (
+                  <>
                     <ThemedText style={styles.subline} themeColor="textSecondary">
-                      {whenText}
+                      {formatEventDates(event)}
                     </ThemedText>
-                  ) : (
-                    <>
-                      <ThemedText style={styles.subline} themeColor="textSecondary">
-                        {formatEventDates(event)}
-                      </ThemedText>
-                      <ThemedText style={styles.sublineSmall} themeColor="textSecondary">
-                        {whenLine}
-                      </ThemedText>
-                    </>
-                  )}
-                </SmoothHeight>
-              </Pressable>
+                    <ThemedText style={styles.sublineSmall} themeColor="textSecondary">
+                      {whenLine}
+                    </ThemedText>
+                  </>
+                )}
+              </View>
               {/* Holidays are already in the phone's calendar. */}
               {!cancelled && event.kind !== 'observance' ? (
                 <Pressable
@@ -231,6 +234,23 @@ export default function EventDetailScreen() {
               ) : null}
             </View>
           </View>
+
+          {dates.length ? (
+            <View>
+              <Pressable
+                onPress={() => setAllDates((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: allDates }}
+                style={({ pressed }) => [styles.datesToggle, { backgroundColor: theme.tintSoft, opacity: pressed ? 0.75 : 1 }]}>
+                <SymbolView name="calendar" tintColor={theme.tint} size={16} />
+                <ThemedText style={[styles.datesToggleText, { color: theme.tint }]}>
+                  {allDates ? t('event.hideDates') : t('event.viewDates', { count: dates.length })}
+                </ThemedText>
+                <SymbolView name={allDates ? 'chevron.up' : 'chevron.down'} tintColor={theme.tint} size={12} />
+              </Pressable>
+              <SmoothHeight>{allDates ? <DateList dates={dates} /> : null}</SmoothHeight>
+            </View>
+          ) : null}
 
           {!cancelled && attendable ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
 
@@ -506,6 +526,35 @@ export default function EventDetailScreen() {
   );
 }
 
+/** Every date on its own row, day on the left and time on the right, under a heading for each month. */
+function DateList({ dates }: { dates: ReturnType<typeof upcomingDates> }) {
+  const theme = useTheme();
+  const months = new Set(dates.map((d) => formatMonth(d.starts_at)));
+  return (
+    <View style={styles.dateList}>
+      {dates.map((d, i) => {
+        const month = formatMonth(d.starts_at);
+        const showMonth = months.size > 1 && (i === 0 || formatMonth(dates[i - 1].starts_at) !== month);
+        const time = d.all_day ? t('dates.allDay') : d.ends_at ? `${formatTime(d.starts_at)} – ${formatTime(d.ends_at)}` : formatTime(d.starts_at);
+        const cancelled = d.status === 'cancelled';
+        const extra = [d.label, d.location?.split(',')[0], cancelled ? t('event.cancelled') : null].filter(Boolean).join(' · ');
+        return (
+          <View key={d.starts_at}>
+            {showMonth ? <ThemedText style={styles.dateMonth} themeColor="textSecondary">{month}</ThemedText> : null}
+            <View style={[styles.dateRow, { borderTopColor: theme.border }, showMonth || i === 0 ? { borderTopWidth: 0 } : null]}>
+              <View style={{ flex: 1 }}>
+                <ThemedText style={[styles.dateDay, cancelled && { textDecorationLine: 'line-through' }]}>{formatShortDate(d.starts_at)}</ThemedText>
+                {extra ? <ThemedText style={styles.dateExtra} themeColor="textSecondary">{extra}</ThemedText> : null}
+              </View>
+              <ThemedText style={styles.dateTime} themeColor="textSecondary">{time}</ThemedText>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** One line of "You might also like": photo, name, when and where, price, heart. */
 function RelatedRow({ event }: { event: EventItem }) {
   const place = event.venue?.name ?? event.location_text?.split(',')[0];
@@ -670,6 +719,14 @@ const styles = StyleSheet.create({
   goingLine: { fontSize: 13, lineHeight: 18 },
   goingPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
   goingPillText: { fontSize: 13, lineHeight: 16, fontWeight: 700 },
+  datesToggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: Radius.md, paddingVertical: 11, paddingHorizontal: Spacing.three },
+  datesToggleText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: 700 },
+  dateList: { paddingTop: Spacing.two },
+  dateMonth: { fontSize: 13, lineHeight: 18, fontWeight: 800, marginTop: Spacing.two, marginBottom: 2 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  dateDay: { fontSize: 16, lineHeight: 21, fontWeight: 600 },
+  dateExtra: { fontSize: 13, lineHeight: 18 },
+  dateTime: { fontSize: 15, lineHeight: 20 },
   host: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   hostAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   hostInitial: { fontSize: 22, lineHeight: 28, fontWeight: 800 },

@@ -21,6 +21,7 @@ import { ThemedText } from '@/components/themed-text';
 import { App } from '@/constants/app';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { markLaunchDone } from '@/lib/launch-state';
 import { useTheme } from '@/hooks/use-theme';
 import { t, useI18n } from '@/i18n';
 import { eventText, getEvents, type EventItem } from '@/lib/api';
@@ -87,6 +88,7 @@ export function LaunchExperience() {
         <Splash
           onDone={() => {
             splashPlayed = true;
+            markLaunchDone();
             setPhase('welcome');
           }}
         />

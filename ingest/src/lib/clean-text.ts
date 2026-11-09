@@ -199,7 +199,7 @@ export function tidyTitle(title: string): string {
 
 const DICTIONARY = new Set(words);
 // Everyday abbreviations event listings use.
-const ABBREVIATIONS = new Set(['dept', 'info', 'approx', 'appt', 'govt', 'intl', 'mins', 'hrs', 'yrs', 'admin', 'tbd', 'tba', 'rsvp', 'diy']);
+const ABBREVIATIONS = new Set(['toymaker', 'dept', 'info', 'approx', 'appt', 'govt', 'intl', 'mins', 'hrs', 'yrs', 'admin', 'tbd', 'tba', 'rsvp', 'diy']);
 // Playful words venues coin on purpose.
 const COINED = new Set(['spooktacular', 'ghosties', 'merriment', 'boo-tiful', 'fangtastic']);
 const CONTRACTION = /^([a-z]+)[’'](s|re|ll|ve|d|t|m)$/;

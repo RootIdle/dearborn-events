@@ -10,7 +10,8 @@
  * `npm run enrich` applies this to upcoming events (see enrich.ts).
  */
 
-export type Story = { why?: string; why_ar?: string; fact?: string; fact_ar?: string };
+/** `more`: further facts, so each event at a place can have its own Did you know. */
+export type Story = { why?: string; why_ar?: string; fact?: string; fact_ar?: string; more?: { fact: string; fact_ar: string }[] };
 
 export type Organizer = {
   slug: string;
@@ -220,6 +221,269 @@ export const ORGANIZERS: Organizer[] = [
   },
 ];
 
+/**
+ * Did You Know for any event: facts about Dearborn (from the Wikipedia articles on Dearborn, Fair Lane, the Ford
+ * River Rouge complex, Henry Ford, The Dearborn Inn, the Islamic Center of America and the River Rouge, 2026-11-09).
+ * Used once each, after the event's own, its host's and its venue's facts run out.
+ */
+export const DEARBORN_FACTS: { fact: string; fact_ar: string }[] = [
+  {
+    "fact": "Dearborn is named for Henry Dearborn, a Revolutionary War general who became Secretary of War under Thomas Jefferson.",
+    "fact_ar": "سُميت ديربورن تيمنًا بهنري ديربورن، وهو جنرال في حرب الاستقلال أصبح وزيرًا للحربية في عهد توماس جيفرسون."
+  },
+  {
+    "fact": "French-Canadian voyageurs called this area La Belle Fontaine, for its many springs.",
+    "fact_ar": "أطلق الرحالة الفرنسيون الكنديون على هذه المنطقة اسم «لا بيل فونتين» لكثرة ينابيعها."
+  },
+  {
+    "fact": "The name Springwells is an English take on the old French name for the area’s springs.",
+    "fact_ar": "اسم «سبرينغ ويلز» صيغة إنجليزية للاسم الفرنسي القديم لينابيع المنطقة."
+  },
+  {
+    "fact": "Dearborn’s official motto is “Home Town of Henry Ford.”",
+    "fact_ar": "الشعار الرسمي لديربورن هو «مسقط رأس هنري فورد»."
+  },
+  {
+    "fact": "Part of today’s Dearborn was once its own city, called Fordson.",
+    "fact_ar": "كان جزء من ديربورن الحالية مدينة مستقلة تُدعى فوردسون."
+  },
+  {
+    "fact": "Springwells changed its name to Fordson in December 1925.",
+    "fact_ar": "غيّرت سبرينغ ويلز اسمها إلى فوردسون في ديسمبر 1925."
+  },
+  {
+    "fact": "Today’s Dearborn was born in 1928, when voters merged Dearborn, Fordson and part of Dearborn Township.",
+    "fact_ar": "وُلدت ديربورن الحالية عام 1928 حين صوّت السكان على دمج ديربورن وفوردسون وجزء من بلدة ديربورن."
+  },
+  {
+    "fact": "In 1838 this town was a village called Dearbornville.",
+    "fact_ar": "في عام 1838 كانت هذه البلدة قرية تُدعى ديربورنفيل."
+  },
+  {
+    "fact": "The Dearbornville post office became the Dearborn post office in 1875.",
+    "fact_ar": "تغير اسم مكتب بريد ديربورنفيل إلى مكتب بريد ديربورن عام 1875."
+  },
+  {
+    "fact": "Clyde Ford was elected Dearborn’s first mayor in January 1929.",
+    "fact_ar": "انتُخب كلايد فورد أول عمدة لديربورن في يناير 1929."
+  },
+  {
+    "fact": "James Cissne is credited as the first settler in what is now west Dearborn, in 1795.",
+    "fact_ar": "يُنسب إلى جيمس سيسني أنه أول مستوطن فيما يُعرف اليوم بغرب ديربورن، وكان ذلك عام 1795."
+  },
+  {
+    "fact": "The 2020 census counted 109,976 people in Dearborn, the seventh-largest city in Michigan.",
+    "fact_ar": "سجّل إحصاء 2020 في ديربورن 109,976 نسمة، لتكون سابع أكبر مدن ميشيغان."
+  },
+  {
+    "fact": "Downtown Detroit is only about 7 miles east of Dearborn.",
+    "fact_ar": "لا يبعد وسط مدينة ديترويت سوى نحو 7 أميال شرق ديربورن."
+  },
+  {
+    "fact": "Ford Airport opened in Dearborn in 1924, with the world’s first concrete runway.",
+    "fact_ar": "افتُتح مطار فورد في ديربورن عام 1924، وكان فيه أول مدرج خرساني في العالم."
+  },
+  {
+    "fact": "On February 15, 1926, a historic airmail flight left Ford Airport for Cleveland.",
+    "fact_ar": "في 15 فبراير 1926 انطلقت من مطار فورد رحلة بريد جوي تاريخية إلى كليفلاند."
+  },
+  {
+    "fact": "The Dearborn Inn opened in 1931 as one of the world’s first airport hotels.",
+    "fact_ar": "افتُتح فندق ديربورن إن عام 1931 كأحد أوائل فنادق المطارات في العالم."
+  },
+  {
+    "fact": "Henry Ford was the first person to sign the Dearborn Inn’s guestbook.",
+    "fact_ar": "كان هنري فورد أول من وقّع في سجل ضيوف فندق ديربورن إن."
+  },
+  {
+    "fact": "In 1937 the Dearborn Inn became the nation’s first hotel with air conditioning.",
+    "fact_ar": "في عام 1937 أصبح فندق ديربورن إن أول فندق مكيف في البلاد."
+  },
+  {
+    "fact": "The Dearborn Inn was the first hotel in Michigan with direct-dial phones for guests, in 1961.",
+    "fact_ar": "كان فندق ديربورن إن عام 1961 أول فندق في ميشيغان يوفر لضيوفه هواتف بالاتصال المباشر."
+  },
+  {
+    "fact": "Henry and Clara Ford’s Fair Lane estate covered 1,300 acres along the Rouge River.",
+    "fact_ar": "امتدت ضيعة فير لين الخاصة بهنري وكلارا فورد على 1,300 فدان بمحاذاة نهر روج."
+  },
+  {
+    "fact": "Fair Lane is named after an area in Cork, Ireland, where Henry Ford’s adoptive grandfather was born.",
+    "fact_ar": "سُميت فير لين على اسم منطقة في كورك بأيرلندا وُلد فيها جد هنري فورد بالتبني."
+  },
+  {
+    "fact": "The Fair Lane mansion has 56 rooms and 31,000 square feet.",
+    "fact_ar": "يضم قصر فير لين 56 غرفة على مساحة 31,000 قدم مربع."
+  },
+  {
+    "fact": "At Fair Lane’s “Path of the Setting Sun” meadow, the summer solstice sunset shines through a gap in the trees.",
+    "fact_ar": "في مرج «درب الشمس الغاربة» في فير لين، يتسلل ضوء غروب الانقلاب الصيفي عبر فجوة بين الأشجار."
+  },
+  {
+    "fact": "Fair Lane became a National Historic Landmark in 1966.",
+    "fact_ar": "أصبحت فير لين معلمًا تاريخيًا وطنيًا عام 1966."
+  },
+  {
+    "fact": "The Ford Rouge complex stretches 1.5 miles by 1 mile and has 93 buildings.",
+    "fact_ar": "يمتد مجمع فورد روج على مساحة 1.5 ميل في ميل واحد ويضم 93 مبنى."
+  },
+  {
+    "fact": "The Ford Rouge complex has 100 miles of railroad track inside it.",
+    "fact_ar": "يضم مجمع فورد روج في داخله 100 ميل من السكك الحديدية."
+  },
+  {
+    "fact": "At its peak, the Rouge employed as many as 100,000 people.",
+    "fact_ar": "في ذروة نشاطه، وظّف مجمع روج ما يصل إلى 100,000 شخص."
+  },
+  {
+    "fact": "A Rouge truck plant has more than 10 acres of living plants growing on its roof.",
+    "fact_ar": "يغطي سطح أحد مصانع الشاحنات في روج أكثر من 10 أفدنة من النباتات الحية."
+  },
+  {
+    "fact": "Artist Diego Rivera studied the Rouge in 1932 for his famous Detroit Industry Murals.",
+    "fact_ar": "درس الفنان دييغو ريفيرا مجمع روج عام 1932 من أجل جدارياته الشهيرة «صناعة ديترويت»."
+  },
+  {
+    "fact": "The Ford Rouge complex was named a National Historic Landmark in 1978.",
+    "fact_ar": "صُنف مجمع فورد روج معلمًا تاريخيًا وطنيًا عام 1978."
+  },
+  {
+    "fact": "The last 1.5 miles of the Rouge River were widened and dredged so freighters could reach Ford’s plant.",
+    "fact_ar": "جرى توسيع وتعميق آخر 1.5 ميل من نهر روج لتصل سفن الشحن إلى مصنع فورد."
+  },
+  {
+    "fact": "The last vehicle built at Dearborn Assembly, in 2004, was a Mustang GT convertible.",
+    "fact_ar": "كانت آخر سيارة صُنعت في مصنع ديربورن للتجميع عام 2004 من طراز موستانغ جي تي المكشوفة."
+  },
+  {
+    "fact": "The electric F-150 Lightning was built at the Rouge Electric Vehicle Center right here in Dearborn.",
+    "fact_ar": "صُنعت شاحنة F-150 لايتنينغ الكهربائية في مركز روج للمركبات الكهربائية هنا في ديربورن."
+  },
+  {
+    "fact": "The Rouge glass plant, finished in 1925, is 760 feet long.",
+    "fact_ar": "يبلغ طول مصنع الزجاج في روج، الذي اكتمل عام 1925، نحو 760 قدمًا."
+  },
+  {
+    "fact": "In their heyday, Ford Rouge bus tours drew about a million visitors a year.",
+    "fact_ar": "في أوج شعبيتها، اجتذبت جولات الحافلات في مصنع روج نحو مليون زائر سنويًا."
+  },
+  {
+    "fact": "Henry Ford was born on July 30, 1863, on a farm in what is now Dearborn.",
+    "fact_ar": "وُلد هنري فورد في 30 يوليو 1863 في مزرعة تقع فيما يُعرف اليوم بديربورن."
+  },
+  {
+    "fact": "Henry Ford’s childhood home stood near today’s Ford and Greenfield Roads.",
+    "fact_ar": "كان منزل طفولة هنري فورد قريبًا من تقاطع طريقي فورد وغرينفيلد الحاليين."
+  },
+  {
+    "fact": "Henry Ford went to a one-room school and never attended high school.",
+    "fact_ar": "درس هنري فورد في مدرسة من غرفة واحدة ولم يلتحق بالمدرسة الثانوية قط."
+  },
+  {
+    "fact": "At age 12, Henry Ford saw a steam road engine, the first vehicle he’d seen that wasn’t pulled by horses.",
+    "fact_ar": "في الثانية عشرة من عمره، رأى هنري فورد محركًا بخاريًا يسير على الطريق، وكان أول مركبة يراها لا تجرها الخيول."
+  },
+  {
+    "fact": "Henry Ford test-drove his first car, the Quadricycle, on June 4, 1896.",
+    "fact_ar": "جرّب هنري فورد أول سيارة له، «كواد ريسايكل»، في 4 يونيو 1896."
+  },
+  {
+    "fact": "The Model T debuted on October 1, 1908, at a price of $825.",
+    "fact_ar": "ظهرت سيارة موديل تي لأول مرة في 1 أكتوبر 1908 بسعر 825 دولارًا."
+  },
+  {
+    "fact": "Ford announced its famous $5 daily wage on January 5, 1914.",
+    "fact_ar": "أعلنت فورد أجرها اليومي الشهير البالغ 5 دولارات في 5 يناير 1914."
+  },
+  {
+    "fact": "Fordson Island in the Rouge River is 8.4 acres and was created in 1922.",
+    "fact_ar": "تبلغ مساحة جزيرة فوردسون في نهر روج 8.4 أفدنة، وقد أُنشئت عام 1922."
+  },
+  {
+    "fact": "Camp Dearborn opened on July 4, 1948, about 35 miles from the city.",
+    "fact_ar": "افتُتح كامب ديربورن في 4 يوليو 1948 على بعد نحو 35 ميلًا من المدينة."
+  },
+  {
+    "fact": "The Ford Rotunda, a famous Dearborn attraction, burned down in November 1962.",
+    "fact_ar": "احترق مبنى فورد روتوندا، أحد معالم ديربورن الشهيرة، في نوفمبر 1962."
+  },
+  {
+    "fact": "Fairlane Town Center opened on March 2, 1976.",
+    "fact_ar": "افتُتح مركز فيرلين تاون سنتر في 2 مارس 1976."
+  },
+  {
+    "fact": "Dearborn’s Arab American National Museum is the first in the world devoted to Arab American history and culture.",
+    "fact_ar": "المتحف العربي الأمريكي الوطني في ديربورن هو الأول في العالم المخصص لتاريخ العرب الأمريكيين وثقافتهم."
+  },
+  {
+    "fact": "The Arab American National Museum created the Arab American Book Award in 2006.",
+    "fact_ar": "أطلق المتحف العربي الأمريكي الوطني جائزة الكتاب العربي الأمريكي عام 2006."
+  },
+  {
+    "fact": "In the 2020 census, 54.5% of Dearborn residents reported Middle Eastern or North African ancestry.",
+    "fact_ar": "في إحصاء 2020، أفاد 54.5% من سكان ديربورن بأن أصولهم من الشرق الأوسط أو شمال أفريقيا."
+  },
+  {
+    "fact": "Lebanese is the most reported ancestry in Dearborn.",
+    "fact_ar": "الأصول اللبنانية هي الأكثر ذكرًا بين سكان ديربورن."
+  },
+  {
+    "fact": "The Islamic Center of America, founded in 1949, has been at 19500 Ford Road since 2005.",
+    "fact_ar": "انتقل المركز الإسلامي في أمريكا، الذي تأسس عام 1949، إلى 19500 طريق فورد عام 2005."
+  },
+  {
+    "fact": "The Islamic Center of America’s outer dome rises 150 feet, and the building holds more than 3,000 worshippers.",
+    "fact_ar": "ترتفع القبة الخارجية للمركز الإسلامي في أمريكا 150 قدمًا، ويتسع المبنى لأكثر من 3,000 مصلٍّ."
+  },
+  {
+    "fact": "Hines Park, a 2,300-acre park, follows the Middle Rouge from Northville to Dearborn.",
+    "fact_ar": "يمتد متنزه هاينز، البالغة مساحته 2,300 فدان، بمحاذاة نهر روج الأوسط من نورثفيل إلى ديربورن."
+  },
+  {
+    "fact": "The U.S. Army’s Detroit Arsenal stood in Dearborn from 1833 to 1875.",
+    "fact_ar": "بقي مستودع أسلحة ديترويت التابع للجيش الأمريكي في ديربورن من عام 1833 حتى 1875."
+  },
+  {
+    "fact": "Springwells Township was established on January 5, 1818.",
+    "fact_ar": "تأسست بلدة سبرينغ ويلز في 5 يناير 1818."
+  },
+  {
+    "fact": "Springwells officially became a city on April 7, 1924.",
+    "fact_ar": "أصبحت سبرينغ ويلز مدينة رسميًا في 7 أبريل 1924."
+  },
+  {
+    "fact": "The village of Dearborn incorporated in 1893.",
+    "fact_ar": "تأسست قرية ديربورن رسميًا عام 1893."
+  }
+];
+
+/**
+ * An event page the feed can't express. Replaces those fields on every import, so check the source if it changes.
+ * Visit with Santa: the feed lists only the morning session, no members-only days and no ticket link.
+ */
+export const EVENT_OVERRIDES: { source: string; title: RegExp; patch: Record<string, unknown> }[] = [
+  {
+    source: 'the-henry-ford',
+    title: /^visit with santa$/i,
+    patch: {
+      starts_at: '2026-11-20T14:30:00.000Z',
+      ends_at: '2026-11-20T21:00:00.000Z',
+      ticket_url: 'https://www.thehenryford.org/visit/things-to-do/calendar/visit-with-santa',
+      price_text: 'Free for members or with museum admission.',
+      sessions: [
+        ...['20', '21', '22'].map((d) => ({ starts_at: `2026-11-${d}T14:30:00.000Z`, ends_at: `2026-11-${d}T21:00:00.000Z`, all_day: false, status: 'scheduled', label: 'Members only · Cookie break 12:30–1:30' })),
+        ...['2026-11-27', '2026-11-28', '2026-11-29', '2026-12-04', '2026-12-05', '2026-12-06'].map((d) => ({ starts_at: `${d}T14:30:00.000Z`, ends_at: `${d}T21:00:00.000Z`, all_day: false, status: 'scheduled', label: 'Cookie break 12:30–1:30' })),
+      ],
+      description:
+        "Kick off your holiday celebrations with a visit with history's greatest toymaker. Find Santa in the **Arctic Alcove**, nestled inside the Heroes of the Sky exhibit at Henry Ford Museum of American Innovation. Guests can join the line near the iconic 1925 Fokker Tri-Motor Airplane as they await their visit with Santa.\n\n" +
+        "**Santa's Schedule**\n\n**Exclusively for Members**\nNovember 20-22: 9:30 a.m.-12:30 p.m., 1:30-4 p.m.\n\n**Public Dates**\nNovember 27-29, December 4-6: 9:30 a.m.-12:30 p.m., 1:30-4 p.m.\n\n" +
+        '**Helpful Tips**\nPlease arrive no later than 3:30 p.m. to ensure a visit with Santa before he leaves at 4 p.m. Santa will be taking a cookie break from 12:30 to 1:30 p.m. daily.\n\n' +
+        '**Exclusive Member Magic**\nDuring Member Appreciation Days, November 20-22, members receive a complimentary digital photo to commemorate this beloved holiday tradition. **New this year:** members will also receive a printed copy as a treasured keepsake.\n\n' +
+        'Not a member yet? Membership includes free general admission to Henry Ford Museum of American Innovation and Greenfield Village, plus discounts on shopping and dining, early access to tickets for signature events, free parking and more.',
+    },
+  },
+];
+
 /** Matched against the venue name + address. First match wins. */
 export const PLACES: Place[] = [
   {
@@ -228,6 +492,12 @@ export const PLACES: Place[] = [
     story: {
       fact: 'Henry Ford moved Thomas Edison’s Menlo Park laboratory and the Wright brothers’ bicycle shop here, and the village opened to the public in 1933.',
       fact_ar: 'نقل هنري فورد إلى هنا مختبر توماس إديسون في مينلو بارك ومتجر الدراجات الخاص بالأخوين رايت، وافتُتحت القرية للجمهور عام 1933.',
+      more: [
+        { fact: 'Noah Webster finished his American dictionary in a house that now stands in the village.', fact_ar: 'أنهى نوح ويبستر قاموسه الأمريكي في منزل يقع اليوم داخل القرية.' },
+        { fact: 'You can ride in a real Ford Model T here.', fact_ar: 'يمكنك هنا ركوب سيارة فورد موديل تي حقيقية.' },
+        { fact: 'H.J. Heinz’s house, where his food business began, was moved here.', fact_ar: 'نُقل إلى هنا منزل إتش جيه هاينز الذي بدأت منه تجارته الغذائية.' },
+        { fact: 'The courthouse where a young Abraham Lincoln practiced law stands here.', fact_ar: 'تقع هنا قاعة المحكمة التي مارس فيها أبراهام لينكولن المحاماة في شبابه.' },
+      ],
     },
   },
   {
@@ -236,6 +506,12 @@ export const PLACES: Place[] = [
     story: {
       fact: 'The museum is home to the Montgomery bus where Rosa Parks refused to give up her seat in 1955.',
       fact_ar: 'يضم المتحف حافلة مونتغمري التي رفضت فيها روزا باركس التخلي عن مقعدها عام 1955.',
+      more: [
+        { fact: 'The chair Abraham Lincoln was sitting in at Ford’s Theatre is on display here.', fact_ar: 'يُعرض هنا الكرسي الذي كان أبراهام لينكولن جالسًا عليه في مسرح فورد.' },
+        { fact: 'The limousine President Kennedy rode in through Dallas is in the museum’s collection.', fact_ar: 'تضم مجموعة المتحف السيارة التي استقلها الرئيس كينيدي في دالاس.' },
+        { fact: 'Buckminster Fuller’s round, futuristic Dymaxion House is inside the museum.', fact_ar: 'يضم المتحف منزل ديماكسيون الدائري المستقبلي الذي صممه باكمنستر فولر.' },
+        { fact: 'An Oscar Mayer Wienermobile is part of the museum’s collection.', fact_ar: 'تضم مجموعة المتحف إحدى سيارات أوسكار ماير الشهيرة على شكل نقانق.' },
+      ],
     },
   },
   {
@@ -616,7 +892,7 @@ export const HOLIDAY_IMAGES: { match: RegExp; image: string; license: string }[]
   { match: /^labor day$/i, image: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvbnMzNDU1LWltYWdlLWt3eXJ4MGN5LmpwZw.jpg', license: 'CC0 · https://www.rawpixel.com/image/5966911/picnic-blanket-hamper-utensils' },
   { match: /^indigenous peoples/i, image: 'https://live.staticflickr.com/7535/15877635235_0fae793e11_b.jpg', license: 'Public domain · https://www.flickr.com/photos/127934495@N07/15877635235' },
   { match: /^halloween$/i, image: 'https://live.staticflickr.com/65535/52475161753_0fd00bca2b_b.jpg', license: 'CC0 · https://www.flickr.com/photos/184594136@N08/52475161753' },
-  { match: /^thanksgiving$/i, image: 'https://live.staticflickr.com/24/51325865_b61d80ac38_b.jpg', license: 'CC0 · https://www.flickr.com/photos/35034347371@N01/51325865' },
+  { match: /^thanksgiving$/i, image: 'https://live.staticflickr.com/2699/4136809491_fe29c3093c_b.jpg', license: 'CC BY-SA · https://www.flickr.com/photos/22870477@N04/4136809491' },
   { match: /first day of fall|fall begins|first day of autumn/i, image: 'https://live.staticflickr.com/4492/37340422850_9d7e8303df_b.jpg', license: 'CC0 · https://www.flickr.com/photos/151415985@N06/37340422850' },
   { match: /daylight saving/i, image: 'https://live.staticflickr.com/7731/17623616424_2c26dac516_b.jpg', license: 'CC0 · https://www.flickr.com/photos/132795455@N08/17623616424' },
 ];

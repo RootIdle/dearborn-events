@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
+import { useAuth } from '@/lib/auth';
 import { useLikes } from '@/lib/likes';
 
 /**
@@ -16,6 +17,7 @@ import { useLikes } from '@/lib/likes';
 export function LikeButton({ eventId, count, light = false, size = 24 }: { eventId: string; count: number; light?: boolean; size?: number }) {
   const theme = useTheme();
   const { liked, countFor, toggleLike } = useLikes();
+  const { user } = useAuth();
   const on = liked.has(eventId);
   const n = countFor(eventId, count);
   const [scale] = useState(() => new Animated.Value(1));
@@ -26,6 +28,7 @@ export function LikeButton({ eventId, count, light = false, size = 24 }: { event
   }, []);
 
   const press = () => {
+    if (!user) return toggleLike(eventId); // opens sign-in
     if (!on && !reduceMotion) {
       scale.setValue(0.8);
       Animated.sequence([

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useAuth } from '@/lib/auth';
@@ -15,8 +16,7 @@ type LikesContextValue = {
 const LikesContext = createContext<LikesContextValue>({ liked: new Set(), countFor: (_, n) => n, toggleLike: () => {} });
 
 /**
- * Hearts. Anyone can like, no account needed: signed-in likes belong to the user,
- * guest likes to the app's anonymous per-install id (see toggle_like in SQL).
+ * Hearts on events. Liking needs an account; guests are sent to sign in.
  */
 export function LikesProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -27,6 +27,10 @@ export function LikesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    if (!userId) {
+      Promise.resolve().then(() => !cancelled && setLiked(new Set()));
+      return;
+    }
     getDeviceId()
       .then((p_device_id) => supabase.rpc('my_likes', { p_device_id }))
       .then(({ data }) => {
@@ -41,6 +45,10 @@ export function LikesProvider({ children }: { children: ReactNode }) {
 
   const toggleLike = useCallback(
     (eventId: string) => {
+      if (!userId) {
+        router.push('/sign-in');
+        return;
+      }
       const wasLiked = liked.has(eventId);
       const apply = (on: boolean) => {
         setLiked((prev) => {
@@ -58,7 +66,7 @@ export function LikesProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => error && apply(wasLiked))
         .catch(() => apply(wasLiked));
     },
-    [liked],
+    [liked, userId],
   );
 
   const countFor = useCallback((eventId: string, loadedCount: number) => Math.max(0, loadedCount + (delta.get(eventId) ?? 0)), [delta]);

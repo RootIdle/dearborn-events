@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { festiveFor, type Festive, type Layer } from '@/lib/festive';
 import { buildScene, envelope, LIFE } from '@/lib/festive-scene';
+import { afterLaunch } from '@/lib/launch-state';
 
 /**
  * The season over Discover when the app opens (lib/festive.ts picks it), drawn with Skia on the UI thread:
@@ -50,9 +51,8 @@ export function FestiveEffect() {
   useEffect(() => {
     if (!theme || reduce !== false || playedThisLaunch) return;
     playedThisLaunch = true;
-    // Next frame, once the screen has drawn.
-    const frame = requestAnimationFrame(play);
-    return () => cancelAnimationFrame(frame);
+    // Building a scene is heavy, so it waits for the opening animation to finish.
+    return afterLaunch(() => requestAnimationFrame(play));
   }, [theme, reduce]);
 
   // Shake to replay, only while Discover is on screen.

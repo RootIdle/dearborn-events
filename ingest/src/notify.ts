@@ -6,6 +6,7 @@
  *   - new events: one daily roundup of events added since the last one (for "New events")
  *   - on sale:   for people with an account (and "Tickets on sale" on): a heads-up the day before a member
  *                presale or a public on-sale, and a nudge as tickets go on sale, when the source says when
+ *   - hearts:    someone hearted you on an event you're going to; never says who (batched with these runs)
  *   - announcements: written in the admin portal
  *   - city alerts: urgent, unplanned ones (snow emergency, boil water) as soon as they show, for "City alerts".
  *                Planned ones (siren tests, Election Day, closures) are scheduled on each phone for the exact
@@ -35,7 +36,7 @@ const DIGEST_EVERY_H = 20;
 const QUIET_UNTIL_H = 9;
 const QUIET_FROM_H = 21;
 
-type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { new_events?: boolean; updates?: boolean; reminders?: boolean; on_sale?: boolean; city_alerts?: boolean; lang?: 'en' | 'ar' } };
+type Token = { token: string; user_id: string | null; device_id: string | null; prefs: { hearts?: boolean; new_events?: boolean; updates?: boolean; reminders?: boolean; on_sale?: boolean; city_alerts?: boolean; lang?: 'en' | 'ar' } };
 type Ev = {
   id: string;
   title: string;
@@ -57,7 +58,7 @@ type Ev = {
   sale_time_known: boolean;
 };
 type Snapshot = { starts_at: string; ends_at: string | null; all_day: boolean; place: string | null; status: string; sessions?: string[] };
-type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement' | 'on_sale' | 'city_alert'; dedupe_key: string; event_id: string | null; title: string; body: string };
+type Message = { token: string; kind: 'new_events' | 'update' | 'reminder' | 'announcement' | 'on_sale' | 'city_alert' | 'heart'; dedupe_key: string; event_id: string | null; title: string; body: string };
 
 const placeOf = (e: Ev) => e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
 const snapshotOf = (e: Ev): Snapshot => ({
@@ -313,6 +314,33 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
       }
     }
 
+  }
+
+  // Hearts: "someone" only. New hearts in the last day, grouped per person per event.
+  if (!quiet) {
+    const { data: hearts, error: hErr } = await db
+      .from('attendee_hearts')
+      .select('event_id, to_user, created_at')
+      .gte('created_at', new Date(now - 86_400_000).toISOString())
+      .returns<{ event_id: string; to_user: string; created_at: string }[]>();
+    if (hErr) throw hErr;
+    const byPerson = new Map<string, { event_id: string; to_user: string; n: number; latest: string }>();
+    for (const h of hearts) {
+      const key = `${h.event_id}:${h.to_user}`;
+      const g = byPerson.get(key) ?? { event_id: h.event_id, to_user: h.to_user, n: 0, latest: h.created_at };
+      g.n++;
+      if (h.created_at > g.latest) g.latest = h.created_at;
+      byPerson.set(key, g);
+    }
+    for (const g of byPerson.values()) {
+      const e = events.find((x) => x.id === g.event_id);
+      if (!e) continue;
+      for (const t of tokens.filter((x) => x.user_id === g.to_user && x.prefs.hearts !== false)) {
+        const lang = t.prefs.lang === 'ar' ? 'ar' : 'en';
+        const title = lang === 'ar' ? (g.n > 1 ? `💛 وصلتك قلوب جديدة (${g.n})` : '💛 أرسل إليك أحدهم قلبًا') : g.n > 1 ? `💛 ${g.n} people sent you hearts` : '💛 Someone sent you a heart';
+        messages.push({ token: t.token, kind: 'heart', event_id: e.id, dedupe_key: `heart:${e.id}:${g.to_user}:${g.latest}`, title: clip(title, 60), body: clip(titleIn(e, lang), 180) });
+      }
+    }
   }
 
   // 5. Urgent city alerts, once each, while they're showing (and reviewed in the portal).

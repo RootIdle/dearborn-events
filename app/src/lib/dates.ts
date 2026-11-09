@@ -91,6 +91,16 @@ export function asOfNextDate<T extends Whenable>(e: T): T {
   return { ...e, starts_at: next.starts_at, ends_at: next.ends_at, all_day: next.all_day };
 }
 
+/** Every date still to come of an event on several, soonest first; empty for a single date. */
+export function upcomingDates(e: Whenable): Session[] {
+  return isSeries(e) ? upcomingSessions(e.sessions) : [];
+}
+
+/** "January 2027" for grouping a long list of dates. */
+export function formatMonth(d: string | Date): string {
+  return fmt('monthYear', { month: 'long', year: 'numeric' }).format(new Date(d));
+}
+
 /** How many dates the When tile leaves out until it's opened. */
 export function hiddenDateCount(e: Whenable): number {
   return isSeries(e) ? Math.max(0, upcomingSessions(e.sessions).length - MAX_DATES) : 0;

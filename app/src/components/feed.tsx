@@ -3,7 +3,7 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -14,11 +14,12 @@ import { SaveButton } from '@/components/save-button';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, CardShadow, CategoryArt, DefaultArt, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { categoryName, hScrollStyles, t, type TKey } from '@/i18n';
+import { categoryName, hScrollStyles, t } from '@/i18n';
 import { eventStory, eventText, type EventItem } from '@/lib/api';
 import { expectLine, expectations } from '@/lib/expect';
 import { seasonOf } from '@/lib/season';
 import { dateBadge, dayKey, formatCardWhen, compactWhen, formatTime, isHappeningNow } from '@/lib/dates';
+import { useAuth } from '@/lib/auth';
 import { useLikes } from '@/lib/likes';
 import { shareEvent } from '@/lib/share';
 
@@ -51,24 +52,6 @@ export function isNewEvent(e: EventItem, now = Date.now()): boolean {
 // Stories: round "what's on soon" bubbles, Instagram-style
 // ---------------------------------------------------------------------------
 
-/** Pinned reminders (flagged by the importer): a symbol and a short label instead of artwork. */
-const REMINDERS: [RegExp, SFSymbol, TKey, [string, string]][] = [
-  [/first day of spring/i, 'camera.macro', 'reminders.spring', ['#F4A6C1', '#7BC67E']],
-  [/first day of summer/i, 'sun.max.fill', 'reminders.summer', ['#FFB627', '#FF7A3D']],
-  [/first day of fall/i, 'leaf.fill', 'reminders.fall', ['#E0712C', '#B5432A']],
-  [/first day of winter/i, 'snowflake', 'reminders.winter', ['#7FC8F8', '#3A7BD5']],
-  [/daylight saving time ends/i, 'clock.arrow.circlepath', 'reminders.clocksBack', ['#8E7CC3', '#4B3F8F']],
-  [/daylight saving time (begins|starts)/i, 'clock.arrow.circlepath', 'reminders.clocksAhead', ['#8E7CC3', '#4B3F8F']],
-  [/early voting/i, 'checkmark.square.fill', 'reminders.earlyVoting', ['#3A7BD5', '#C8102E']],
-  [/election/i, 'checkmark.seal.fill', 'reminders.vote', ['#3A7BD5', '#C8102E']],
-  [/school/i, 'graduationcap.fill', 'reminders.noSchool', ['#2BB3A3', '#1D6F8A']],
-];
-
-export function reminderOf(e: EventItem) {
-  const r = e.important ? REMINDERS.find(([re]) => re.test(e.title)) : undefined;
-  return r ? { icon: r[1], label: t(r[2]), colors: r[3] } : null;
-}
-
 /** Under a bubble: the day on top, the time (or what it is) under it, one short line each. */
 function StoryLabel({ top, bottom }: { top: string; bottom?: string }) {
   return (
@@ -95,21 +78,6 @@ export function StoriesRow({ events }: { events: EventItem[] | undefined }) {
       </ThemedText>
       <ScrollView horizontal style={hScrollStyles().scroller} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesRow}>
         {events.map((e) => {
-          const reminder = reminderOf(e);
-          if (reminder) {
-            return (
-              <Pressable key={e.id} onPress={() => open(e)} style={({ pressed }) => [styles.story, { opacity: pressed ? 0.75 : 1 }]}>
-                <LinearGradient colors={reminder.colors} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring}>
-                  <View style={[styles.ringGap, { backgroundColor: theme.background }]}>
-                    <LinearGradient colors={reminder.colors} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={[styles.storyArt, styles.reminderArt]}>
-                      <SymbolView name={reminder.icon} tintColor="#fff" size={28} />
-                    </LinearGradient>
-                  </View>
-                </LinearGradient>
-                <StoryLabel top={reminder.label} bottom={compactWhen(e.starts_at, true).day} />
-              </Pressable>
-            );
-          }
           const live = isHappeningNow(e);
           const when = compactWhen(e.starts_at, e.all_day);
           return (
@@ -250,6 +218,7 @@ export function FeedCard({ event, fresh = false }: { event: EventItem; fresh?: b
   const likes = countFor(event.id, event.likes);
   const price = priceOf(event);
 
+  const { user } = useAuth();
   // Double-tap the photo to like it, with a heart that pops.
   const lastTap = useRef(0);
   const [pop] = useState(() => new Animated.Value(0));
@@ -257,6 +226,10 @@ export function FeedCard({ event, fresh = false }: { event: EventItem; fresh?: b
     const now = Date.now();
     if (now - lastTap.current < 300) {
       lastTap.current = 0;
+      if (!user) {
+        router.push('/sign-in');
+        return;
+      }
       if (!liked.has(event.id)) toggleLike(event.id);
       pop.setValue(0);
       Animated.sequence([

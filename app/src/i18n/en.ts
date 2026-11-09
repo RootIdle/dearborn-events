@@ -229,6 +229,8 @@ export const en = {
     checkTickets: 'Check with the organizer for tickets',
     about: 'About this event',
     overview: 'Overview',
+    viewDates: 'Tap to view all {count} dates',
+    hideDates: 'Hide dates',
     highlights: 'Highlights',
     location: 'Location',
     organizedBy: 'Organized by',
@@ -305,6 +307,8 @@ export const en = {
   alerts: {
     cityNotice: 'City notice',
     more: '+{count} more',
+    showMore: 'Show {count} more',
+    showLess: 'Show less',
     until: 'Until {day}',
     sirenTime: '1 PM',
     allClear: 'All clear',
@@ -387,6 +391,7 @@ export const en = {
     types: {
       updates: { title: 'Updates to my events', sub: 'Time, place or cancellation changes to events you liked, saved or are going to.' },
       reminders: { title: 'Reminders', sub: 'A heads-up the day before events you’re going to.' },
+      hearts: { title: 'Hearts', sub: 'When someone sends you a heart on an event you’re going to. Always anonymous.' },
       new_events: { title: 'New events', sub: 'A daily roundup when new events are added.' },
       on_sale: { title: 'Tickets on sale', sub: 'A heads-up the day before tickets for big events go on sale, and when they do. Needs an account.' },
       city_alerts: { title: 'City alerts', sub: 'Siren tests as they happen, Election Day, closures the morning of, and urgent alerts like a snow emergency.' },

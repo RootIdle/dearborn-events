@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
-import { VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { DEARBORN_FACTS, EVENT_OVERRIDES, VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
@@ -222,14 +222,19 @@ function findDuplicates(events: Row[]): Duplicates {
   return { dupOf, notes };
 }
 
-function storyFor(e: Row, organizerSlug: string | null): { story: Story; image: string | null } {
+function storyFor(e: Row, organizerSlug: string | null, usedFacts: Set<string>, kind: string): { story: Story; image: string | null } {
   const series = SERIES.find((s) => s.match.test(e.title));
   const org = ORGANIZERS.find((o) => o.slug === organizerSlug);
   const place = PLACES[placeOf(e)];
   // Most specific first. Each line travels with its translation, so take the pair from one layer.
   const layers = [series?.story, org?.story, place?.story];
   const why = layers.find((l) => l?.why);
-  const fact = layers.find((l) => l?.fact);
+  // Did you know is different on every listing: the first fact nobody else has, its own before general Dearborn ones.
+  // City notices don't take one.
+  const facts = kind === 'notice' ? [] : [...layers.flatMap((l) => (l?.fact ? [{ fact: l.fact, fact_ar: l.fact_ar }, ...(l.more ?? [])] : [])), ...DEARBORN_FACTS];
+  const fact = facts.find((f) => !usedFacts.has(f.fact));
+  if (fact) usedFacts.add(fact.fact);
+  else if (kind !== 'notice') console.warn(`  out of Did You Know facts: ${e.title}`);
   return {
     story: { why: why?.why, why_ar: why?.why_ar, fact: fact?.fact, fact_ar: fact?.fact_ar },
     // Holiday days get their own photo; never an event that happens to share the name ("Veterans Day Ceremony").
@@ -357,6 +362,7 @@ export async function enrich(db: SupabaseClient) {
   const images = new Map<string, string | null>();
   let withStory = 0;
   let withImage = 0;
+  const usedFacts = new Set<string>();
   for (const e of data) {
     if (dupOf.has(e.id)) continue;
     // Where it shows: Discover (events) or only the City tab (notices, observances).
@@ -370,7 +376,7 @@ export async function enrich(db: SupabaseClient) {
       ORGANIZERS.find((o) => o.sources?.includes(e.source.slug)) ??
       ORGANIZERS.find((o) => e.category && o.categories?.includes(e.category.slug)) ??
       null;
-    const { story, image } = storyFor(e, organizer?.slug ?? null);
+    const { story, image } = storyFor(e, organizer?.slug ?? null, usedFacts, kind);
 
     const patch: Record<string, unknown> = {
       organizer_id: organizer ? orgId.get(organizer.slug) ?? null : null,
@@ -420,6 +426,10 @@ export async function enrich(db: SupabaseClient) {
     }
     if (patch.why || patch.fun_fact) withStory++;
     if (patch.image_url || (e.image_url && !dupOf.has(e.id))) withImage++;
+
+    // Fuller details than the feed gives, checked against the event's own page.
+    const override = EVENT_OVERRIDES.find((o) => o.source === e.source.slug && o.title.test(e.title));
+    if (override) Object.assign(patch, override.patch, { text_flags: null });
 
     const { error: upErr } = await db.from('events').update(patch).eq('id', e.id);
     if (upErr) throw upErr;

@@ -230,6 +230,11 @@ export async function getRelated(event: EventItem, limit = 6): Promise<EventItem
     .slice(0, limit);
 }
 
+/** The "You're going!" email. The server sends it once per person per event. */
+export function sendGoingEmail(eventId: string) {
+  supabase.functions.invoke('going-email', { body: { event_id: eventId, lang: getLang() } }).catch(() => {});
+}
+
 /** Pick of the day: the one event an admin picked in the portal, while it (or a date of it) is still ahead. */
 export async function getPick(): Promise<EventItem | null> {
   const { data, error } = await supabase

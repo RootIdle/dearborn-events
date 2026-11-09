@@ -43,10 +43,7 @@ export default function AttendeesScreen() {
   const heart = async (p: Attendee) => {
     if (!p.person) return;
     if (!user) {
-      Alert.alert(t('attendees.signInToHeart'), t('attendees.signInToHeartMsg'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('attendees.signIn'), onPress: () => router.push('/sign-in') },
-      ]);
+      router.push('/sign-in');
       return;
     }
     const on = !p.hearted;
@@ -88,7 +85,10 @@ export default function AttendeesScreen() {
 
   const more = (p: Attendee) => {
     if (!p.person) return;
-    if (!user) return heart(p); // same sign-in prompt
+    if (!user) {
+      router.push('/sign-in');
+      return;
+    }
     const options = [
       ...(p.avatar_url ? [{ label: t('attendees.reportPhoto'), run: () => report(p, 'photo') }] : []),
       { label: t('attendees.reportName'), run: () => report(p, 'name') },

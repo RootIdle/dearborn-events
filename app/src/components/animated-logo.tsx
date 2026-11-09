@@ -66,10 +66,11 @@ export function AnimatedLogo({ width, still = false, leaveAt = 99 }: { width: nu
   const logo = useTheme().logo;
   const k = width / STACKED.width;
   const height = STACKED.height * k;
-  // Seconds since the first frame; parked at the end with Reduce Motion. The launch screen unmounts it after.
+  // Seconds of animation; parked at the end with Reduce Motion. The launch screen unmounts it after.
+  // Each frame adds at most 1/30 s, so a busy moment while the app starts slows the car a touch instead of making it jump.
   const t = useSharedValue(still ? 10 : 0);
   useFrameCallback((f) => {
-    t.value = Math.min(f.timeSinceFirstFrame / 1000, 10);
+    t.value = Math.min(t.value + Math.min((f.timeSincePreviousFrame ?? 0) / 1000, 1 / 30), 10);
   }, !still);
 
   // Pin: fade and a gentle scale up, around its tip.
