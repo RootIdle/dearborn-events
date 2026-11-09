@@ -4,38 +4,35 @@ import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { ActivityIndicator, Alert, Animated, Linking, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Linking, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar-stack';
-import { priceDetailOf } from '@/components/event-card';
+import { priceDetailOf, priceOf } from '@/components/event-card';
 import { EventArtwork } from '@/components/event-artwork';
-import { FacilityHoursCard } from '@/components/facility-hours';
 import { LikeButton } from '@/components/like-button';
 import { SaveButton } from '@/components/save-button';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
 import { SmoothHeight } from '@/components/smooth-height';
 import { ThemedText } from '@/components/themed-text';
-import { WholeWordLines } from '@/components/whole-word-lines';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { categoryName, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
-import { eventDetails, eventStory, eventText, getAttendees, getEvent, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
-import { asOfNextDate, formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
-import { ticketInfo } from '@/lib/expect';
+import { eventDetails, eventStory, eventText, getAttendees, getEvent, getRelated, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
+import { asOfNextDate, formatCardWhen, formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
+import { expectations, ticketInfo } from '@/lib/expect';
 import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
 
-const HERO_HEIGHT = 340;
+const HERO_HEIGHT = 260;
 // The photo frame follows the photo's shape within these bounds, so little of it is cropped.
-const HERO_MIN = 240;
+const HERO_MIN = 200;
 const HERO_MAX = 520;
-// The sheet below overlaps the photo by its corner radius.
-const SHEET_OVERLAP = Radius.xl + 6;
+const BAR_HEIGHT = 50;
 const DESCRIPTION_PREVIEW = 280;
 
 export default function EventDetailScreen() {
@@ -50,6 +47,9 @@ export default function EventDetailScreen() {
   const { width } = useWindowDimensions();
   const [aspect, setAspect] = useState<number | null>(null);
   const [viewing, setViewing] = useState(false);
+  // The event's name moves into the top bar once it has scrolled away.
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const [titleBottom, setTitleBottom] = useState(0);
   // Tap the photo to see all of it; double-tap to like it, with a red heart that pops (as in the feed).
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pop] = useState(() => new Animated.Value(0));
@@ -81,6 +81,7 @@ export default function EventDetailScreen() {
     [id, version],
   );
   const event = data?.event;
+  const { data: related } = useAsync(() => (event?.kind === 'event' ? getRelated(event) : Promise.resolve([])), [event?.id]);
   const rsvp = statuses.get(id) ?? null;
 
   const markGoing = async (e: EventItem) => {
@@ -106,7 +107,7 @@ export default function EventDetailScreen() {
   if (!event) {
     return (
       <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <FloatingButton icon="chevron.backward" onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, start: 16 }} />
+        <BarButton icon="chevron.backward" onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 8, start: 16 }} />
         {loading ? (
           <ActivityIndicator />
         ) : (
@@ -117,8 +118,10 @@ export default function EventDetailScreen() {
   }
 
   const cancelled = event.status === 'cancelled';
-  const address = event.venue?.address ?? event.location_text;
-  const place = event.venue?.name ?? event.location_text?.split(',')[0];
+  // A listing that hasn't named its place yet ("TBD") shows no place at all.
+  const rawAddress = event.venue?.address ?? event.location_text;
+  const address = rawAddress && !/^tbd\b/i.test(rawAddress) ? rawAddress : null;
+  const place = address ? (event.venue?.name ?? event.location_text?.split(',')[0]) : undefined;
   // Only a real host: the calendar or feed an event came from lists it, it doesn't host it.
   const host = event.organizer?.name ?? event.organizer_name ?? null;
   const text = eventText(event);
@@ -129,92 +132,124 @@ export default function EventDetailScreen() {
   const tickets = ticketInfo(event);
   // Only real events take RSVPs; city notices, holidays and alerts can still be liked and saved.
   const attendable = event.kind === 'event';
-  // An event on several dates lists them all, on a full-width When tile.
-  const series = (event.sessions?.length ?? 0) > 1;
   // Only web links: a listing can't make the app open another app or a scheme.
   const webUrl = event.url && /^https?:\/\//i.test(event.url) ? event.url : null;
-  const heroHeight = event.image_url && aspect ? Math.min(HERO_MAX, Math.max(HERO_MIN, width / aspect + SHEET_OVERLAP)) : HERO_HEIGHT;
+  const heroHeight = event.image_url && aspect ? Math.min(HERO_MAX, Math.max(HERO_MIN, width / aspect)) : HERO_HEIGHT;
+  const whenLine = formatEventWhen(event, allDates);
+  const whenText = whenLine.includes('\n') ? null : `${formatEventDates(event)} · ${whenLine}`;
+  const canTicket = !!event.ticket_url && !cancelled && !event.sold_out;
+  const openTickets = () => {
+    if (data?.promotionId) logPromotion(data.promotionId, 'ticket');
+    WebBrowser.openBrowserAsync(event.ticket_url!);
+  };
+  const ticketLabel = /regist/i.test(event.price_text ?? '') ? t('event.register') : t('event.getTickets');
+  // Short facts from the listing itself; nothing here is assumed.
+  const facts: { icon: SFSymbol; text: string }[] = [
+    ...(event.category ? [{ icon: 'sparkles' as SFSymbol, text: categoryName(event.category) }] : []),
+    ...(tickets ? [{ icon: 'ticket' as SFSymbol, text: [tickets.title, tickets.detail].filter(Boolean).join(' · ') }] : priceDetailOf(event) ? [{ icon: 'ticket' as SFSymbol, text: priceDetailOf(event)! }] : []),
+    ...expectations(event).map((text) => ({ icon: 'checkmark.circle' as SFSymbol, text })),
+    ...(details.hours ? [{ icon: 'clock' as SFSymbol, text: details.hours }] : []),
+    ...details.tips.map((text) => ({ icon: 'checkmark.circle' as SFSymbol, text })),
+  ];
+  const organizerLinks = !!(event.organizer?.website || event.organizer?.instagram);
+  const divider = <View style={[styles.divider, { backgroundColor: theme.border }]} />;
+  const barBottom = insets.bottom + Spacing.two;
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView
+        style={{ marginTop: insets.top + BAR_HEIGHT }}
+        contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}>
         <Pressable onPress={onHeroPress} accessibilityHint={t('a11y.doubleTapLike')}>
           <EventArtwork event={event} style={{ height: heroHeight }} iconSize={84} onAspect={setAspect}>
-            <LinearGradient colors={['rgba(0,0,0,0.45)', 'transparent']} style={styles.heroShade} />
             <Animated.View pointerEvents="none" style={[styles.heartPop, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
               <SymbolView name="heart.fill" tintColor={Brand.like} size={104} />
             </Animated.View>
           </EventArtwork>
         </Pressable>
 
-        <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-          <View style={styles.tags}>
-            {event.category ? (
-              <View style={[styles.tag, { backgroundColor: theme.tintSoft }]}>
-                <ThemedText style={[styles.tagText, { color: theme.tint }]}>{categoryName(event.category)}</ThemedText>
-              </View>
+        <View style={styles.body}>
+          {cancelled ? (
+            <View style={[styles.tag, { backgroundColor: theme.alertHigh }]}>
+              <ThemedText style={[styles.tagText, { color: theme.danger }]}>{t('event.cancelledBy')}</ThemedText>
+            </View>
+          ) : null}
+
+          <View style={styles.heading}>
+            <ThemedText style={styles.title} onLayout={(e) => setTitleBottom(heroHeight + Spacing.four + e.nativeEvent.layout.height)}>{text.title}</ThemedText>
+            {place ?? address ? (
+              <ThemedText style={styles.subline} themeColor="textSecondary">
+                {place ?? address}
+              </ThemedText>
             ) : null}
-            {cancelled ? (
-              <View style={[styles.tag, { backgroundColor: theme.alertHigh }]}>
-                <ThemedText style={[styles.tagText, { color: theme.danger }]}>{t('event.cancelledBy')}</ThemedText>
-              </View>
-            ) : null}
+            <View style={styles.whenRow}>
+              {/* Every date lives here; tap to see the ones past the first few. */}
+              <Pressable disabled={!hiddenDateCount(event)} onPress={() => setAllDates((v) => !v)} style={{ flex: 1 }}>
+                <SmoothHeight>
+                  {whenText ? (
+                    <ThemedText style={styles.subline} themeColor="textSecondary">
+                      {whenText}
+                    </ThemedText>
+                  ) : (
+                    <>
+                      <ThemedText style={styles.subline} themeColor="textSecondary">
+                        {formatEventDates(event)}
+                      </ThemedText>
+                      <ThemedText style={styles.sublineSmall} themeColor="textSecondary">
+                        {whenLine}
+                      </ThemedText>
+                    </>
+                  )}
+                </SmoothHeight>
+              </Pressable>
+              {/* Holidays are already in the phone's calendar. */}
+              {!cancelled && event.kind !== 'observance' ? (
+                <Pressable
+                  onPress={() => addToCalendar(event)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('event.addToCalendar')}
+                  style={({ pressed }) => [styles.calendarBtn, { backgroundColor: theme.tintSoft, opacity: pressed ? 0.7 : 1 }]}>
+                  <SymbolView name="calendar.badge.plus" tintColor={theme.tint} size={18} />
+                </Pressable>
+              ) : null}
+            </View>
           </View>
 
-          <ThemedText style={styles.title}>{text.title}</ThemedText>
           {!cancelled && attendable ? <WhoIsGoing event={event} attendees={data?.attendees ?? []} /> : null}
 
-          {/* When / What / Where / Why */}
-          <View style={styles.tiles}>
-            <Tile
-              label={t('event.when')}
-              icon="calendar"
-              title={formatEventDates(event)}
-              detail={formatEventWhen(event, allDates)}
-              colors={{ bg: Brand.teal, fg: Brand.onBrand }}
-              onPress={hiddenDateCount(event) ? () => setAllDates((v) => !v) : undefined}
-              // Holidays are already in the phone's calendar.
-              onAction={!cancelled && event.kind !== 'observance' ? () => addToCalendar(event) : undefined}
-              actionLabel={t('event.addToCalendar')}
-              actionIcon="plus"
-              wide={series}
-            />
-            <Tile
-              label={t('event.what')}
-              icon="sparkles"
-              title={categoryName(event.category) || t('event.what')}
-              detail={tickets ? undefined : (priceDetailOf(event) ?? undefined)}
-              colors={{ bg: Brand.amber, fg: Brand.ink }}
-            />
-            {/* Whether it's free and whether a ticket or registration is needed, as the listing says. */}
-            {tickets ? (
-              <Tile
-                label={t('tickets.label')}
-                icon="ticket.fill"
-                title={tickets.title}
-                detail={tickets.detail ?? undefined}
-                colors={{ bg: theme.featured, fg: theme.text }}
-                onPress={event.ticket_url && !cancelled && !event.sold_out ? () => WebBrowser.openBrowserAsync(event.ticket_url!) : undefined}
-                actionIcon="arrow.up.right"
-              />
-            ) : null}
-            {address ? (
-              <Tile
-                label={t('event.where')}
-                icon="mappin.and.ellipse"
-                title={place ?? address}
-                detail={place && place !== address ? address : undefined}
-                colors={{ bg: theme.tintSoft, fg: theme.text }}
-                onPress={() => openMaps(event)}
-                actionIcon="arrow.triangle.turn.up.right.diamond.fill"
-                wide={series ? !!tickets : !tickets}
-              />
-            ) : null}
-          </View>
+          {host ? (
+            <>
+              {divider}
+              <View style={styles.host}>
+                <View style={[styles.hostAvatar, { backgroundColor: theme.tint }]}>
+                  <ThemedText style={[styles.hostInitial, { color: theme.onTint }]}>{host.charAt(0)}</ThemedText>
+                </View>
+                <ThemedText style={styles.hostBy}>
+                  {t('event.by')} <ThemedText style={styles.hostName}>{host}</ThemedText>
+                </ThemedText>
+              </View>
+            </>
+          ) : null}
 
-          {/* Opening hours of the city building it's at, for that day (closures included); hidden for evening meetings and shows. */}
-          {event.venue?.hours ? (
-            <FacilityHoursCard hours={event.venue.hours} day={asOfNextDate(event).starts_at} allDay={asOfNextDate(event).all_day} />
+          {description ? (
+            <>
+              {divider}
+              <View style={styles.section}>
+                <ThemedText style={styles.sectionTitle}>{t('event.overview')}</ThemedText>
+                {/* Paragraphs, bullets and bold as the venue wrote them; the opening until "Read more". */}
+                <RichText text={description} style={styles.description} maxChars={expanded ? undefined : DESCRIPTION_PREVIEW} />
+                {isRichTextTruncated(description, DESCRIPTION_PREVIEW) ? (
+                  <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8} style={styles.moreRow}>
+                    <ThemedText style={styles.more}>{expanded ? t('event.showLess') : t('event.readMore')}</ThemedText>
+                    <SymbolView name={expanded ? 'chevron.up' : 'chevron.forward'} tintColor={theme.text} size={12} />
+                  </Pressable>
+                ) : null}
+              </View>
+            </>
           ) : null}
 
           {/* Holidays: a quick spin on the day, before the fun fact. */}
@@ -242,98 +277,94 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
+          {facts.length || saleLines(event).length ? (
+            <>
+              {divider}
+              <View style={styles.section}>
+                <ThemedText style={styles.sectionTitle}>{t('event.goodToKnow')}</ThemedText>
+                {facts.length ? (
+                  <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                    <ThemedText style={styles.cardTitle}>{t('event.highlights')}</ThemedText>
+                    {facts.map((f) => (
+                      <View key={f.text} style={styles.factRow}>
+                        <SymbolView name={f.icon} tintColor={theme.textSecondary} size={16} />
+                        <ThemedText style={styles.factRowText} themeColor="textSecondary">
+                          {f.text}
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+                {/* When tickets go on sale (while that's still ahead), from the venue's own page. */}
+                {saleLines(event).length && !cancelled ? (
+                  <View style={[styles.saleBox, { backgroundColor: theme.tintSoft }]}>
+                    <SymbolView name="calendar.badge.clock" tintColor={theme.tint} size={18} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      {saleLines(event).map((line, i) => (
+                        <ThemedText key={line} style={i === 0 ? styles.saleMain : styles.saleSub}>{line}</ThemedText>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            </>
+          ) : null}
+
+          {address ? (
+            <>
+              {divider}
+              <View style={styles.section}>
+                <ThemedText style={styles.sectionTitle}>{t('event.location')}</ThemedText>
+                <View>
+                  <ThemedText style={styles.placeName}>{place ?? address}</ThemedText>
+                  {place && place !== address ? (
+                    <ThemedText style={styles.description} themeColor="textSecondary">
+                      {place && address.startsWith(`${place}, `) ? address.slice(place.length + 2) : address}
+                    </ThemedText>
+                  ) : null}
+                </View>
+                <Pressable onPress={() => openMaps(event)} style={({ pressed }) => [styles.outlineBtn, { borderColor: theme.text, opacity: pressed ? 0.7 : 1 }]}>
+                  <SymbolView name="arrow.triangle.turn.up.right.diamond" tintColor={theme.text} size={17} />
+                  <ThemedText style={styles.btnText}>{t('event.getDirections')}</ThemedText>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
+
           {host ? (
-            <View style={styles.host}>
-              <View style={[styles.hostAvatar, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText style={styles.hostInitial}>{host.charAt(0)}</ThemedText>
-              </View>
-              <View style={{ flex: 1 }}>
-                <ThemedText style={styles.hostLabel} themeColor="textSecondary">
-                  {t('event.hostedBy')}
-                </ThemedText>
-                <ThemedText style={styles.hostName}>{host}</ThemedText>
-              </View>
-              {event.organizer?.instagram ? (
-                <Pressable
-                  onPress={() => Linking.openURL(`https://www.instagram.com/${event.organizer!.instagram}/`)}
-                  accessibilityLabel={t('event.followOrganizer', { name: host })}
-                  hitSlop={6}
-                  style={({ pressed }) => [styles.hostBtn, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
-                  <SymbolView name="camera" tintColor={theme.text} size={15} />
-                </Pressable>
-              ) : null}
-              {event.organizer?.website ? (
-                <Pressable
-                  onPress={() => Linking.openURL(event.organizer!.website!)}
-                  accessibilityLabel={t('event.organizerSite')}
-                  hitSlop={6}
-                  style={({ pressed }) => [styles.hostBtn, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
-                  <SymbolView name="globe" tintColor={theme.text} size={15} />
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          {description ? (
-            <View style={styles.about}>
-              <ThemedText style={styles.sectionTitle}>{t('event.about')}</ThemedText>
-              {/* Paragraphs, bullets and bold as the venue wrote them; the opening until "Read more". */}
-              <RichText text={description} style={styles.description} maxChars={expanded ? undefined : DESCRIPTION_PREVIEW} />
-              {isRichTextTruncated(description, DESCRIPTION_PREVIEW) ? (
-                <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8}>
-                  <ThemedText style={[styles.more, { color: theme.tint }]}>{expanded ? t('event.showLess') : t('event.readMore')}</ThemedText>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-
-          {/* When tickets go on sale (while that's still ahead), from the venue's own page. */}
-          {saleLines(event).length && !cancelled ? (
-            <View style={[styles.saleBox, { backgroundColor: theme.tintSoft }]}>
-              <SymbolView name="calendar.badge.clock" tintColor={theme.tint} size={18} />
-              <View style={{ flex: 1, gap: 2 }}>
-                {saleLines(event).map((line, i) => (
-                  <ThemedText key={line} style={i === 0 ? styles.saleMain : styles.saleSub}>{line}</ThemedText>
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          {event.ticket_url && !cancelled && event.sold_out ? (
-            <View style={[styles.tickets, { backgroundColor: theme.backgroundElement }]}>
-              <SymbolView name="ticket" tintColor={theme.textSecondary} size={18} />
-              <ThemedText style={[styles.ticketsText, { color: theme.textSecondary }]}>{t('event.soldOut')}</ThemedText>
-            </View>
-          ) : event.ticket_url && !cancelled ? (
-            <Pressable
-              onPress={() => {
-                if (data?.promotionId) logPromotion(data.promotionId, 'ticket');
-                WebBrowser.openBrowserAsync(event.ticket_url!);
-              }}
-              style={({ pressed }) => [styles.tickets, { opacity: pressed ? 0.85 : 1 }]}>
-              <SymbolView name="ticket.fill" tintColor={Brand.ink} size={18} />
-              <ThemedText style={styles.ticketsText}>{/regist/i.test(event.price_text ?? '') ? t('event.register') : t('event.getTickets')}</ThemedText>
-              <SymbolView name="arrow.up.right" tintColor={Brand.ink} size={13} />
-            </Pressable>
-          ) : null}
-
-          {/* From the event's own website (ingest/src/web-details.ts): hours and what's worth knowing. */}
-          {details.hours || details.tips.length ? (
-            <View style={[styles.goodToKnow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-              <ThemedText style={styles.goodToKnowTitle}>{t('event.goodToKnow')}</ThemedText>
-              {details.hours ? (
-                <View style={styles.goodToKnowRow}>
-                  <SymbolView name="clock" tintColor={theme.tint} size={15} />
-                  <ThemedText style={styles.goodToKnowText}>{details.hours}</ThemedText>
+            <>
+              {divider}
+              <View style={styles.section}>
+                <ThemedText style={styles.sectionTitle}>{t('event.organizedBy')}</ThemedText>
+                <View style={[styles.card, styles.organizer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                  <View style={styles.organizerTop}>
+                    <View style={[styles.organizerAvatar, { backgroundColor: theme.tint }]}>
+                      <ThemedText style={[styles.organizerInitial, { color: theme.onTint }]}>{host.charAt(0)}</ThemedText>
+                    </View>
+                    <ThemedText style={styles.organizerName}>{host}</ThemedText>
+                  </View>
+                  {organizerLinks ? (
+                    <View style={styles.organizerBtns}>
+                      {event.organizer?.website ? (
+                        <Pressable
+                          onPress={() => Linking.openURL(event.organizer!.website!).catch(() => {})}
+                          style={({ pressed }) => [styles.solidBtn, { backgroundColor: theme.tint, opacity: pressed ? 0.85 : 1 }]}>
+                          <ThemedText style={[styles.btnText, { color: theme.onTint }]}>{t('event.website')}</ThemedText>
+                        </Pressable>
+                      ) : null}
+                      {event.organizer?.instagram ? (
+                        <Pressable
+                          onPress={() => Linking.openURL(`https://www.instagram.com/${event.organizer!.instagram}/`).catch(() => {})}
+                          accessibilityLabel={t('event.followOrganizer', { name: host })}
+                          style={({ pressed }) => [styles.outlineBtn, { flex: 1, borderColor: theme.text, opacity: pressed ? 0.7 : 1 }]}>
+                          <ThemedText style={styles.btnText}>{t('event.instagram')}</ThemedText>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
-              ) : null}
-              {details.tips.map((tip) => (
-                <View key={tip} style={styles.goodToKnowRow}>
-                  <SymbolView name="checkmark.circle" tintColor={theme.tint} size={15} />
-                  <ThemedText style={styles.goodToKnowText}>{tip}</ThemedText>
-                </View>
-              ))}
-            </View>
+              </View>
+            </>
           ) : null}
 
           {details.app && !cancelled ? (
@@ -353,23 +384,33 @@ export default function EventDetailScreen() {
           ) : null}
 
           {webUrl && webUrl !== event.ticket_url ? (
-            <Pressable
-              onPress={() => Linking.openURL(webUrl).catch(() => {})}
-              style={[styles.linkRow, { borderColor: theme.border }]}>
+            <Pressable onPress={() => Linking.openURL(webUrl).catch(() => {})} style={[styles.linkRow, { borderColor: theme.border }]}>
               <SymbolView name="link" tintColor={theme.text} size={17} />
               <View style={{ flex: 1, gap: 2 }}>
                 <ThemedText style={styles.linkText}>{t('event.moreInfo')}</ThemedText>
-                {webUrl ? (
-                  <ThemedText style={styles.linkSub} themeColor="textSecondary" numberOfLines={1}>
-                    {siteName(webUrl)}
-                  </ThemedText>
-                ) : null}
+                <ThemedText style={styles.linkSub} themeColor="textSecondary" numberOfLines={1}>
+                  {siteName(webUrl)}
+                </ThemedText>
               </View>
               <SymbolView name="arrow.up.right" tintColor={theme.textTertiary} size={13} />
             </Pressable>
           ) : null}
+
+          {related?.length ? (
+            <>
+              {divider}
+              <View style={styles.section}>
+                <ThemedText style={styles.sectionTitle}>{t('event.alsoLike')}</ThemedText>
+                <View style={{ gap: Spacing.three + 2 }}>
+                  {related.map((e) => (
+                    <RelatedRow key={e.id} event={e} />
+                  ))}
+                </View>
+              </View>
+            </>
+          ) : null}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* The whole photo: tap anywhere or the X to close. */}
       {event.image_url ? (
@@ -387,38 +428,94 @@ export default function EventDetailScreen() {
         </Modal>
       ) : null}
 
-      {/* Floating top buttons */}
-      <View style={[styles.topBar, { top: insets.top + 6 }]}>
-        <FloatingButton icon="chevron.backward" onPress={() => router.back()} />
-        <FloatingButton icon="square.and.arrow.up" onPress={() => shareEvent(event)} />
+      {/* Top bar: back, the name once it has scrolled away, share, save, like. */}
+      <View style={[styles.topBar, { paddingTop: insets.top, height: insets.top + BAR_HEIGHT, backgroundColor: theme.surface }]}>
+        <BarButton icon="chevron.backward" onPress={() => router.back()} />
+        <Animated.View
+          style={{
+            flex: 1,
+            opacity: titleBottom
+              ? scrollY.interpolate({ inputRange: [titleBottom - 30, titleBottom], outputRange: [0, 1], extrapolate: 'clamp' })
+              : 0,
+          }}>
+          <ThemedText style={styles.barTitle} numberOfLines={1}>
+            {text.title}
+          </ThemedText>
+        </Animated.View>
+        <BarButton icon="square.and.arrow.up" onPress={() => shareEvent(event)} />
+        {!cancelled ? <SaveButton eventId={event.id} variant="plain" size={36} /> : null}
+        <LikeButton eventId={event.id} count={event.likes} size={24} />
       </View>
 
-      {/* Sticky action bar */}
-      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + Spacing.two, backgroundColor: theme.surface, borderTopColor: theme.border }]}>
-        <View style={styles.barLike}>
-          <LikeButton eventId={event.id} count={event.likes} size={28} />
+      {/* Sticky bar: the price and date, and what to do about it. */}
+      <View style={[styles.bottomBar, { paddingBottom: barBottom, backgroundColor: theme.surface, borderTopColor: theme.border }]}>
+        <View style={{ flex: 1 }}>
+          {priceOf(event) ?? tickets?.title ? (
+            <ThemedText style={styles.barPrice} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {priceOf(event) ?? tickets?.title}
+            </ThemedText>
+          ) : null}
+          <ThemedText style={styles.barDate} themeColor="textSecondary" numberOfLines={1}>
+            {formatCardWhen(asOfNextDate(event))}
+          </ThemedText>
         </View>
-        {!cancelled ? <SaveButton eventId={event.id} variant="plain" size={48} /> : null}
-        {!cancelled && attendable ? (
-          <>
-            <Pressable
-              onPress={() => (rsvp === 'going' ? manageGoing(event) : markGoing(event))}
-              style={({ pressed }) => [
-                styles.cta,
-                rsvp === 'going'
-                  ? { backgroundColor: theme.tintSoft, borderColor: theme.tint, borderWidth: 1.5 }
-                  : { backgroundColor: theme.tint },
-                { opacity: pressed ? 0.85 : 1 },
-              ]}>
-              <SymbolView name={rsvp === 'going' ? 'checkmark.circle.fill' : 'hand.raised.fill'} tintColor={rsvp === 'going' ? theme.tint : theme.onTint} size={17} />
-              <ThemedText style={[styles.ctaText, { color: rsvp === 'going' ? theme.tint : theme.onTint }]}>
-                {rsvp === 'going' ? t('event.going') : t('event.imGoing')}
-              </ThemedText>
-            </Pressable>
-          </>
+        {/* With tickets, the ticket is the main action and Going sits beside it as a round check. */}
+        {!cancelled && attendable && canTicket ? (
+          <Pressable
+            onPress={() => (rsvp === 'going' ? manageGoing(event) : markGoing(event))}
+            accessibilityRole="button"
+            accessibilityLabel={rsvp === 'going' ? t('event.going') : t('event.imGoing')}
+            style={({ pressed }) => [
+              styles.goingRound,
+              rsvp === 'going' ? { backgroundColor: theme.tint } : { borderColor: theme.tint, borderWidth: 1.5 },
+              { opacity: pressed ? 0.8 : 1 },
+            ]}>
+            <SymbolView name="checkmark" tintColor={rsvp === 'going' ? theme.onTint : theme.tint} size={18} weight="bold" />
+          </Pressable>
+        ) : null}
+        {canTicket ? (
+          <Pressable onPress={openTickets} style={({ pressed }) => [styles.cta, { backgroundColor: theme.tint, opacity: pressed ? 0.85 : 1 }]}>
+            <ThemedText style={[styles.ctaText, { color: theme.onTint }]}>{ticketLabel}</ThemedText>
+          </Pressable>
+        ) : !cancelled && attendable ? (
+          <Pressable
+            onPress={() => (rsvp === 'going' ? manageGoing(event) : markGoing(event))}
+            style={({ pressed }) => [
+              styles.cta,
+              rsvp === 'going' ? { backgroundColor: theme.tintSoft, borderColor: theme.tint, borderWidth: 1.5 } : { backgroundColor: theme.tint },
+              { opacity: pressed ? 0.85 : 1 },
+            ]}>
+            <SymbolView name={rsvp === 'going' ? 'checkmark.circle.fill' : 'hand.raised.fill'} tintColor={rsvp === 'going' ? theme.tint : theme.onTint} size={17} />
+            <ThemedText style={[styles.ctaText, { color: rsvp === 'going' ? theme.tint : theme.onTint }]}>
+              {rsvp === 'going' ? t('event.going') : t('event.imGoing')}
+            </ThemedText>
+          </Pressable>
         ) : null}
       </View>
     </View>
+  );
+}
+
+/** One line of "You might also like": photo, name, when and where, price, heart. */
+function RelatedRow({ event }: { event: EventItem }) {
+  const place = event.venue?.name ?? event.location_text?.split(',')[0];
+  const price = priceOf(event);
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
+      style={({ pressed }) => [styles.related, { opacity: pressed ? 0.7 : 1 }]}>
+      <EventArtwork event={event} style={styles.relatedArt} iconSize={26} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <ThemedText style={styles.relatedTitle} numberOfLines={2}>
+          {eventText(event).title}
+        </ThemedText>
+        <ThemedText style={styles.relatedSub} themeColor="textSecondary" numberOfLines={1}>
+          {[formatCardWhen(event), place].filter(Boolean).join(' · ')}
+        </ThemedText>
+        {price ? <ThemedText style={styles.relatedPrice}>{price}</ThemedText> : null}
+      </View>
+      <LikeButton eventId={event.id} count={0} size={21} />
+    </Pressable>
   );
 }
 
@@ -529,76 +626,11 @@ function WhoIsGoing({ event, attendees }: { event: EventItem; attendees: Attende
   );
 }
 
-function FloatingButton({ icon, onPress, style }: { icon: SFSymbol; onPress: () => void; style?: object }) {
+function BarButton({ icon, onPress, style }: { icon: SFSymbol; onPress: () => void; style?: object }) {
+  const theme = useTheme();
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.floating, style, { transform: [{ scale: pressed ? 0.92 : 1 }] }]}>
-      <SymbolView name={icon} tintColor={Brand.ink} size={17} />
-    </Pressable>
-  );
-}
-
-/**
- * A colorful square in the When / What / Where / Why grid. Tappable tiles show a small action badge.
- * With onAction, only the badge does the action (onPress, if any, is the tile's own tap).
- */
-function Tile({
-  label,
-  icon,
-  title,
-  detail,
-  colors,
-  onPress,
-  onAction,
-  actionLabel,
-  actionIcon,
-  wide,
-}: {
-  label: string;
-  icon: SFSymbol;
-  title: string;
-  detail?: string;
-  colors: { bg: string; fg: string };
-  onPress?: () => void;
-  onAction?: () => void;
-  actionLabel?: string;
-  actionIcon?: SFSymbol;
-  wide?: boolean;
-}) {
-  return (
-    <Pressable
-      disabled={!onPress}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, wide && styles.tileWide, { backgroundColor: colors.bg, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-      <View style={styles.tileTop}>
-        <SymbolView name={icon} tintColor={colors.fg} size={15} />
-        <ThemedText style={[styles.tileLabel, { color: colors.fg }]}>{label}</ThemedText>
-        {onAction && actionIcon ? (
-          <Pressable
-            onPress={onAction}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={actionLabel}
-            style={({ pressed }) => [styles.tileAction, styles.tileActionBig, { opacity: pressed ? 0.6 : 1 }]}>
-            <SymbolView name={actionIcon} tintColor={colors.fg} size={16} />
-          </Pressable>
-        ) : onPress && actionIcon ? (
-          <View style={styles.tileAction}>
-            <SymbolView name={actionIcon} tintColor={colors.fg} size={13} />
-          </View>
-        ) : null}
-      </View>
-      {wide ? (
-        <ThemedText style={[styles.tileTitle, { color: colors.fg }]}>{title}</ThemedText>
-      ) : (
-        // Half-width tiles are narrow: break only between words ("Saturday," / "December 5").
-        <WholeWordLines text={title} maxLines={3} lineChars={13} style={[styles.tileTitle, { color: colors.fg }]} />
-      )}
-      {detail ? (
-        // Opening the full list of dates grows the tile smoothly instead of snapping open.
-        <SmoothHeight>
-          <ThemedText style={[styles.tileDetail, { color: colors.fg }]}>{detail}</ThemedText>
-        </SmoothHeight>
-      ) : null}
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.barBtn, style, { opacity: pressed ? 0.6 : 1 }]}>
+      <SymbolView name={icon} tintColor={theme.text} size={20} />
     </Pressable>
   );
 }
@@ -606,25 +638,16 @@ function Tile({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  heroShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 120 },
-  sheet: {
-    marginTop: -SHEET_OVERLAP,
-    borderTopLeftRadius: Radius.xl + 6,
-    borderTopRightRadius: Radius.xl + 6,
-    padding: Spacing.four - 4,
-    gap: Spacing.three + 2,
-  },
-  tags: { flexDirection: 'row', gap: Spacing.two },
-  tag: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  body: { padding: Spacing.four - 4, paddingTop: Spacing.four, gap: Spacing.four - 4 },
+  divider: { height: StyleSheet.hairlineWidth },
+  heading: { gap: 6 },
+  tag: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   tagText: { fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.3 },
-  title: { fontSize: 29, lineHeight: 35, fontWeight: 800, letterSpacing: -0.7 },
-  host: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  hostAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  hostInitial: { fontSize: 18, fontWeight: 800 },
-  hostLabel: { fontSize: 13, fontWeight: 500 },
-  hostName: { fontSize: 16, fontWeight: 700 },
-  spin: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: 14 },
-  spinText: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
+  title: { fontSize: 29, lineHeight: 35, fontWeight: 800, letterSpacing: -0.7, marginBottom: 2 },
+  subline: { fontSize: 17, lineHeight: 24 },
+  sublineSmall: { fontSize: 15, lineHeight: 22 },
+  whenRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  calendarBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   going: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 4, marginTop: -2 },
   faces: { flexDirection: 'row', alignItems: 'center' },
   faceRing: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
@@ -637,44 +660,53 @@ const styles = StyleSheet.create({
   goingLine: { fontSize: 13, lineHeight: 18 },
   goingPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 7 },
   goingPillText: { fontSize: 13, lineHeight: 16, fontWeight: 700 },
-  hostBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two + 2 },
-  // When + What share a row (dates and category names are short words). Where and Why go full width,
-  // so long venue words ("Administrative") and sentences never have to break.
-  tile: { width: '45%', flexGrow: 1, minHeight: 112, borderRadius: Radius.xl, padding: Spacing.three, gap: 6 },
-  tileWide: { width: '100%', minHeight: 0 },
-  tileTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tileLabel: { flex: 1, fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.85 },
-  tileAction: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  tileActionBig: { width: 32, height: 32, borderRadius: 16 },
-  tileTitle: { fontSize: 16, lineHeight: 21, fontWeight: 800, letterSpacing: -0.2 },
-  saleBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: Spacing.three },
-  saleMain: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
-  saleSub: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
-  tileDetail: { fontSize: 13, lineHeight: 18, fontWeight: 500, opacity: 0.85 },
+  host: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  hostAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  hostInitial: { fontSize: 22, lineHeight: 28, fontWeight: 800 },
+  hostBy: { flex: 1, fontSize: 18, lineHeight: 24 },
+  hostName: { fontSize: 18, lineHeight: 24, fontWeight: 700 },
+  section: { gap: Spacing.three },
+  sectionTitle: { fontSize: 22, lineHeight: 28, fontWeight: 800, letterSpacing: -0.3 },
+  description: { fontSize: 16, lineHeight: 24 },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  more: { fontSize: 16, lineHeight: 22, fontWeight: 700 },
+  spin: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: 14 },
+  spinText: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
   fact: { flexDirection: 'row', gap: Spacing.three, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.xl, padding: Spacing.three },
   factBadge: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-8deg' }] },
   factLabel: { fontSize: 13, lineHeight: 17, fontWeight: 800, letterSpacing: 0.3 },
   factText: { fontSize: 15, lineHeight: 22, fontWeight: 500 },
-  about: { gap: Spacing.two },
-  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 800, letterSpacing: -0.3 },
-  description: { fontSize: 16, lineHeight: 24 },
-  more: { fontSize: 15, fontWeight: 700 },
-  tickets: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, backgroundColor: Brand.amber, borderRadius: Radius.lg, padding: Spacing.three },
-  ticketsText: { color: Brand.ink, fontSize: 16, fontWeight: 800 },
+  card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three + 2, gap: Spacing.two + 2 },
+  cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: 700 },
+  factRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two + 2 },
+  factRowText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  saleBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.lg, padding: Spacing.three },
+  saleMain: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
+  saleSub: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
+  placeName: { fontSize: 17, lineHeight: 24, fontWeight: 700 },
+  outlineBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, borderWidth: 1.5, borderRadius: Radius.pill, paddingVertical: 12, paddingHorizontal: Spacing.three },
+  solidBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill, paddingVertical: 13, paddingHorizontal: Spacing.three },
+  btnText: { fontSize: 16, lineHeight: 22, fontWeight: 700 },
+  organizer: { gap: Spacing.three + 2 },
+  organizerTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  organizerAvatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  organizerInitial: { fontSize: 30, lineHeight: 36, fontWeight: 800 },
+  organizerName: { flex: 1, fontSize: 20, lineHeight: 26, fontWeight: 700 },
+  organizerBtns: { flexDirection: 'row', gap: Spacing.two + 2 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three },
   linkText: { flex: 1, fontSize: 15, fontWeight: 600 },
   linkSub: { fontSize: 13, lineHeight: 18 },
-  goodToKnow: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.three, gap: Spacing.two },
-  goodToKnowTitle: { fontSize: 15, fontWeight: 700 },
-  goodToKnowRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
-  goodToKnowText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  related: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  relatedArt: { width: 92, height: 92, borderRadius: Radius.lg, overflow: 'hidden' },
+  relatedTitle: { fontSize: 17, lineHeight: 22, fontWeight: 700, letterSpacing: -0.2 },
+  relatedSub: { fontSize: 14, lineHeight: 19 },
+  relatedPrice: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
   viewer: { flex: 1, backgroundColor: '#000' },
   viewerClose: { position: 'absolute', end: Spacing.three, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  topBar: { position: 'absolute', start: Spacing.three, end: Spacing.three, flexDirection: 'row', justifyContent: 'space-between' },
-  barLike: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   heartPop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  floating: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
+  topBar: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three },
+  barBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  barTitle: { fontSize: 17, lineHeight: 22, fontWeight: 700 },
   bottomBar: {
     position: 'absolute',
     left: 0,
@@ -682,12 +714,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
+    gap: Spacing.two + 2,
     paddingHorizontal: Spacing.four - 4,
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  cta: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: 14, paddingHorizontal: Spacing.four - 4, borderRadius: Radius.pill },
+  barPrice: { fontSize: 17, lineHeight: 22, fontWeight: 800 },
+  barDate: { fontSize: 14, lineHeight: 19 },
+  goingRound: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingVertical: 14, paddingHorizontal: Spacing.four, borderRadius: Radius.pill },
   ctaText: { fontSize: 16, fontWeight: 800 },
 });

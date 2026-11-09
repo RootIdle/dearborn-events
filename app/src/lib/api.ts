@@ -210,6 +210,26 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   return data;
 }
 
+/** "You might also like": popular upcoming events of the same kind, topped up with what's trending. One listing per event. */
+export async function getRelated(event: EventItem, limit = 6): Promise<EventItem[]> {
+  const from = new Date();
+  const to = new Date(from.getTime() + 120 * 86_400_000);
+  const [same, trending] = await Promise.all([
+    event.category ? getEvents({ from, to, kinds: ['event'], categoryIds: [event.category.id], orderBy: 'popular', limit: 20 }) : Promise.resolve([]),
+    getTrending({ from, to }, 12),
+  ]);
+  const seen = new Set([event.id]);
+  const titles = new Set([event.title]);
+  return [...same, ...trending]
+    .filter((e) => {
+      if (seen.has(e.id) || titles.has(e.title) || e.status === 'cancelled') return false;
+      seen.add(e.id);
+      titles.add(e.title);
+      return true;
+    })
+    .slice(0, limit);
+}
+
 /** Pick of the day: the one event an admin picked in the portal, while it (or a date of it) is still ahead. */
 export async function getPick(): Promise<EventItem | null> {
   const { data, error } = await supabase

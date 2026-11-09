@@ -295,6 +295,20 @@ export const PLACES: Place[] = [
 ];
 
 /**
+ * Checked street addresses, which replace however a feed spelled a place (feeds add Google plus codes, drop the
+ * city or use the wrong ZIP). First match wins; a room named in the original is kept. `name` also corrects the name.
+ */
+export const VENUE_ADDRESSES: { match: RegExp; address: string; name?: string }[] = [
+  { match: /camp dearborn|1700 general motors/i, address: '1700 General Motors Rd, Milford, MI 48380' },
+  { match: /performance arts center/i, name: 'Ford Community & Performing Arts Center', address: '15801 Michigan Ave, Dearborn, MI 48126' },
+  { match: /15801 michigan|ford community/i, address: '15801 Michigan Ave, Dearborn, MI 48126' },
+  { match: /16301 michigan|centennial library/i, address: '16301 Michigan Ave, Dearborn, MI 48126' },
+  { match: /16901 michigan|dearborn administrative center/i, name: 'Dearborn Administrative Center', address: '16901 Michigan Ave, Dearborn, MI 48126' },
+  { match: /915 s\.? brady|mcfadden/i, address: '915 S. Brady St, Dearborn, MI 48124' },
+  { match: /14900 ford|ice skating center/i, address: '14900 Ford Rd, Dearborn, MI 48126' },
+];
+
+/**
  * Place codes dearborn.gov event pages use, e.g. "(The Center)". The city calendar feed often leaves the
  * location empty, so the page check (city-pages.ts) proposes these, and nothing goes live until reviewed.
  * Codes with no physical place ("N/A", "City Event", "All Locations") are skipped. Unknown codes are reported.

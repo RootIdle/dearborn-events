@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
-import { FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
 import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
@@ -52,6 +52,8 @@ type Row = {
   venue: { name: string; address: string | null } | null;
 };
 
+/** A Google plus code inside an address ("H9MC+C7, "). */
+const PLUS_CODE = /\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b,?\s*/;
 const where = (e: Row) => [e.venue?.name, e.venue?.address, e.location_text].filter(Boolean).join(' ');
 const placeOf = (e: Row) => PLACES.findIndex((p) => p.match.test(where(e)));
 
@@ -268,10 +270,21 @@ export async function enrich(db: SupabaseClient) {
   // City-calendar venues are often just a street address ("15801 Michigan Avenue"); name the ones we know.
   const { data: venues, error: venueErr } = await db.from('venues').select('id, name, address');
   if (venueErr) throw venueErr;
+  let addressesFixed = 0;
   for (const v of venues) {
     const place = PLACES.find((p) => p.match.test(`${v.name} ${v.address ?? ''}`));
     if (place && /^\d/.test(v.name) && v.name !== place.name) await db.from('venues').update({ name: place.name }).eq('id', v.id);
+    // One checked address per place; anywhere else, at least no Google plus code or trailing ", USA".
+    const known = VENUE_ADDRESSES.find((a) => a.match.test(`${v.name} ${v.address ?? ''}`));
+    const room = v.address?.match(/\b(Conference Room \w+|Council Chambers)\b/i)?.[0];
+    const address = known ? [known.address, room].filter(Boolean).join(', ') : v.address?.replace(PLUS_CODE, '').replace(/,\s*USA$/i, '').trim();
+    const name = known?.name ?? v.name;
+    if ((address && address !== v.address) || name !== v.name) {
+      await db.from('venues').update({ address: address ?? v.address, name }).eq('id', v.id);
+      addressesFixed++;
+    }
   }
+  if (addressesFixed) console.log(`  addresses cleaned on ${addressesFixed} venue(s)`);
 
   // 2. Duplicates (and moving anyone's saves over to the listing we keep)
   const { dupOf, notes: dupNotes } = findDuplicates(data);
