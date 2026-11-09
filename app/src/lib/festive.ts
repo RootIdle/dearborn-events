@@ -58,24 +58,6 @@ function monthTheme(m: number, d: number): Festive | null {
   return null;
 }
 
-/** Every theme by name, for the hidden preview switcher (long-press the logo on Discover). */
-export const FESTIVE_PREVIEWS: { label: string; theme: Festive }[] = [
-  { label: 'Winter snow (Jan)', theme: { key: 'snow', layers: ['snow'] } },
-  { label: "Valentine's (Feb)", theme: { key: 'love', layers: ['hearts'] } },
-  { label: "St. Patrick's (Mar)", theme: { key: 'clover', layers: ['clover', 'stars'] } },
-  { label: 'Spring petals (Apr)', theme: { key: 'spring', layers: ['petals'] } },
-  { label: 'Bloom (May)', theme: { key: 'bloom', layers: ['sunlight', 'petals'] } },
-  { label: 'Summer (Jun–Aug)', theme: { key: 'summer', layers: ['sunlight', 'butterflies'] } },
-  { label: 'Fourth of July', theme: { key: 'fireworks', layers: ['fireworks'] } },
-  { label: 'Late summer (early Sep)', theme: { key: 'lateSummer', layers: ['sunlight', 'leavesEarly'] } },
-  { label: 'Fall leaves', theme: { key: 'fall', layers: ['leaves'] } },
-  { label: 'Halloween', theme: { key: 'halloween', layers: ['leavesHalloween', 'bats'] } },
-  { label: 'Christmas', theme: { key: 'christmas', layers: ['lights', 'snow'] } },
-  { label: 'Ramadan', theme: { key: 'ramadan', layers: ['moon', 'lanterns', 'stars'] } },
-  { label: "Ramadan + Valentine's (2027)", theme: { key: 'ramadan+love', layers: ['moon', 'lanterns', 'stars', 'hearts'] } },
-  { label: 'Eid', theme: { key: 'eid', layers: ['moon', 'confetti', 'stars'] } },
-];
-
 export function festiveFor(now = new Date()): Festive | null {
   const today = now.toLocaleDateString('en-CA', { timeZone: TZ });
   const [y, m, d] = today.split('-').map(Number);

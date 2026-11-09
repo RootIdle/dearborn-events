@@ -11,7 +11,7 @@ import { FactOfDay, FeedCard, NextPlan, PickOfDay, StoriesRow, dayNumber, isNewE
 import { FeaturedCard } from '@/components/featured-card';
 import { TrendingChart } from '@/components/trending-chart';
 import { ThemedText } from '@/components/themed-text';
-import { FestiveEffect, pickFestivePreview } from '@/components/festive-effect';
+import { FestiveEffect } from '@/components/festive-effect';
 import { WeatherChip } from '@/components/weather-chip';
 import { App } from '@/constants/app';
 import { Radius, Spacing } from '@/constants/theme';
@@ -209,10 +209,7 @@ export default function DiscoverScreen() {
         }>
         {/* Header: logo · title · live weather */}
         <View style={styles.header}>
-          {/* Long-press the logo: the hidden season preview switcher. */}
-          <Pressable onLongPress={pickFestivePreview} delayLongPress={600} accessible={false}>
-            <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
-          </Pressable>
+          <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
           {/* “Good evening,” on one line and the name under it, each shrinking to fit its line rather than wrapping. */}
           {firstName ? (
             <View style={styles.greetingBox}>

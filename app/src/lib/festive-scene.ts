@@ -36,7 +36,11 @@ export function buildScene(layers: Layer[], ctx: Ctx): Draw[] {
 /* ───────────────────────── helpers ───────────────────────── */
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+// Runs inside the draw worklets too: without the directive, calling it on the UI thread crashes the app.
+const lerp = (a: number, b: number, k: number) => {
+  'worklet';
+  return a + (b - a) * k;
+};
 const svg = (d: string) => Skia.Path.MakeFromSVGString(d)!;
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** Blend two #rrggbb colors (k = 0 → a, 1 → b). */

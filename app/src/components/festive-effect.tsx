@@ -1,14 +1,13 @@
 import { Canvas, createPicture, Picture, type SkPicture } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
 import { Accelerometer } from 'expo-sensors';
-import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActionSheetIOS, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { FESTIVE_PREVIEWS, festiveFor, type Festive, type Layer } from '@/lib/festive';
+import { festiveFor, type Festive, type Layer } from '@/lib/festive';
 import { buildScene, envelope, LIFE } from '@/lib/festive-scene';
 
 /**
@@ -19,35 +18,12 @@ import { buildScene, envelope, LIFE } from '@/lib/festive-scene';
  * Never blocks a tap, and stays off when Reduce Motion is on.
  */
 let playedThisLaunch = false;
-/** The mounted effect's player, for the hidden switcher below. */
-let playPreview: ((theme: Festive) => void) | null = null;
-
-/**
- * Hidden theme switcher (long-press the logo on Discover): pick any season and it plays right away, even out
- * of season or with Reduce Motion on. Shaking then replays the picked theme until the app restarts.
- */
-export function pickFestivePreview() {
-  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-  const labels = FESTIVE_PREVIEWS.map((p) => p.label);
-  const choose = (i: number) => {
-    const p = FESTIVE_PREVIEWS[i];
-    if (p) playPreview?.(p.theme);
-  };
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions({ title: 'Preview a season', options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, choose);
-  } else {
-    // Android alerts hold three buttons at most, so each long-press plays the next theme.
-    previewIndex = (previewIndex + 1) % labels.length;
-    choose(previewIndex);
-  }
-}
-let previewIndex = -1;
 /** A shake: two jolts above this (in g, gravity included) within SHAKE_WINDOW_MS. */
 const SHAKE_G = 2.1;
 const SHAKE_WINDOW_MS = 900;
 
 export function FestiveEffect() {
-  const [theme, setTheme] = useState<Festive | null>(() => festiveFor());
+  const [theme] = useState<Festive | null>(() => festiveFor());
   const [run, setRun] = useState(0);
   const [show, setShow] = useState(false);
   const [reduce, setReduce] = useState<boolean | null>(null);
@@ -62,23 +38,11 @@ export function FestiveEffect() {
   };
 
   useEffect(() => {
-    // Take the running scene down first, then start the new one a frame later, so two never overlap.
-    playPreview = (next) => {
-      clearTimeout(timer.current);
-      setShow(false);
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          setTheme(next);
-          play();
-        }),
-      );
-    };
     AccessibilityInfo.isReduceMotionEnabled().then(setReduce);
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
     return () => {
       sub.remove();
       clearTimeout(timer.current);
-      playPreview = null;
     };
   }, []);
 
