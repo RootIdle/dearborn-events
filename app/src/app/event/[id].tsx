@@ -15,6 +15,7 @@ import { SaveButton } from '@/components/save-button';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
 import { SmoothHeight } from '@/components/smooth-height';
 import { ThemedText } from '@/components/themed-text';
+import { VenueMap } from '@/components/venue-map';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
@@ -323,6 +324,7 @@ export default function EventDetailScreen() {
                     </ThemedText>
                   ) : null}
                 </View>
+                {event.venue?.lat && event.venue?.lng ? <VenueMap lat={event.venue.lat} lng={event.venue.lng} onPress={() => openMaps(event)} /> : null}
                 <Pressable onPress={() => openMaps(event)} style={({ pressed }) => [styles.outlineBtn, { borderColor: theme.text, opacity: pressed ? 0.7 : 1 }]}>
                   <SymbolView name="arrow.triangle.turn.up.right.diamond" tintColor={theme.text} size={17} />
                   <ThemedText style={styles.btnText}>{t('event.getDirections')}</ThemedText>

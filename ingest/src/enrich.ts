@@ -54,6 +54,23 @@ type Row = {
 
 /** A Google plus code inside an address ("H9MC+C7, "). */
 const PLUS_CODE = /\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b,?\s*/;
+/** Coordinates of a US street address (free US Census geocoder, no key), or null if it can't place it. */
+async function geocode(address: string): Promise<{ lat: number; lng: number } | null> {
+  // Just the street address: from its house number, without a room or the venue's name in front.
+  const street = address.match(/\d[^,]*(?:,[^,]*)*?,?\s*(?:MI|Michigan)?\s*\d{5}\b|\d[^,]*,[^,]*,\s*MI\b/i)?.[0];
+  if (!street) return null;
+  try {
+    const url = `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=${encodeURIComponent(street)}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { result?: { addressMatches?: { coordinates: { x: number; y: number } }[] } };
+    const c = json.result?.addressMatches?.[0]?.coordinates;
+    return c ? { lat: c.y, lng: c.x } : null;
+  } catch {
+    return null;
+  }
+}
+
 const where = (e: Row) => [e.venue?.name, e.venue?.address, e.location_text].filter(Boolean).join(' ');
 const placeOf = (e: Row) => PLACES.findIndex((p) => p.match.test(where(e)));
 
@@ -268,9 +285,10 @@ export async function enrich(db: SupabaseClient) {
   if (error) throw error;
 
   // City-calendar venues are often just a street address ("15801 Michigan Avenue"); name the ones we know.
-  const { data: venues, error: venueErr } = await db.from('venues').select('id, name, address');
+  const { data: venues, error: venueErr } = await db.from('venues').select('id, name, address, lat');
   if (venueErr) throw venueErr;
   let addressesFixed = 0;
+  let pinned = 0;
   for (const v of venues) {
     const place = PLACES.find((p) => p.match.test(`${v.name} ${v.address ?? ''}`));
     if (place && /^\d/.test(v.name) && v.name !== place.name) await db.from('venues').update({ name: place.name }).eq('id', v.id);
@@ -278,12 +296,22 @@ export async function enrich(db: SupabaseClient) {
     const known = VENUE_ADDRESSES.find((a) => a.match.test(`${v.name} ${v.address ?? ''}`));
     const room = v.address?.match(/\b(Conference Room \w+|Council Chambers)\b/i)?.[0];
     const address = known ? [known.address, room].filter(Boolean).join(', ') : v.address?.replace(PLUS_CODE, '').replace(/,\s*USA$/i, '').trim();
-    const name = known?.name ?? v.name;
+    // The name the step above just gave a street-only venue stays.
+    const name = known?.name ?? (place && /^\d/.test(v.name) ? place.name : v.name);
     if ((address && address !== v.address) || name !== v.name) {
       await db.from('venues').update({ address: address ?? v.address, name }).eq('id', v.id);
       addressesFixed++;
     }
+    // Pins for the event page's map. Kept once found, so each place is only looked up until it succeeds.
+    if (v.lat == null && address) {
+      const point = await geocode(address);
+      if (point) {
+        await db.from('venues').update(point).eq('id', v.id);
+        pinned++;
+      }
+    }
   }
+  if (pinned) console.log(`  map pins added to ${pinned} venue(s)`);
   if (addressesFixed) console.log(`  addresses cleaned on ${addressesFixed} venue(s)`);
 
   // 2. Duplicates (and moving anyone's saves over to the listing we keep)
