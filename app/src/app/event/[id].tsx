@@ -25,6 +25,7 @@ import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifi
 import { eventDetails, eventStory, eventText, getAttendees, getEvent, getRelated, logPromotion, promotionFor, type Attendee, type EventItem } from '@/lib/api';
 import { asOfNextDate, formatCardWhen, formatEventDates, formatEventWhen, formatShortDate, formatTime, hiddenDateCount } from '@/lib/dates';
 import { expectations, ticketInfo } from '@/lib/expect';
+import { useAuth } from '@/lib/auth';
 import { useLikes } from '@/lib/likes';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
@@ -45,6 +46,7 @@ export default function EventDetailScreen() {
   // The When tile shows a few dates; tapping it lists them all.
   const [allDates, setAllDates] = useState(false);
   const { liked, toggleLike } = useLikes();
+  const { user, profile } = useAuth();
   const { width } = useWindowDimensions();
   const [aspect, setAspect] = useState<number | null>(null);
   const [viewing, setViewing] = useState(false);
@@ -86,6 +88,14 @@ export default function EventDetailScreen() {
   const rsvp = statuses.get(id) ?? null;
 
   const markGoing = async (e: EventItem) => {
+    // Going lists show usernames; accounts from before them pick one first.
+    if (user && !profile?.username) {
+      Alert.alert(t('username.neededTitle'), t('username.neededMsg'), [
+        { text: t('event.notNow'), style: 'cancel' },
+        { text: t('username.choose'), onPress: () => router.push('/edit-profile') },
+      ]);
+      return;
+    }
     if (!(await setStatus(e.id, 'going'))) return;
     // Offer a reminder too, unless notifications are already on (or can't work in this build).
     const notify = await getNotifyState();

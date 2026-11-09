@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,12 +14,13 @@ import { App } from '@/constants/app';
 import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLang, t, useI18n, type Lang } from '@/i18n';
+import { getAppearance, setAppearance, type AppearancePref } from '@/lib/appearance';
 import { deleteAccount, signOut, useAuth } from '@/lib/auth';
 import { useSaved } from '@/lib/saved';
 
 export default function ProfileScreen() {
   const theme = useTheme();
-  const { user, displayName, profile } = useAuth();
+  const { user, username, profile } = useAuth();
   const { statuses } = useSaved();
   const goingCount = [...statuses.values()].filter((v) => v === 'going').length;
 
@@ -45,13 +47,13 @@ export default function ProfileScreen() {
                   <Image source={profile.avatar_url} style={styles.avatar} contentFit="cover" />
                 ) : (
                   <LinearGradient colors={[Brand.teal, Brand.tealLight]} style={styles.avatar}>
-                    <ThemedText style={styles.avatarText}>{(displayName ?? user.email ?? '?').charAt(0).toUpperCase()}</ThemedText>
+                    <ThemedText style={styles.avatarText}>{(username ?? user.email ?? '?').charAt(0).toUpperCase()}</ThemedText>
                   </LinearGradient>
                 )}
               </Pressable>
               <View style={{ flex: 1 }}>
                 <ThemedText style={styles.name} numberOfLines={1}>
-                  {displayName ?? t('profile.addName')}
+                  {username ? `@${username}` : t('profile.addName')}
                 </ThemedText>
                 <ThemedText style={styles.email} themeColor="textSecondary" numberOfLines={1}>
                   {user.email}
@@ -77,6 +79,7 @@ export default function ProfileScreen() {
         )}
 
         <LanguageToggle />
+        <AppearanceToggle />
 
         {user ? (
           <Group>
@@ -134,6 +137,43 @@ function LanguageToggle() {
             <ThemedText style={[styles.segmentText, { color: lang === o ? theme.text : theme.textSecondary }]}>
               {o === 'en' ? 'English' : 'العربية'}
             </ThemedText>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Match system | Light | Dark. */
+function AppearanceToggle() {
+  const theme = useTheme();
+  const [pref, setPref] = useState<AppearancePref>('system');
+  useEffect(() => {
+    getAppearance().then(setPref);
+  }, []);
+  const options: { key: AppearancePref; label: string }[] = [
+    { key: 'system', label: t('profile.appearanceSystem') },
+    { key: 'light', label: t('profile.appearanceLight') },
+    { key: 'dark', label: t('profile.appearanceDark') },
+  ];
+  return (
+    <View style={[styles.langCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={styles.langLabel}>
+        <SymbolView name="circle.lefthalf.filled" tintColor={theme.text} size={18} style={{ width: 24 }} />
+        <ThemedText style={styles.rowLabel}>{t('profile.appearance')}</ThemedText>
+      </View>
+      <View style={[styles.segment, { backgroundColor: theme.backgroundElement }]}>
+        {options.map((o) => (
+          <Pressable
+            key={o.key}
+            onPress={() => {
+              setPref(o.key);
+              setAppearance(o.key);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: pref === o.key }}
+            style={[styles.segmentItem, pref === o.key && [styles.segmentActive, { backgroundColor: theme.surface }]]}>
+            <ThemedText style={[styles.segmentText, { color: pref === o.key ? theme.text : theme.textSecondary }]}>{o.label}</ThemedText>
           </Pressable>
         ))}
       </View>

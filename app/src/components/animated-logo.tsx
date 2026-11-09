@@ -2,7 +2,7 @@ import { Canvas, Group, Paint, Path, Skia, type SkPath } from '@shopify/react-na
 import { useDerivedValue, useFrameCallback, useSharedValue, type DerivedValue, type SharedValue } from 'react-native-reanimated';
 
 import { CAR, CAR_AT, PIN, STACKED, WORDMARK } from '@/components/logo-paths';
-import { Brand } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 /**
  * The stacked logo for the launch screen, drawn from the brand SVGs so the car can drive: the pin pops in and
@@ -63,6 +63,7 @@ function easeIn(x: number) {
 }
 
 export function AnimatedLogo({ width, still = false, leaveAt = 99 }: { width: number; still?: boolean; leaveAt?: number }) {
+  const logo = useTheme().logo;
   const k = width / STACKED.width;
   const height = STACKED.height * k;
   // Seconds since the first frame; parked at the end with Reduce Motion. The launch screen unmounts it after.
@@ -115,11 +116,11 @@ export function AnimatedLogo({ width, still = false, leaveAt = 99 }: { width: nu
           <Group transform={pinTransform} opacity={pinIn}>
             {/* One layer, so the car's cut-outs show whatever is behind the logo, like the brand mark. */}
             <Group layer={<Paint />} clip={pinPath}>
-              <Path path={pinPath} color={Brand.teal} />
+              <Path path={pinPath} color={logo} />
               <Group transform={[{ translateX: CAR_AT.x }, { translateY: CAR_AT.y }, { scale: CAR_AT.scale }]}>
                 {carPaths.map((p, i) => (
                   <Group key={i} transform={p.part === 'body' ? bodyT : wheelT}>
-                    <Path path={p.path} color={Brand.teal} blendMode={p.op === 'cut' ? 'dstOut' : 'srcOver'} />
+                    <Path path={p.path} color={logo} blendMode={p.op === 'cut' ? 'dstOut' : 'srcOver'} />
                   </Group>
                 ))}
                 {still ? null : (
@@ -153,10 +154,11 @@ export function AnimatedLogo({ width, still = false, leaveAt = 99 }: { width: nu
 
 /** One wheel's spokes, turning with the road. */
 function Spokes({ cx, roll }: { cx: number; roll: DerivedValue<number> }) {
+  const logo = useTheme().logo;
   const transform = useDerivedValue(() => [{ translateX: cx }, { translateY: WHEEL_Y }, { rotate: roll.value }]);
   return (
     <Group transform={transform}>
-      <Path path={spokes} style="stroke" strokeWidth={0.9} strokeCap="round" color={Brand.teal} />
+      <Path path={spokes} style="stroke" strokeWidth={0.9} strokeCap="round" color={logo} />
     </Group>
   );
 }

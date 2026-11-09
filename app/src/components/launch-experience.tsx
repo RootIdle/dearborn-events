@@ -207,7 +207,7 @@ function Welcome({ events, onDone }: { events: EventItem[]; onDone: () => void }
       </SafeAreaView>
 
       <SafeAreaView edges={['bottom']} style={[styles.sheet, { backgroundColor: theme.background }]}>
-        <Image source={MARK} style={styles.sheetMark} contentFit="contain" />
+        <Image source={MARK} style={styles.sheetMark} tintColor={theme.logo} contentFit="contain" />
         <ThemedText style={styles.title}>{t('welcome.title')}</ThemedText>
         <ThemedText style={styles.subtitle} themeColor="textSecondary">
           {t('welcome.subtitle')}

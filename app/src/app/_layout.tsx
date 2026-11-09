@@ -8,6 +8,7 @@ import { Appearance, Platform, View } from 'react-native';
 import { LaunchExperience } from '@/components/launch-experience';
 import { BrandFonts, fontFamilyFor } from '@/constants/fonts';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { restoreAppearance } from '@/lib/appearance';
 
 import { Colors } from '@/constants/theme';
 import { getLang, I18nProvider, t } from '@/i18n';
@@ -39,6 +40,8 @@ export default function RootLayout() {
 function AppNavigator() {
   // Daily active-device count for the admin dashboard (anonymous; see lib/activity).
   useEffect(() => trackAppOpens(), []);
+  // Light or dark, if the person chose one in Profile.
+  useEffect(() => void restoreAppearance(), []);
   // Push: open the event when a notification is tapped; keep this device's registration fresh.
   useEffect(() => startNotifications(), []);
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -55,7 +58,7 @@ function AppNavigator() {
         <PushAccountLink />
         <ThemeProvider value={navTheme}>
           <View style={{ flex: 1 }}>
-          <StatusBar style="dark" />
+          <StatusBar style="auto" />
           <Stack
             screenOptions={{
               headerBackButtonDisplayMode: 'minimal',

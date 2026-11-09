@@ -7,23 +7,14 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 
 import { PrimaryButton } from '@/components/empty-state';
 import { ThemedText } from '@/components/themed-text';
+import { UsernameField, useUsernameCheck } from '@/components/username-field';
 import { App } from '@/constants/app';
 import { Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLang, t } from '@/i18n';
-import {
-  acceptTerms,
-  sendWelcome,
-  AuthProviders,
-  getMyProfile,
-  sendEmailCode,
-  signInWithApple,
-  signInWithGoogle,
-  updateMyProfile,
-  useAuth,
-  verifyEmailCode,
-} from '@/lib/auth';
+import { acceptTerms, sendWelcome, AuthProviders, getMyProfile, sendEmailCode, signInWithApple, signInWithGoogle, useAuth, verifyEmailCode } from '@/lib/auth';
+import { saveUsername } from '@/lib/username';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -44,8 +35,8 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
   const scheme = useColorScheme();
   const { refreshProfile } = useAuth();
   const [step, setStep] = useState<'start' | 'code' | 'name'>('start');
-  const [first, setFirst] = useState('');
-  const [last, setLast] = useState('');
+  const [username, setUsername] = useState('');
+  const usernameCheck = useUsernameCheck(username, null);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -72,11 +63,11 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
       setStep('code');
     });
 
-  /** After any sign-in: ask for a name if we don't have one yet, otherwise close. */
+  /** After any sign-in: ask for a username if there isn't one yet, otherwise close. */
   const finish = async () => {
     await acceptTerms(App.termsVersion);
     const profile = await getMyProfile();
-    if (profile?.display_name) {
+    if (profile?.username) {
       await refreshProfile();
       sendWelcome();
       onDone();
@@ -93,8 +84,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
 
   const saveName = () =>
     run(async () => {
-      const profile = await getMyProfile();
-      if (profile) await updateMyProfile(profile.id, { display_name: `${first.trim()} ${last.trim()}`.trim() });
+      await saveUsername(username);
       await refreshProfile();
       sendWelcome();
       onDone();
@@ -119,7 +109,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
 
           {step === 'start' ? (
             <>
-              <Image source={require('@/assets/images/logo-mark.png')} style={styles.markImage} contentFit="contain" />
+              <Image source={require('@/assets/images/logo-mark.png')} style={styles.markImage} tintColor={theme.logo} contentFit="contain" />
               <ThemedText style={styles.title}>{t('signIn.title')}</ThemedText>
               <ThemedText style={styles.subtitle} themeColor="textSecondary">
                 {t('signIn.subtitle')}
@@ -189,30 +179,8 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
               <ThemedText style={styles.subtitle} themeColor="textSecondary">
                 {t('signIn.nameMsg')}
               </ThemedText>
-              <TextInput
-                key="first"
-                value={first}
-                onChangeText={setFirst}
-                placeholder={t('signIn.firstName')}
-                placeholderTextColor={theme.textTertiary}
-                textContentType="givenName"
-                autoComplete="given-name"
-                autoFocus
-                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text, textAlign: getLang() === 'ar' ? 'right' : 'left' }]}
-              />
-              <TextInput
-                key="last"
-                value={last}
-                onChangeText={setLast}
-                placeholder={t('signIn.lastName')}
-                placeholderTextColor={theme.textTertiary}
-                textContentType="familyName"
-                autoComplete="family-name"
-                returnKeyType="done"
-                onSubmitEditing={() => first.trim() && saveName()}
-                style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text, marginTop: 0, textAlign: getLang() === 'ar' ? 'right' : 'left' }]}
-              />
-              <PrimaryButton label={busy ? t('common.saving') : t('signIn.continue')} onPress={saveName} disabled={busy || !first.trim()} />
+              <UsernameField value={username} onChange={setUsername} check={usernameCheck} autoFocus onSubmit={() => usernameCheck.ok && saveName()} />
+              <PrimaryButton label={busy ? t('common.saving') : t('signIn.continue')} onPress={saveName} disabled={busy || !usernameCheck.ok} />
               <Pressable onPress={() => { sendWelcome(); onDone(); }} hitSlop={8} style={{ alignSelf: 'center' }}>
                 <ThemedText style={[styles.link, { color: theme.textSecondary }]}>{t('signIn.skip')}</ThemedText>
               </Pressable>

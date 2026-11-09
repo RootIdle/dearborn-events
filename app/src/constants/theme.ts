@@ -33,6 +33,8 @@ export const Colors = {
     textTertiary: '#71858D',
     border: '#E3D8C5',
     tint: Brand.teal,
+    /** The logo: teal on cream, white on dark (the brand kit's reversed version). */
+    logo: Brand.teal,
     tintSoft: Brand.surfaceTint,
     onTint: Brand.onBrand,
     accent: Brand.amber,
@@ -46,7 +48,6 @@ export const Colors = {
     overlay: 'rgba(18,35,43,0.35)',
     shadow: Brand.ink,
   },
-  // Not used today (the app is light-only); kept in sync with the kit's dark tokens.
   dark: {
     text: '#eef4f6',
     background: '#0b1a20',
@@ -56,7 +57,8 @@ export const Colors = {
     textSecondary: '#a7bcc3',
     textTertiary: '#6f868e',
     border: '#1f3741',
-    tint: Brand.tealLight,
+    tint: '#5FB3C9',
+    logo: '#ffffff',
     tintSoft: '#16303a',
     onTint: '#0b1a20',
     accent: Brand.amber,

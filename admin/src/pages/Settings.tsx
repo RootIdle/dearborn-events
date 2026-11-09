@@ -32,8 +32,7 @@ export function SettingsPage({ email }: { email: string }) {
 type User = {
   id: string;
   email: string;
-  first_name: string | null;
-  last_name: string | null;
+  username: string | null;
   last_active_at: string | null;
   display_name: string | null;
   show_attendance: boolean | null;
@@ -89,8 +88,7 @@ function Users() {
           <thead>
             <tr>
               <th>Account</th>
-              <th>First name</th>
-              <th>Last name</th>
+              <th>Username</th>
               <th>Joined</th>
               <th>Last active</th>
               <th>Saves / Likes</th>
@@ -108,8 +106,7 @@ function Users() {
                     {u.show_attendance === false ? <span className="tag amber">Hidden from attendee lists</span> : null}
                   </div>
                 </td>
-                <td>{u.first_name ?? <span className="faint">–</span>}</td>
-                <td>{u.last_name ?? <span className="faint">–</span>}</td>
+                <td>{u.username ? `@${u.username}` : <span className="faint">–</span>}</td>
                 <td>{fmtDate(u.created_at, false)}</td>
                 <td>{u.last_active_at ? fmtDate(u.last_active_at) : u.last_sign_in_at ? <span className="faint">signed in {fmtDate(u.last_sign_in_at, false)}</span> : <span className="faint">never</span>}</td>
                 <td>{u.saves} / {u.likes}</td>
@@ -133,7 +130,7 @@ function Users() {
         <ManageUser
           user={editing}
           onClose={() => setEditing(null)}
-          onSave={(name, show) => act(() => supabase.rpc('admin_update_user_profile', { p_user: editing.id, p_display_name: name, p_show_attendance: show }), 'Profile updated.')}
+          onSave={(name, show) => act(async () => { const a = await supabase.rpc('admin_set_username', { p_user: editing.id, p_name: name }); if (a.error) return a; return supabase.rpc('admin_update_user_profile', { p_user: editing.id, p_display_name: editing.display_name, p_show_attendance: show }); }, 'Profile updated.')}
           onBan={(days) => act(() => supabase.rpc('admin_set_user_ban', { p_user: editing.id, p_days: days }), days === null ? 'Ban lifted.' : `Banned for ${days} days and signed out.`)}
           onDelete={() => act(() => supabase.rpc('admin_delete_user', { p_user: editing.id }), 'Account deleted.')}
         />
@@ -155,7 +152,7 @@ function ManageUser({
   onBan: (days: number | null) => void;
   onDelete: () => void;
 }) {
-  const [name, setName] = useState(user.display_name ?? '');
+  const [name, setName] = useState(user.username ?? '');
   const [show, setShow] = useState(user.show_attendance !== false);
   const [days, setDays] = useState('30');
   const banned = !!user.banned_until && Date.parse(user.banned_until) > Date.now();
@@ -174,8 +171,8 @@ function ManageUser({
           <h2>Public profile</h2>
           <div className="form">
             <div className="field full">
-              <label>Name shown on events (as “First L.”)</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} />
+              <label>Username (reserved names can be assigned here; leave blank to clear)</label>
+              <input value={name} placeholder="username" onChange={(e) => setName(e.target.value.toLowerCase())} />
             </div>
             <label className="check full">
               <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show on attendee lists

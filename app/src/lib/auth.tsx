@@ -18,7 +18,7 @@ export const AuthProviders = {
   google: process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1',
 };
 
-export type Profile = { id: string; display_name: string | null; avatar_url: string | null; show_attendance: boolean };
+export type Profile = { id: string; username: string | null; avatar_url: string | null; show_attendance: boolean };
 
 type AuthContextValue = {
   session: Session | null;
@@ -38,7 +38,7 @@ const AuthContext = createContext<AuthContextValue>({
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data } = await supabase
     .from('profiles')
-    .select('id, display_name, avatar_url, show_attendance')
+    .select('id, username, avatar_url, show_attendance')
     .eq('id', userId)
     .maybeSingle<Profile>();
   return data;
@@ -82,15 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const { session, profile, ready, refreshProfile } = use(AuthContext);
-  const name = profile?.display_name ?? null;
   return {
     session,
     profile,
     ready,
     refreshProfile,
     user: session?.user ?? null,
-    displayName: name,
-    firstName: name?.split(' ')[0] ?? null,
+    username: profile?.username ?? null,
   };
 }
 
@@ -100,13 +98,10 @@ export async function getMyProfile(): Promise<Profile | null> {
   return data.session ? fetchProfile(data.session.user.id) : null;
 }
 
-/** Saves the public name (shown as "Sarah K." on events) and attendance visibility. */
-export async function updateMyProfile(userId: string, patch: { display_name?: string; show_attendance?: boolean }) {
-  // One space between names, none at the ends.
-  if (patch.display_name !== undefined) patch = { ...patch, display_name: patch.display_name.trim().replace(/\s+/g, ' ') };
+/** Whether this person shows on Going lists. (Usernames save through lib/username, where the rules are checked.) */
+export async function updateMyProfile(userId: string, patch: { show_attendance?: boolean }) {
   const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
   if (error) throw error;
-  if (patch.display_name) await supabase.auth.updateUser({ data: { full_name: patch.display_name } });
 }
 
 /** The welcome email; the server sends it only once per account, so calling after every sign-in is fine. */
@@ -158,15 +153,11 @@ export async function signInWithApple(): Promise<boolean> {
   const Apple = await import('expo-apple-authentication');
   try {
     const credential = await Apple.signInAsync({
-      requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
+      requestedScopes: [Apple.AppleAuthenticationScope.EMAIL],
     });
     if (!credential.identityToken) throw new Error('Apple did not return an identity token.');
     const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken });
     if (error) throw error;
-    // Apple only shares the name on the very first sign-in; keep it.
-    const fullName = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ');
-    const { data: u } = await supabase.auth.getUser();
-    if (fullName && u.user) await updateMyProfile(u.user.id, { display_name: fullName });
     return true;
   } catch (e) {
     if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return false;

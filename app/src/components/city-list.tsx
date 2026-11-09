@@ -87,7 +87,7 @@ export function CityList({
         return (
           <View style={[styles.dayHeader, { backgroundColor: theme.background }]}>
             <View style={[styles.dayBadge, { backgroundColor: theme.surface }, CardShadow]}>
-              <ThemedText style={styles.dayMonth}>{badge.month}</ThemedText>
+              <ThemedText style={[styles.dayMonth, { color: theme.tint }]}>{badge.month}</ThemedText>
               <ThemedText style={styles.dayNum}>{badge.day}</ThemedText>
             </View>
             <View style={{ flex: 1 }}>
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.three + 4, paddingBottom: Spacing.six },
   dayHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.four, paddingBottom: Spacing.three },
   dayBadge: { width: 50, borderRadius: Radius.md, paddingVertical: 5, alignItems: 'center' },
-  dayMonth: { color: Brand.teal, fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.6 },
+  dayMonth: { fontSize: 11, lineHeight: 14, fontWeight: 800, letterSpacing: 0.6 },
   dayNum: { fontSize: 20, lineHeight: 23, fontWeight: 800 },
   dayTitle: { fontSize: 20, lineHeight: 25, fontWeight: 800, letterSpacing: -0.3 },
   daySub: { fontSize: 13, lineHeight: 17, fontWeight: 500 },

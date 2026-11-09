@@ -2,11 +2,11 @@
   "expo": {
     "name": "Explore Dearborn",
     "slug": "explore-dearborn",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "exploredearborn",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.exploredearborn.app",
@@ -44,8 +44,8 @@
           "imageWidth": 110,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#0B0B0E",
-            "image": "./assets/images/splash-icon.png"
+            "backgroundColor": "#0b1a20",
+            "image": "./assets/images/splash-icon-dark.png"
           }
         }
       ],

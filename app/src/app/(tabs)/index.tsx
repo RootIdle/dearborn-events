@@ -107,7 +107,7 @@ function forYouSubtitle(events: EventItem[] | undefined): string {
 
 export default function DiscoverScreen() {
   const theme = useTheme();
-  const { firstName, user } = useAuth();
+  const { username, user } = useAuth();
   const { version } = useSaved();
   // Bumped on pull-to-refresh so sections with their own data reload too.
   const [tick, setTick] = useState(0);
@@ -209,15 +209,15 @@ export default function DiscoverScreen() {
         }>
         {/* Header: logo · title · live weather */}
         <View style={styles.header}>
-          <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessibilityLabel={App.name} />
+          <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} tintColor={theme.logo} contentFit="contain" accessibilityLabel={App.name} />
           {/* “Good evening,” on one line and the name under it, each shrinking to fit its line rather than wrapping. */}
-          {firstName ? (
+          {username ? (
             <View style={styles.greetingBox}>
               <ThemedText style={styles.greetingLine} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {t('discover.greetingLine', { greeting: greeting() })}
               </ThemedText>
               <ThemedText style={styles.greetingName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                {firstName}
+                {`@${username}`}
               </ThemedText>
             </View>
           ) : (

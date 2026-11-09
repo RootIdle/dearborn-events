@@ -1,7 +1,6 @@
-/**
- * The app always uses the cream light theme, even when the phone is in Dark Mode.
- * The dark palette in constants/theme.ts is kept so it can be offered as an option later.
- */
+import { useColorScheme as useSystemColorScheme } from 'react-native';
+
+/** Light or dark: the phone's setting, unless the person chose one in Profile (lib/appearance). */
 export function useColorScheme(): 'light' | 'dark' {
-  return 'light';
+  return useSystemColorScheme() === 'dark' ? 'dark' : 'light';
 }

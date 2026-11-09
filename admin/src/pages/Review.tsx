@@ -128,7 +128,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
     });
 
   // One decision covers every open report about that person.
-  const resolveReport = (r: UserReport, action: 'photo' | 'hide' | 'dismiss') =>
+  const resolveReport = (r: UserReport, action: 'photo' | 'hide' | 'username' | 'dismiss') =>
     guard(async () => {
       const { error } = await supabase.rpc('resolve_user_report', { p_report: r.id, p_action: action });
       if (error) throw error;
@@ -199,11 +199,12 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
                     {r.photo_seen ? <img src={r.photo_seen} alt="" width={56} height={56} style={{ borderRadius: 28, objectFit: 'cover' }} /> : null}
                     <div>
                       <span className="tag red">{REPORT_LABEL[r.reason] ?? r.reason}</span>
-                      <b>{r.name_seen ?? 'No name'}</b>
+                      <b>{r.name_seen ? `@${r.name_seen}` : 'No username'}</b>
                       <div className="faint">{r.event ? `On “${r.event.title}” · ` : ''}reported {fmtDate(r.created_at)}</div>
                     </div>
                   </div>
                   <div className="row">
+                    {r.name_seen ? <button className="btn danger small" disabled={busy} onClick={() => confirm('Remove this username and retire it for good? They’ll need to pick a new one.') && resolveReport(r, 'username')}>Remove username</button> : null}
                     {r.photo_seen ? <button className="btn danger small" disabled={busy} onClick={() => resolveReport(r, 'photo')}>Remove photo</button> : null}
                     <button className="btn danger small" disabled={busy} onClick={() => confirm('Hide this person on every Going list and remove their photo?') && resolveReport(r, 'hide')}>Hide from lists</button>
                     <button className="btn small" disabled={busy} onClick={() => resolveReport(r, 'dismiss')}>Dismiss</button>

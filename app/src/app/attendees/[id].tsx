@@ -146,7 +146,7 @@ export default function AttendeesScreen() {
           </LinearGradient>
           <View style={{ flex: 1, gap: 2 }}>
             <ThemedText style={styles.name} numberOfLines={1}>
-              {item.is_me ? `${item.name} ${t('attendees.you')}` : item.name}
+              {item.is_me ? `@${item.name} ${t('attendees.you')}` : `@${item.name}`}
             </ThemedText>
             {item.is_me ? (
               <ThemedText style={styles.sub} themeColor="textSecondary">
