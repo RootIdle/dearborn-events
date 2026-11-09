@@ -25,13 +25,13 @@ export const Brand = {
 export const Colors = {
   light: {
     text: Brand.ink,
-    background: '#FAF5EC',
+    background: '#F0E7D6',
     surface: '#FFFDF8',
-    backgroundElement: '#F2EBDF',
-    backgroundSelected: '#E8DFD0',
+    backgroundElement: '#E8DECB',
+    backgroundSelected: '#DED2BC',
     textSecondary: Brand.inkMuted,
-    textTertiary: '#8A9CA3',
-    border: '#EAE1D2',
+    textTertiary: '#71858D',
+    border: '#E3D8C5',
     tint: Brand.teal,
     tintSoft: Brand.surfaceTint,
     onTint: Brand.onBrand,
@@ -128,7 +128,7 @@ export const Spacing = {
 } as const;
 
 /** Launch/splash background: matches the light theme's cream. */
-export const SplashBackground = '#FAF5EC';
+export const SplashBackground = '#F0E7D6';
 
 /** Brand radii: 8 chips/badges, 16 cards/buttons, full pills (md/xl kept for existing layouts). */
 export const Radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;

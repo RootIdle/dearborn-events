@@ -153,7 +153,8 @@ export default function EventDetailScreen() {
     ...details.tips.map((text) => ({ icon: 'checkmark.circle' as SFSymbol, text })),
   ];
   const organizerLinks = !!(event.organizer?.website || event.organizer?.instagram);
-  const divider = <View style={[styles.divider, { backgroundColor: theme.border }]} />;
+  // Each section is a light panel on the darker page, so the scroll has a rhythm.
+  const panel = { backgroundColor: theme.surface };
   const barBottom = insets.bottom + Spacing.two;
 
   return (
@@ -179,8 +180,9 @@ export default function EventDetailScreen() {
             </View>
           ) : null}
 
+          <View style={[styles.section, panel]}>
           <View style={styles.heading}>
-            <ThemedText style={styles.title} onLayout={(e) => setTitleBottom(heroHeight + Spacing.four + e.nativeEvent.layout.height)}>{text.title}</ThemedText>
+            <ThemedText style={styles.title} onLayout={(e) => setTitleBottom(heroHeight + Spacing.two + 2 + Spacing.three + 4 + e.nativeEvent.layout.height)}>{text.title}</ThemedText>
             {place ?? address ? (
               <ThemedText style={styles.subline} themeColor="textSecondary">
                 {place ?? address}
@@ -224,7 +226,7 @@ export default function EventDetailScreen() {
 
           {host ? (
             <>
-              {divider}
+              <View style={[styles.hairline, { backgroundColor: theme.border }]} />
               <View style={styles.host}>
                 <View style={[styles.hostAvatar, { backgroundColor: theme.tint }]}>
                   <ThemedText style={[styles.hostInitial, { color: theme.onTint }]}>{host.charAt(0)}</ThemedText>
@@ -235,11 +237,11 @@ export default function EventDetailScreen() {
               </View>
             </>
           ) : null}
+          </View>
 
           {description ? (
             <>
-              {divider}
-              <View style={styles.section}>
+              <View style={[styles.section, panel]}>
                 <ThemedText style={styles.sectionTitle}>{t('event.overview')}</ThemedText>
                 {/* Paragraphs, bullets and bold as the venue wrote them; the opening until "Read more". */}
                 <RichText text={description} style={styles.description} maxChars={expanded ? undefined : DESCRIPTION_PREVIEW} />
@@ -280,11 +282,10 @@ export default function EventDetailScreen() {
 
           {facts.length || saleLines(event).length ? (
             <>
-              {divider}
-              <View style={styles.section}>
+              <View style={[styles.section, panel]}>
                 <ThemedText style={styles.sectionTitle}>{t('event.goodToKnow')}</ThemedText>
                 {facts.length ? (
-                  <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                  <View style={[styles.card, { backgroundColor: theme.background, borderColor: theme.border }]}>
                     <ThemedText style={styles.cardTitle}>{t('event.highlights')}</ThemedText>
                     {facts.map((f) => (
                       <View key={f.text} style={styles.factRow}>
@@ -313,8 +314,7 @@ export default function EventDetailScreen() {
 
           {address ? (
             <>
-              {divider}
-              <View style={styles.section}>
+              <View style={[styles.section, panel]}>
                 <ThemedText style={styles.sectionTitle}>{t('event.location')}</ThemedText>
                 <View>
                   <ThemedText style={styles.placeName}>{place ?? address}</ThemedText>
@@ -335,10 +335,9 @@ export default function EventDetailScreen() {
 
           {host ? (
             <>
-              {divider}
-              <View style={styles.section}>
+              <View style={[styles.section, panel]}>
                 <ThemedText style={styles.sectionTitle}>{t('event.organizedBy')}</ThemedText>
-                <View style={[styles.card, styles.organizer, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                <View style={[styles.card, styles.organizer, { backgroundColor: theme.background, borderColor: theme.border }]}>
                   <View style={styles.organizerTop}>
                     <View style={[styles.organizerAvatar, { backgroundColor: theme.tint }]}>
                       <ThemedText style={[styles.organizerInitial, { color: theme.onTint }]}>{host.charAt(0)}</ThemedText>
@@ -373,7 +372,7 @@ export default function EventDetailScreen() {
             <Pressable
               onPress={() => Linking.openURL(details.app!.url).catch(() => {})}
               accessibilityRole="link"
-              style={({ pressed }) => [styles.linkRow, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+              style={({ pressed }) => [styles.linkRow, panel, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
               <SymbolView name="iphone" tintColor={theme.text} size={17} />
               <View style={{ flex: 1, gap: 2 }}>
                 <ThemedText style={styles.linkText}>{t('event.getApp', { name: details.app.name })}</ThemedText>
@@ -386,7 +385,7 @@ export default function EventDetailScreen() {
           ) : null}
 
           {webUrl && webUrl !== event.ticket_url ? (
-            <Pressable onPress={() => Linking.openURL(webUrl).catch(() => {})} style={[styles.linkRow, { borderColor: theme.border }]}>
+            <Pressable onPress={() => Linking.openURL(webUrl).catch(() => {})} style={[styles.linkRow, panel, { borderColor: theme.border }]}>
               <SymbolView name="link" tintColor={theme.text} size={17} />
               <View style={{ flex: 1, gap: 2 }}>
                 <ThemedText style={styles.linkText}>{t('event.moreInfo')}</ThemedText>
@@ -400,8 +399,7 @@ export default function EventDetailScreen() {
 
           {related?.length ? (
             <>
-              {divider}
-              <View style={styles.section}>
+              <View style={[styles.section, panel]}>
                 <ThemedText style={styles.sectionTitle}>{t('event.alsoLike')}</ThemedText>
                 <View style={{ gap: Spacing.three + 2 }}>
                   {related.map((e) => (
@@ -640,8 +638,8 @@ function BarButton({ icon, onPress, style }: { icon: SFSymbol; onPress: () => vo
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  body: { padding: Spacing.four - 4, paddingTop: Spacing.four, gap: Spacing.four - 4 },
-  divider: { height: StyleSheet.hairlineWidth },
+  body: { padding: Spacing.two + 2, gap: Spacing.two + 2 },
+  hairline: { height: StyleSheet.hairlineWidth },
   heading: { gap: 6 },
   tag: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   tagText: { fontSize: 12, lineHeight: 16, fontWeight: 800, letterSpacing: 0.3 },
@@ -667,7 +665,7 @@ const styles = StyleSheet.create({
   hostInitial: { fontSize: 22, lineHeight: 28, fontWeight: 800 },
   hostBy: { flex: 1, fontSize: 18, lineHeight: 24 },
   hostName: { fontSize: 18, lineHeight: 24, fontWeight: 700 },
-  section: { gap: Spacing.three },
+  section: { gap: Spacing.three, borderRadius: Radius.xl, padding: Spacing.three + 4 },
   sectionTitle: { fontSize: 22, lineHeight: 28, fontWeight: 800, letterSpacing: -0.3 },
   description: { fontSize: 16, lineHeight: 24 },
   moreRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
