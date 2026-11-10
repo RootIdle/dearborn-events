@@ -59,13 +59,14 @@ export type EventRow = {
   picked_at: string | null;
   /** Home screen placement: 'top' leads the home feed, 'low' stays off it, null is placed by saves and likes. */
   home_tier: 'top' | 'low' | null;
+  season: string | null;
   source: { slug: string; name: string } | null;
   venue: { name: string; address: string | null } | null;
   organizer: { name: string } | null;
 };
 
 const SELECT =
-  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, picked_at, home_tier, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
+  'id, source_id, external_uid, title, title_ar, description, description_ar, starts_at, ends_at, all_day, sessions, hours_text, location_text, category_id, price_text, is_free, url, ticket_url, presale_at, on_sale_at, sale_queue_at, sale_time_known, image_url, why, why_ar, fun_fact, fun_fact_ar, hidden, text_flags, status, kind, likes, going, reviewed_at, reviewed_fp, picked_at, home_tier, season, source:sources(slug, name), venue:venues(name, address), organizer:organizers(name)';
 
 /** Fields a portal edit may override on an imported event (apply_event_corrections in SQL knows these). */
 const OVERRIDABLE = [
@@ -720,9 +721,15 @@ export function EventEditor({
           </label>
         </Section>
 
-        <Section title="Home screen">
+        <Section title="Where it shows in the app">
+          <p className="faint full" style={{ margin: 0 }}>
+            Discover, top to bottom: Happening now (anything on in the next 24 hours, with a photo) · Pick of the day ·
+            Featured (paid) · What’s hot · the season list · Picked for you · Coming up. Each event shows once, in the
+            first section it fits. Changes here apply right away; no Save needed.
+          </p>
           <PickToggle event={event} />
           <HomeTier event={event} />
+          <SeasonPick event={event} />
         </Section>
 
         {event && mine ? (
@@ -788,9 +795,9 @@ function PickToggle({ event }: { event: EventRow | null }) {
 }
 
 const TIERS: { value: '' | 'top' | 'low'; label: string; hint: string }[] = [
-  { value: 'top', label: '🔥 Top pick', hint: 'Big crowds and buzz. Leads the home feed right under the Pick of the day, and stands in for it when none is picked.' },
-  { value: '', label: 'Normal', hint: 'Placed in the home feed by how many people save and like it.' },
-  { value: 'low', label: 'Keep off the home feed', hint: 'Niche (lectures, meetings, talks). Still in What’s hot, Explore, search and the calendar.' },
+  { value: 'top', label: '🔥 Top pick', hint: 'Big crowds and buzz. First in line for Coming up, and stands in for the Pick of the day when none is picked.' },
+  { value: '', label: 'Normal', hint: 'Placed by how many people save and like it.' },
+  { value: 'low', label: 'Keep off Discover', hint: 'Niche (lectures, meetings, talks). Not in Happening now, the season list or Coming up; still in What’s hot, Explore, search and the calendar.' },
 ];
 
 /** Where the event sits on the home screen. Like the pick, it takes effect right away (no Save needed). */
@@ -817,6 +824,48 @@ function HomeTier({ event }: { event: EventRow | null }) {
           <span className="faint"> · {t.hint}</span>
         </label>
       ))}
+      {error ? <div className="notice err">{error}</div> : null}
+    </div>
+  );
+}
+
+const SEASONS: { value: string; label: string }[] = [
+  { value: '', label: 'Automatic (from its name)' },
+  { value: 'christmas', label: '🎄 Christmas (Nov–Dec)' },
+  { value: 'thanksgiving', label: '🦃 Thanksgiving (Nov)' },
+  { value: 'halloween', label: '🎃 Halloween (Oct)' },
+  { value: 'winter', label: '⛸️ Winter fun (Jan–Feb)' },
+  { value: 'valentine', label: '💝 Valentine’s (Feb)' },
+  { value: 'spring', label: '🌷 Spring (Mar–May)' },
+  { value: 'summer', label: '☀️ Summer (Jun–Aug)' },
+  { value: 'fall', label: '🍂 Fall (Sep–Oct)' },
+  { value: 'ramadan', label: '🌙 Ramadan (any month)' },
+  { value: 'none', label: 'Never in a season list' },
+];
+
+/** The season list on Discover ("Christmas in Dearborn"). Automatic reads the title; pick one to be sure. */
+function SeasonPick({ event }: { event: EventRow | null }) {
+  const [season, setSeason] = useState(event?.season ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!event) return <span className="faint full">Season list: save the event first, then open it again to place it.</span>;
+  const choose = async (next: string) => {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.from('events').update({ season: next || null }).eq('id', event.id);
+    setBusy(false);
+    if (err) return setError(errorText(err));
+    setSeason(next);
+  };
+  return (
+    <div className="field full">
+      <label htmlFor="season">Season list</label>
+      <select id="season" value={season} disabled={busy} onChange={(e) => choose(e.target.value)}>
+        {SEASONS.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+      <span className="faint">Shows in that list during its months, when the list has at least 3 events. One list shows at a time: whichever has the most.</span>
       {error ? <div className="notice err">{error}</div> : null}
     </div>
   );

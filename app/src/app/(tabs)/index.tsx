@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView } from 'expo-symbols';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlertBanner } from '@/components/alert-banner';
 import { EventRail, SectionHeader } from '@/components/event-rail';
-import { FactOfDay, FeedCard, NextPlan, PickOfDay, StoriesRow, dayNumber, isNewEvent, type PickLabel } from '@/components/feed';
+import { EventCardCompact } from '@/components/event-card';
+import { NextPlan, PickOfDay, StoriesRow, dayNumber, type PickLabel } from '@/components/feed';
 import { FeaturedCard } from '@/components/featured-card';
 import { TrendingChart } from '@/components/trending-chart';
 import { ThemedText } from '@/components/themed-text';
@@ -20,21 +21,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { getActiveAlerts, getEvents, getForYou, getPick, getPromotions, getSavedEvents, getTrending, logPromotion, type EventItem } from '@/lib/api';
 import { categoryName, getLang, t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { asOfNextDate, dayKey, greeting, startOfDay, weekendRange } from '@/lib/dates';
+import { asOfNextDate, dayKey, greeting, isHappeningNow, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
-import { seasonFirst } from '@/lib/season';
+import { seasonList, type SeasonKey } from '@/lib/season';
 
 // Routine meetings and notices would bury everything else; they stay in Explore and category pages.
 const NOT_FOR_FUN = ['government', 'city-services', 'elections', 'food-help'];
 
 /** "Festival of Trees", "Festival of Trees Opens" and "Festival of Trees Preview Party" are one series in the feed. */
 const seriesKey = (e: EventItem) => e.title.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
-
-/** Days left in this Dearborn month, counting today. */
-function daysLeftInMonth(now: Date): number {
-  const [m, d, y] = dayKey(now).split('/').map(Number);
-  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1;
-}
 
 const DETROIT_HOUR = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Detroit', hour: 'numeric', hourCycle: 'h23' });
 
@@ -120,55 +115,68 @@ export default function DiscoverScreen() {
 
   const { data, error, loading, refreshing, refresh } = useAsync(async () => {
     const now = new Date();
-    // Pick of the day loads alongside the rest.
     const pickRequest = getPick().catch(() => null);
-    const [soon, trending, freshPool, forYou, saved, promos, alerts, holidays] = await Promise.all([
-      // Happening soon: real events this month (at least the next week). Anything city-related lives in the City tab.
-      getEvents({ from: now, to: startOfDay(now, Math.max(7, daysLeftInMonth(now))), kinds: ['event'], limit: 150 }),
+    const [upcoming, trending, freshPool, forYou, saved, promos, alerts] = await Promise.all([
+      // The next two months of events: Happening now and the season list come out of this.
+      getEvents({ from: now, to: startOfDay(now, 60), kinds: ['event'], limit: 400 }),
       getTrending({ from: now, to: startOfDay(now, 45) }, 40),
-      // The pool the two fresh picks rotate through: further ahead, so a show a month out still gets its day.
+      // The pool Coming up's first two rotate through: further ahead, so a show a month out still gets its day.
       getTrending({ from: now, to: startOfDay(now, FRESH_DAYS) }, 80).catch(() => []),
-      // Learns from hearts, saves and Going (guests too, from the hearts on this phone).
+      // Learns from hearts, saves and Going.
       getForYou({ from: now, to: startOfDay(now, 45) }, 12).catch(() => []),
       user ? getSavedEvents().catch(() => []) : Promise.resolve([]),
       getPromotions().catch(() => ({ featured: [], boosted: [] })),
       getActiveAlerts().catch(() => []),
-      // Holidays (U.S. holidays and days on the city calendar); their closure notices stay in the City tab.
-      getEvents({ from: now, to: startOfDay(now, 60), kinds: ['observance'], limit: 8 }).catch(() => []),
     ]);
     const chosen = await pickRequest;
     const day = dayNumber(now);
-    // Boosted events (paid; Featured includes Boost) go first: in Happening soon, and in
-    // the feed right after the top card.
     const boosted = promos.boosted.map((p) => p.event).filter((e) => !unavailable(e));
-    const boostedIds = new Set(boosted.map((e) => e.id));
     const { pick, label: pickLabel } = pickLabelFor(chosen ?? standInPick(trending, now, day), now);
-    // Two fresh picks open the feed (paid boosts right after the first, as sold), then the most popular.
-    const fresh = freshPicks(freshPool.length ? freshPool : trending, day, (e) => boostedIds.has(e.id) || (!!pick && seriesKey(e) === seriesKey(pick)), forYou);
-    const freshSeries = new Set(fresh.map(seriesKey));
-    const popular = trending.filter((e) => !boostedIds.has(e.id) && !freshSeries.has(seriesKey(e)));
-    const feed = [...fresh.slice(0, 1), ...boosted, ...fresh.slice(1), ...popular];
-    // One bubble per series ("Holiday Nights" runs 18 nights), earliest first.
-    // Sold-out shows aren't a plan anyone can make.
-    const stories = soon.filter((e, i) => !!e.image_url && !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && soon.findIndex((x) => seriesKey(x) === seriesKey(e)) === i);
-    const withFacts = feed.filter((e) => e.fun_fact);
+    // Things to do: not sold out, not city business, not kept off the home screen in the portal.
+    const fun = (e: EventItem) => !unavailable(e) && !NOT_FOR_FUN.includes(e.category?.slug ?? '') && e.home_tier !== 'low';
+
+    // Every event shows once on this screen: whatever a section above takes, the ones below skip.
+    const used = new Set<string>();
+    const take = (list: EventItem[], max: number) => {
+      const out: EventItem[] = [];
+      for (const e of list) {
+        if (out.length >= max || used.has(seriesKey(e))) continue;
+        used.add(seriesKey(e));
+        out.push(e);
+      }
+      return out;
+    };
+    if (pick) used.add(seriesKey(pick));
+    const featured = promos.featured.length ? promos.featured[Math.floor(Math.random() * promos.featured.length)] : null;
+    if (featured) used.add(seriesKey(featured.event));
+
+    // Happening now: on right now or starting within 24 hours, what's on first. Only events with a photo.
+    const dayAhead = now.getTime() + 86_400_000;
+    const soonest = (e: EventItem) => new Date(asOfNextDate(e).starts_at).getTime();
+    const happening = take(
+      [...boosted, ...upcoming]
+        .filter((e) => e.image_url && fun(e) && soonest(e) < dayAhead)
+        .sort((a, b) => Number(isHappeningNow(b)) - Number(isHappeningNow(a)) || soonest(a) - soonest(b)),
+      20,
+    );
+    // This time of year ("Christmas in Dearborn"), from what's left.
+    const seasonal = seasonList(upcoming.filter((e) => fun(e) && !used.has(seriesKey(e))), now);
+    const season = seasonal ? { key: seasonal.key, events: take(seasonal.events, 12) } : null;
+    const picked = take(forYou.filter(fun), 10);
+    // Coming up: paid boosts and a fresh pair each day lead, then what Dearborn is saving. A short list, not a feed.
+    const fresh = freshPicks(freshPool.length ? freshPool : trending, day, (e) => used.has(seriesKey(e)), forYou);
+    const comingUp = take([...fresh.slice(0, 1), ...boosted, ...fresh.slice(1), ...trending].filter(fun), 6);
     return {
-      // Paid boosts, then this month's big seasonal events (Halloween in October…), then the rest. Only with a picture.
-      stories: [...boosted.filter((e) => e.image_url), ...seasonFirst(stories.filter((e) => !boostedIds.has(e.id)), seriesKey, soon, now).slice(0, 20)],
+      happening,
       pick,
       pickLabel,
-      // One card per series, so the feed doesn't repeat itself.
-      feed: feed.filter((e, i) => (!pick || seriesKey(e) !== seriesKey(pick)) && feed.findIndex((x) => seriesKey(x) === seriesKey(e)) === i),
-      fresh: new Set(feed.filter((e) => isNewEvent(e, now.getTime())).map((e) => e.id)),
-      fact: withFacts.length ? withFacts[(day * 7) % withFacts.length] : undefined,
+      featured,
+      season,
+      forYou: picked,
+      comingUp,
       nextPlan: saved.find((e) => new Date(e.ends_at ?? e.starts_at).getTime() > now.getTime()),
-      // Not repeating the cards above it.
-      forYou: forYou.filter((e) => !freshSeries.has(seriesKey(e)) && (!pick || seriesKey(e) !== seriesKey(pick))),
-      // Up to three events share the Featured card; each app open shows one of them, so they get equal turns.
-      featured: promos.featured.length ? promos.featured[Math.floor(Math.random() * promos.featured.length)] : null,
       boostedPromotions: promos.boosted.map((p) => p.promotionId),
       alerts,
-      holidays,
     };
   }, [user?.id ?? null, version]);
 
@@ -176,19 +184,6 @@ export default function DiscoverScreen() {
   useEffect(() => {
     for (const id of data?.boostedPromotions ?? []) logPromotion(id, 'impression');
   }, [data?.boostedPromotions]);
-
-  // Extras woven into the feed after the Nth card, so it reads like a feed instead of a directory.
-  const inserts: Record<number, ReactNode> = {
-    1: data?.featured ? (
-      <View style={styles.pad}>
-        <FeaturedCard promoted={data.featured} />
-      </View>
-    ) : null,
-    2: <TrendingChart refreshKey={tick} />,
-    3: data?.forYou.length ? <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data.forYou)} events={data.forYou} /> : null,
-    4: data?.holidays.length ? <EventRail title={t('discover.holidays')} subtitle={t('discover.holidaysSub')} events={data.holidays} /> : null,
-    5: <FactOfDay event={data?.fact} />,
-  };
 
   return (
     <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -228,7 +223,7 @@ export default function DiscoverScreen() {
           </View>
         </View>
 
-        <StoriesRow events={data?.stories} />
+        <StoriesRow events={data?.happening} />
 
         {data?.alerts[0] ? (
           <View style={styles.pad}>
@@ -249,18 +244,39 @@ export default function DiscoverScreen() {
 
         <NextPlan event={data?.nextPlan} />
 
-        {data?.feed.length ? (
+        {data?.featured ? (
           <View style={styles.pad}>
-            <SectionHeader title={t('discover.feed')} subtitle={t('discover.feedSub')} href={{ pathname: '/explore', params: { range: 'month' } }} />
+            <FeaturedCard promoted={data.featured} />
           </View>
         ) : null}
 
-        {data?.feed.map((e, i) => (
-          <Fragment key={e.id}>
-            <FeedCard event={e} fresh={data.fresh.has(e.id)} />
-            {inserts[i + 1] ?? null}
-          </Fragment>
-        ))}
+        <TrendingChart refreshKey={tick} />
+
+        {data?.season ? (
+          <EventRail
+            title={t(`seasons.${data.season.key as SeasonKey}.title`)}
+            subtitle={t(`seasons.${data.season.key as SeasonKey}.sub`)}
+            events={data.season.events}
+          />
+        ) : null}
+
+        {data?.forYou.length ? <EventRail title={t('discover.forYou')} subtitle={forYouSubtitle(data.forYou)} events={data.forYou} /> : null}
+
+        {data?.comingUp.length ? (
+          <View style={{ gap: Spacing.three }}>
+            <View style={styles.pad}>
+              <SectionHeader title={t('discover.comingUp')} subtitle={t('discover.comingUpSub')} href={{ pathname: '/explore', params: { range: 'month' } }} />
+            </View>
+            <View style={[styles.list, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              {data.comingUp.map((e, i) => (
+                <View key={e.id}>
+                  {i ? <View style={[styles.separator, { backgroundColor: theme.border }]} /> : null}
+                  <EventCardCompact event={e} />
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
 
         <Pressable onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.submitUrl.replace('/submit/', '/ar/submit/') : App.submitUrl)} style={[styles.advertise, { borderColor: theme.border }]}>
           <SymbolView name="plus.bubble" tintColor={theme.textSecondary} size={18} />
@@ -301,7 +317,10 @@ function pickCardHeight(viewport: number, top: number, bottomInset: number, widt
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { gap: Spacing.four, paddingBottom: Spacing.six },
+  // Room between sections, so each one reads as its own thing.
+  content: { gap: Spacing.five + 4, paddingBottom: Spacing.six },
+  list: { marginHorizontal: Spacing.three + 4, borderWidth: 1, borderRadius: Radius.xl, overflow: 'hidden' },
+  separator: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.three },
   pad: { paddingHorizontal: Spacing.three + 4 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: Spacing.three + 4, paddingTop: Spacing.two },
   // Logo and weather sit in equal side columns so the title stays truly centered.

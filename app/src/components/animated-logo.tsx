@@ -2,6 +2,7 @@ import { Canvas, Group, Paint, Path, Skia, type SkPath } from '@shopify/react-na
 import { useDerivedValue, useFrameCallback, useSharedValue, type DerivedValue, type SharedValue } from 'react-native-reanimated';
 
 import { CAR, CAR_AT, PIN, STACKED, WORDMARK } from '@/components/logo-paths';
+import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -145,7 +146,7 @@ export function AnimatedLogo({ width, still = false, leaveAt = 99 }: { width: nu
         </Group>
         <Group opacity={words} transform={wordsT}>
           {wordmark.map((w, i) => (
-            <Path key={i} path={w.path} color={w.color} />
+            <Path key={i} path={w.path} color={logo === Colors.light.logo ? w.color : logo} />
           ))}
         </Group>
       </Group>

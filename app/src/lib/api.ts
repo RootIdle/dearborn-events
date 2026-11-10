@@ -36,6 +36,8 @@ export type EventItem = {
   sold_out: boolean;
   /** Home screen placement set in the portal: 'top' leads the feed (and stands in for the Pick of the day), 'low' stays off it. */
   home_tier: 'top' | 'low' | null;
+  /** The season list it belongs to, set in the portal (null: from its name; 'none': never). */
+  season: string | null;
   /** When tickets go on sale, when the source says (member presale, public on-sale, online queue). */
   presale_at: string | null;
   on_sale_at: string | null;
@@ -94,7 +96,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
+  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng, hours), source:sources(slug, name), ' +
   'organizer:organizers(name, website, instagram, events_url)';
 
