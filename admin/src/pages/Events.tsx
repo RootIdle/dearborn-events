@@ -723,7 +723,7 @@ export function EventEditor({
 
         <Section title="Where it shows in the app">
           <p className="faint full" style={{ margin: 0 }}>
-            Discover, top to bottom: Happening now (anything on in the next 24 hours, with a photo) · Pick of the day ·
+            Discover, top to bottom: Happening now (on now or starting within 12 hours, with a photo) · Pick of the day ·
             Featured (paid) · What’s hot · the season list · Picked for you · Coming up. Each event shows once, in the
             first section it fits. Changes here apply right away; no Save needed.
           </p>

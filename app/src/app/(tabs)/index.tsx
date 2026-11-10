@@ -150,8 +150,8 @@ export default function DiscoverScreen() {
     const featured = promos.featured.length ? promos.featured[Math.floor(Math.random() * promos.featured.length)] : null;
     if (featured) used.add(seriesKey(featured.event));
 
-    // Happening now: on right now or starting within 24 hours, what's on first. Only events with a photo.
-    const dayAhead = now.getTime() + 86_400_000;
+    // Happening now: on right now or starting within 12 hours, what's on first. Only events with a photo.
+    const dayAhead = now.getTime() + 12 * 3_600_000;
     const soonest = (e: EventItem) => new Date(asOfNextDate(e).starts_at).getTime();
     const happening = take(
       [...boosted, ...upcoming]
