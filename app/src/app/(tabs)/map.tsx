@@ -1,0 +1,143 @@
+/**
+ * Map (docs/v2-spec 03, Map.dc.html): published events for a date range, pins by category, the selected pin's
+ * events in a bottom card. Events outside the map (Camp Dearborn and Mystic Creek in Milford) gather under a chip.
+ * Near me uses the phone's location on the phone only.
+ */
+import * as Location from 'expo-location';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { EventRow } from '@/components/event-card';
+import { EventsMap, type Pin } from '@/components/events-map';
+import { Text } from '@/components/themed-text';
+import { Chip } from '@/components/ui';
+import { posterColor, Radius, Spacing } from '@/constants/theme';
+import { useAsync } from '@/hooks/use-async';
+import { hScrollStyles, t, useI18n } from '@/i18n';
+import { eventFacts, getEvents, type EventItem } from '@/lib/api';
+import { startOfDay, weekendRange } from '@/lib/dates';
+import { useTheme } from '@/lib/theme';
+
+type Filter = 'today' | 'weekend' | 'free' | 'family' | 'near';
+
+export default function MapTab() {
+  const p = useTheme();
+  const insets = useSafeAreaInsets();
+  const { lang } = useI18n();
+  const [filters, setFilters] = useState<Set<Filter>>(new Set());
+  const [selected, setSelected] = useState<string | null>(null);
+  const [offMapOpen, setOffMapOpen] = useState(false);
+  const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
+
+  const range = filters.has('today') ? 'today' : filters.has('weekend') ? 'weekend' : 'week';
+  const { data } = useAsync(async () => {
+    const now = new Date();
+    const r = range === 'today' ? { from: now, to: startOfDay(now, 1) } : range === 'weekend' ? weekendRange(now) : { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
+    return getEvents({ ...r, kinds: ['event'], limit: 300 });
+  }, [range, lang]);
+
+  const events = useMemo(
+    () =>
+      (data ?? []).filter(
+        (e) =>
+          e.status !== 'cancelled' &&
+          (!filters.has('free') || e.is_free || /^free$/i.test(e.price_text?.trim() ?? '')) &&
+          (!filters.has('family') || e.category?.slug === 'family'),
+      ),
+    [data, filters],
+  );
+  const offMap = events.filter((e) => e.venue?.off_map);
+  const groups = useMemo(() => {
+    const m = new Map<string, EventItem[]>();
+    for (const e of events) {
+      if (e.venue?.off_map || e.venue?.lat == null || e.venue?.lng == null) continue;
+      const key = `${e.venue.lat.toFixed(3)},${e.venue.lng.toFixed(3)}`;
+      m.set(key, [...(m.get(key) ?? []), e]);
+    }
+    return m;
+  }, [events]);
+  const pins: Pin[] = [...groups].map(([key, list]) => ({
+    key,
+    lat: list[0].venue!.lat!,
+    lng: list[0].venue!.lng!,
+    color: posterColor(list[0]),
+    count: list.length,
+    label: `${eventFacts(list[0]).venue ?? ''}: ${t('map.events', { count: list.length })}`,
+  }));
+  let shown = selected ? (groups.get(selected) ?? []) : offMapOpen ? offMap : [];
+  if (me && filters.has('near') && !selected && !offMapOpen) {
+    const d = (e: EventItem) => Math.hypot((e.venue?.lat ?? 0) - me.lat, ((e.venue?.lng ?? 0) - me.lng) * Math.cos((me.lat * Math.PI) / 180));
+    shown = events.filter((e) => e.venue?.lat != null && !e.venue.off_map).sort((a, b) => d(a) - d(b)).slice(0, 8);
+  }
+
+  const toggle = async (f: Filter) => {
+    const next = new Set(filters);
+    if (next.has(f)) next.delete(f);
+    else {
+      next.add(f);
+      if (f === 'today') next.delete('weekend');
+      if (f === 'weekend') next.delete('today');
+    }
+    if (f === 'near' && next.has('near')) {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') return;
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    }
+    if (f === 'near' && !next.has('near')) setMe(null);
+    setSelected(null);
+    setFilters(next);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: p.map.base }}>
+      <EventsMap pins={pins} selected={selected} onSelect={(k) => (setSelected(k), setOffMapOpen(false))} center={me} />
+
+      <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.chips}>
+          {(['today', 'weekend', 'free', 'family', 'near'] as Filter[]).map((f) => (
+            <View key={f} style={hScrollStyles().item}>
+              <Chip label={t(f === 'near' ? 'map.nearMe' : (`map.${f}` as const))} selected={filters.has(f)} onPress={() => toggle(f)} icon={f === 'near' ? 'location.fill' : undefined} />
+            </View>
+          ))}
+        </ScrollView>
+        {offMap.length ? (
+          <Pressable
+            onPress={() => (setOffMapOpen((v) => !v), setSelected(null))}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: offMapOpen }}
+            style={[styles.offMap, { backgroundColor: offMapOpen ? p.activeBg : p.card, borderColor: p.line }]}>
+            <Text variant="smallStrong" style={{ color: offMapOpen ? p.activeText : p.text }}>
+              {t('map.offMapChip')} · {offMap.length}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {shown.length ? (
+        <View style={[styles.sheet, { backgroundColor: p.bg, borderColor: p.line }]}>
+          <ScrollView contentContainerStyle={{ gap: 10, padding: 16 }}>
+            {shown.map((e) => (
+              <EventRow key={e.id} event={e} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : data && !events.length ? (
+        <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.line }]}>
+          <Text variant="small" color="muted">
+            {t('map.empty')}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { position: 'absolute', top: 0, start: 0, end: 0, gap: 10 },
+  chips: { gap: 8, paddingHorizontal: Spacing.gutter },
+  offMap: { alignSelf: 'flex-start', marginStart: Spacing.gutter, minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
+  sheet: { position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: '45%', borderTopStartRadius: Radius.sheet, borderTopEndRadius: Radius.sheet, borderWidth: 1 },
+  empty: { position: 'absolute', bottom: 24, alignSelf: 'center', padding: 14, borderRadius: Radius.card, borderWidth: 1 },
+});

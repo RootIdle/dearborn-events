@@ -8,7 +8,7 @@ const BUCKET = 'avatars';
 const SIZE = 512;
 
 /** A random v4-style id for the file name (the storage policy expects one). */
-function fileId(): string {
+export function fileId(): string {
   const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16));
   hex[12] = '4';
   hex[16] = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
@@ -16,7 +16,7 @@ function fileId(): string {
   return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
 }
 
-function bytes(base64: string): Uint8Array {
+export function bytes(base64: string): Uint8Array {
   const bin = atob(base64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -69,4 +69,19 @@ export async function removeProfilePhoto(userId: string) {
 /** Before an account is deleted: its photos go too (the database can't delete storage files itself). */
 export async function deleteAllProfilePhotos(userId: string) {
   await clearUploads(userId).catch(() => {});
+}
+
+/** A photo for a Moment: picked from the library or taken now, shrunk to 1440 px wide. Null when cancelled. */
+export async function pickMomentPhoto(source: 'library' | 'camera'): Promise<string | null> {
+  const picked =
+    source === 'camera'
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
+      : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  if (picked.canceled || !picked.assets[0]) return null;
+  const { uri, width } = picked.assets[0];
+  const ctx = ImageManipulator.manipulate(uri);
+  if (width > 1440) ctx.resize({ width: 1440 });
+  const image = await ctx.renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+  return saved.base64 ?? null;
 }

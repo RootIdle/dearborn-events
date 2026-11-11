@@ -28,6 +28,7 @@ export type EventItem = {
   image_url: string | null;
   status: 'scheduled' | 'cancelled';
   organizer_name: string | null;
+  organizer_id: number | null;
   price_text: string | null;
   is_free: boolean | null;
   /** Where tickets or registration are sold (the venue's own event page). */
@@ -122,7 +123,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, created_at, text_flags, kind, details, hours_text, sessions, ' +
+  'organizer_name, organizer_id, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, created_at, text_flags, kind, details, hours_text, sessions, ' +
   'date_status, needs, collections, key, price_text_ar, registration_text, registration_text_ar, poster_color, phone, typical_season, last_known, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, name_ar, address, city, lat, lng, off_map, parking_text, parking_text_ar, accessibility, hours), source:sources(slug, name), ' +
   'organizer:organizers(name, name_ar, website, instagram, events_url, verified, phone, logo_url)';

@@ -1,223 +1,241 @@
-import { useEffect, useState } from 'react';
-import Constants from 'expo-constants';
+/**
+ * Me / Passport (docs/v2-spec 03, Profile.dc.html): passport card (level, events, neighborhoods, monthly streak,
+ * progress), neighborhood and limited stamps, the friends-only leaderboard, upcoming RSVPs, and Settings.
+ * Every number is real; with no check-ins yet they read 0.
+ */
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton } from '@/components/empty-state';
-import { ThemedText } from '@/components/themed-text';
-import { App } from '@/constants/app';
-import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { getLang, t, useI18n, type Lang } from '@/i18n';
-import { getAppearance, setAppearance, type AppearancePref } from '@/lib/appearance';
-import { deleteAccount, signOut, useAuth } from '@/lib/auth';
+import { EventRow } from '@/components/event-card';
+import { Text } from '@/components/themed-text';
+import { Button, Card, IconButton, Skeleton, StateMessage } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
+import { useAsync } from '@/hooks/use-async';
+import { getLang, t } from '@/i18n';
+import { getEventsByIds, getSavedEvents } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useSaved } from '@/lib/saved';
+import { getPassport, levelOf, type Passport, type Stamp } from '@/lib/social';
+import { supabase } from '@/lib/supabase';
+import { useTheme } from '@/lib/theme';
 
-export default function ProfileScreen() {
-  const theme = useTheme();
-  const { user, username, profile } = useAuth();
-  const { statuses } = useSaved();
-  const goingCount = [...statuses.values()].filter((v) => v === 'going').length;
-
-  const confirmDelete = () =>
-    Alert.alert(t('profile.deleteTitle'), t('profile.deleteMsg'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('profile.delete'),
-        style: 'destructive',
-        onPress: () => deleteAccount().catch((e) => Alert.alert(t('profile.deleteFailed'), String(e.message ?? e))),
-      },
-    ]);
+export default function MeScreen() {
+  const p = useTheme();
+  const insets = useSafeAreaInsets();
+  const { user, profile } = useAuth();
+  const { version } = useSaved();
+  const { data, loading, refreshing, refresh } = useAsync(async () => {
+    if (!user) return null;
+    const [passport, saved, host] = await Promise.all([getPassport(), getSavedEvents(), supabase.rpc('my_host_events')]);
+    const hostIds = ((host.data ?? []) as string[]).map((x) => (typeof x === 'string' ? x : (x as { my_host_events: string }).my_host_events));
+    const hostEvents = await getEventsByIds(hostIds);
+    const now = Date.now();
+    const upcoming = saved.filter((e) => e.date_status === 'tba' || new Date(e.ends_at ?? e.starts_at).getTime() > now);
+    return { passport, upcoming, hostEvents };
+  }, [user?.id ?? null, version]);
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <ThemedText style={styles.title}>{t('profile.title')}</ThemedText>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: p.bg }}
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 24 }}
+      refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} /> : undefined}>
+      <View style={styles.top}>
+        <Text variant="eyebrow" color="muted">
+          {t('me.passport').toLocaleUpperCase()}
+        </Text>
+        <IconButton icon="gearshape" label={t('me.settings')} onPress={() => router.push('/settings')} />
+      </View>
 
-        {user ? (
-          <View style={[styles.card, CardShadow, { backgroundColor: theme.surface }]}>
-            <View style={styles.identity}>
-              <Pressable onPress={() => router.push('/edit-profile')} accessibilityRole="button" accessibilityLabel={t('profile.editProfile')}>
-                {profile?.avatar_url ? (
-                  <Image source={profile.avatar_url} style={styles.avatar} contentFit="cover" />
-                ) : (
-                  <LinearGradient colors={[Brand.teal, Brand.tealLight]} style={styles.avatar}>
-                    <ThemedText style={styles.avatarText}>{(username ?? user.email ?? '?').charAt(0).toUpperCase()}</ThemedText>
-                  </LinearGradient>
-                )}
-              </Pressable>
-              <View style={{ flex: 1 }}>
-                <ThemedText style={styles.name} numberOfLines={1}>
-                  {username ? `@${username}` : t('profile.addName')}
-                </ThemedText>
-                <ThemedText style={styles.email} themeColor="textSecondary" numberOfLines={1}>
-                  {user.email}
-                </ThemedText>
+      {!user ? (
+        <Card style={{ gap: 12 }}>
+          <Text variant="headline">{t('me.signInTitle')}</Text>
+          <Text variant="small" color="muted">
+            {t('me.signInSub')}
+          </Text>
+          <Button label={t('me.signIn')} onPress={() => router.push('/sign-in')} />
+        </Card>
+      ) : loading && !data ? (
+        <Skeleton height={230} radius={Radius.xl} />
+      ) : (
+        <PassportCard passport={data?.passport ?? null} name={profile?.username ? `@${profile.username}` : (user.email ?? '')} avatar={profile?.avatar_url ?? null} />
+      )}
+
+      {user && data?.hostEvents.length ? (
+        <View style={{ gap: 12 }}>
+          <Text variant="section">{t('me.host')}</Text>
+          {data.hostEvents.map((e) => (
+            <EventRow key={e.id} event={e} right={<Button label={t('me.host')} variant="inverse" onPress={() => router.push({ pathname: '/host/[id]', params: { id: e.id } })} style={{ minHeight: 40, paddingHorizontal: 12 }} />} />
+          ))}
+        </View>
+      ) : null}
+
+      {user && data?.passport ? <Stamps stamps={data.passport.stamps} /> : null}
+      {user && data?.passport ? <Leaderboard passport={data.passport} /> : null}
+
+      {user ? (
+        <View style={{ gap: 12 }}>
+          <Text variant="section">{t('me.upcoming')}</Text>
+          {data?.upcoming.length ? (
+            data.upcoming.map((e) => <EventRow key={e.id} event={e} right={e.rsvp === 'interested' ? <Text variant="caption" color="muted">{t('me.interested')}</Text> : null} />)
+          ) : loading ? (
+            <Skeleton height={84} radius={Radius.card} />
+          ) : (
+            <StateMessage title={t('me.upcomingEmpty')} icon="calendar" />
+          )}
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function PassportCard({ passport, name, avatar }: { passport: Passport | null; name: string; avatar: string | null }) {
+  const p = useTheme();
+  const events = passport?.events ?? 0;
+  const lv = levelOf(events);
+  return (
+    <View style={[styles.passport, { backgroundColor: p.accent }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Pressable onPress={() => router.push('/edit-profile')} accessibilityRole="button" accessibilityLabel={t('me.editProfile')} style={[styles.bigAvatar, { backgroundColor: p.ink }]}>
+          {avatar ? (
+            <Image source={avatar} style={StyleSheet.absoluteFill} contentFit="cover" />
+          ) : (
+            <Text variant="title" style={{ color: p.accent }} maxFontSizeMultiplier={1}>
+              {name.replace(/^@/, '').charAt(0).toUpperCase()}
+            </Text>
+          )}
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text variant="headline" style={{ color: p.ink }} numberOfLines={1}>
+            {name}
+          </Text>
+          <Text variant="smallStrong" style={{ color: p.ink }}>
+            {t('me.level', { n: lv.level })} · {t(`levels.${lv.key}`)}
+          </Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Stat value={String(events)} label={t('me.events')} />
+        <Stat value={`${passport?.neighborhoods ?? 0}/${passport?.neighborhoods_total ?? 6}`} label={t('me.neighborhoods')} />
+        <Stat value={t('streak.months', { count: passport?.streak_months ?? 0 })} label={t('me.streak')} />
+      </View>
+      {lv.next ? (
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text variant="caption" style={{ color: p.ink, fontWeight: 700 }}>
+              {t('me.nextLevel', { name: t(`levels.${lv.next}`) })}
+            </Text>
+            <Text variant="caption" style={{ color: p.ink, fontWeight: 700 }}>
+              {t('me.toGo', { count: lv.toGo })}
+            </Text>
+          </View>
+          <View style={[styles.track, { backgroundColor: 'rgba(11,16,32,0.18)' }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(lv.progress * 100) }}>
+            <View style={{ width: `${Math.round(lv.progress * 100)}%`, height: '100%', backgroundColor: p.ink, borderRadius: 4 }} />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  const p = useTheme();
+  return (
+    <View style={[styles.stat, { backgroundColor: 'rgba(11,16,32,0.10)' }]}>
+      <Text variant="headline" style={{ color: p.ink }} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        {value}
+      </Text>
+      <Text variant="caption" style={{ color: p.ink }} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function Stamps({ stamps }: { stamps: Stamp[] }) {
+  const p = useTheme();
+  const ar = getLang() === 'ar';
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text variant="section">{t('me.stamps')}</Text>
+        <Text variant="caption" color="muted">
+          {t('me.checkInToCollect')}
+        </Text>
+      </View>
+      <View style={styles.grid}>
+        {stamps.map((s) => {
+          const earned = !!s.earned_at;
+          return (
+            <View
+              key={s.code}
+              style={[styles.stamp, { backgroundColor: p.card, borderColor: p.line }, !earned && { borderStyle: 'dashed', borderColor: p.line2 }]}
+              accessible
+              accessibilityLabel={`${ar ? s.name_ar : s.name}. ${earned ? '' : t('me.locked')}`}>
+              <View style={[styles.stampDisc, { borderColor: earned ? s.color : p.line2, backgroundColor: earned ? s.color : 'transparent' }]}>
+                <Text variant="bodyStrong" style={{ color: earned ? p.ink : p.nav }} maxFontSizeMultiplier={1}>
+                  {s.short}
+                </Text>
               </View>
+              <Text variant="caption" style={{ fontWeight: 700, textAlign: 'center' }} numberOfLines={2}>
+                {ar ? s.name_ar : s.name}
+              </Text>
+              <Text variant="caption" color="muted" style={{ fontSize: 11, textAlign: 'center' }} numberOfLines={1}>
+                {s.limited ? t('me.limited') : earned ? t('me.visits', { count: s.visits ?? 0 }) : t('me.locked')}
+              </Text>
             </View>
-            <Pressable onPress={() => router.navigate('/saved')} style={[styles.stat, { backgroundColor: theme.backgroundElement }]}>
-              <SymbolView name="checkmark.circle.fill" tintColor={theme.tint} size={16} />
-              <ThemedText style={styles.statText}>
-                {t('profile.stats', { going: goingCount, interested: statuses.size - goingCount })}
-              </ThemedText>
-              <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} />
-            </Pressable>
-          </View>
-        ) : (
-          <View style={[styles.card, CardShadow, { backgroundColor: theme.surface, gap: Spacing.two }]}>
-            <ThemedText style={styles.name}>{t('profile.makeItYours')}</ThemedText>
-            <ThemedText style={styles.email} themeColor="textSecondary">
-              {t('profile.makeItYoursMsg')}
-            </ThemedText>
-            <PrimaryButton label={t('profile.signInCta')} onPress={() => router.push('/sign-in')} />
-          </View>
-        )}
-
-        <LanguageToggle />
-        <AppearanceToggle />
-
-        {user ? (
-          <Group>
-            <Row icon="person.crop.circle" label={t('profile.editProfile')} onPress={() => router.push('/edit-profile')} />
-          </Group>
-        ) : null}
-
-        <Group>
-          <Row icon="bell.badge" label={t('profile.notifications')} onPress={() => router.push('/notifications')} />
-          <Row icon="megaphone" label={t('profile.cityAlerts')} onPress={() => router.push('/alerts')} />
-          <Row icon="plus.bubble" label={t('profile.suggestEvent')} onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.submitUrl.replace('/submit/', '/ar/submit/') : App.submitUrl)} />
-          <Row icon="sparkles" label={t('profile.promoteEvent')} onPress={() => WebBrowser.openBrowserAsync(getLang() === 'ar' ? App.promoteUrl.replace('/promote/', '/ar/promote/') : App.promoteUrl)} />
-        </Group>
-
-        <Group>
-          <Row icon="envelope" label={t('profile.contact')} onPress={() => Linking.openURL(`mailto:${App.contactEmail}`)} />
-          <Row icon="hand.raised" label={t('profile.privacy')} onPress={() => Linking.openURL(App.privacyUrl)} />
-          <Row icon="doc.text" label={t('profile.terms')} onPress={() => Linking.openURL(App.termsUrl)} />
-        </Group>
-
-        {user ? (
-          <Group>
-            <Row icon="rectangle.portrait.and.arrow.right" label={t('profile.signOut')} onPress={() => signOut()} />
-            <Row icon="trash" label={t('profile.deleteAccount')} destructive onPress={confirmDelete} />
-          </Group>
-        ) : null}
-
-        <ThemedText style={styles.footer} themeColor="textTertiary">
-          {App.name} {Constants.expoConfig?.version ?? ''}
-        </ThemedText>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-/** English | العربية segmented control. */
-function LanguageToggle() {
-  const theme = useTheme();
-  const { lang, setLang } = useI18n();
-  const options: Lang[] = ['en', 'ar'];
-  return (
-    <View style={[styles.langCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={styles.langLabel}>
-        <SymbolView name="globe" tintColor={theme.text} size={18} style={{ width: 24 }} />
-        <ThemedText style={styles.rowLabel}>{t('profile.language')}</ThemedText>
-      </View>
-      <View style={[styles.segment, { backgroundColor: theme.backgroundElement }]}>
-        {options.map((o) => (
-          <Pressable
-            key={o}
-            onPress={() => o !== lang && setLang(o)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: lang === o }}
-            style={[styles.segmentItem, lang === o && [styles.segmentActive, { backgroundColor: theme.surface }]]}>
-            <ThemedText style={[styles.segmentText, { color: lang === o ? theme.text : theme.textSecondary }]}>
-              {o === 'en' ? 'English' : 'العربية'}
-            </ThemedText>
-          </Pressable>
-        ))}
+          );
+        })}
       </View>
     </View>
   );
 }
 
-/** Match system | Light | Dark. */
-function AppearanceToggle() {
-  const theme = useTheme();
-  const [pref, setPref] = useState<AppearancePref>('system');
-  useEffect(() => {
-    getAppearance().then(setPref);
-  }, []);
-  const options: { key: AppearancePref; label: string }[] = [
-    { key: 'system', label: t('profile.appearanceSystem') },
-    { key: 'light', label: t('profile.appearanceLight') },
-    { key: 'dark', label: t('profile.appearanceDark') },
-  ];
+function Leaderboard({ passport }: { passport: Passport }) {
+  const p = useTheme();
+  const month = new Date().toLocaleDateString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US', { month: 'long', timeZone: 'America/Detroit' });
+  const rows = passport.leaderboard;
   return (
-    <View style={[styles.langCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={styles.langLabel}>
-        <SymbolView name="circle.lefthalf.filled" tintColor={theme.text} size={18} style={{ width: 24 }} />
-        <ThemedText style={styles.rowLabel}>{t('profile.appearance')}</ThemedText>
+    <Card style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Text variant="section">{t('me.leaderboard')}</Text>
+        <Text variant="caption" color="muted">
+          {month}
+        </Text>
       </View>
-      <View style={[styles.segment, { backgroundColor: theme.backgroundElement }]}>
-        {options.map((o) => (
-          <Pressable
-            key={o.key}
-            onPress={() => {
-              setPref(o.key);
-              setAppearance(o.key);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: pref === o.key }}
-            style={[styles.segmentItem, pref === o.key && [styles.segmentActive, { backgroundColor: theme.surface }]]}>
-            <ThemedText style={[styles.segmentText, { color: pref === o.key ? theme.text : theme.textSecondary }]}>{o.label}</ThemedText>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function Group({ children }: { children: React.ReactNode }) {
-  const theme = useTheme();
-  return <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.border }]}>{children}</View>;
-}
-
-function Row({ icon, label, onPress, destructive }: { icon: SFSymbol; label: string; onPress: () => void; destructive?: boolean }) {
-  const theme = useTheme();
-  const color = destructive ? theme.danger : theme.text;
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundElement }]}>
-      <SymbolView name={icon} tintColor={color} size={18} style={{ width: 24 }} />
-      <ThemedText style={[styles.rowLabel, { color }]}>{label}</ThemedText>
-      {!destructive ? <SymbolView name="chevron.forward" tintColor={theme.textTertiary} size={12} /> : null}
-    </Pressable>
+      {rows.length <= 1 ? (
+        <View style={{ gap: 10 }}>
+          <Text variant="small" color="muted">
+            {t('me.leaderboardEmpty')}
+          </Text>
+          <Button label={t('home.findFriends')} variant="ghost" icon="person.badge.plus" onPress={() => router.push('/friends')} />
+        </View>
+      ) : (
+        rows.map((r, i) => (
+          <View key={r.id} style={[styles.lbRow, r.me && { backgroundColor: p.chip }]}>
+            <Text variant="bodyStrong" color="muted" style={{ width: 22 }}>
+              {i + 1}
+            </Text>
+            <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+              {r.me ? t('me.you') : r.name}
+            </Text>
+            <Text variant="smallStrong">{t('me.pts', { n: r.pts })}</Text>
+          </View>
+        ))
+      )}
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { padding: Spacing.three, gap: Spacing.four, paddingBottom: Spacing.six },
-  title: { fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, marginTop: Spacing.two },
-  card: { borderRadius: Radius.xl, padding: Spacing.four - 4, gap: Spacing.three },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  avatar: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: 800 },
-  name: { fontSize: 22, lineHeight: 28, fontWeight: 800, letterSpacing: -0.3 },
-  email: { fontSize: 15, lineHeight: 21 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderRadius: Radius.md, padding: Spacing.three },
-  statText: { flex: 1, fontSize: 15, fontWeight: 600 },
-  group: { borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 15 },
-  rowLabel: { flex: 1, fontSize: 16, fontWeight: 500 },
-  footer: { textAlign: 'center', fontSize: 12, lineHeight: 17 },
-  langCard: { borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: Spacing.three },
-  langLabel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  segment: { flexDirection: 'row', borderRadius: Radius.md, padding: 3 },
-  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: Radius.sm + 1 },
-  segmentActive: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  segmentText: { fontSize: 15, fontWeight: 700, textAlign: 'center' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  passport: { borderRadius: Radius.xl, padding: 20, gap: 16 },
+  bigAvatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  stat: { flex: 1, borderRadius: 14, padding: 10, gap: 2 },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  stamp: { width: '31.3%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: Radius.card, borderWidth: 1 },
+  stampDisc: { width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  lbRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, minHeight: 48, borderRadius: 14 },
 });

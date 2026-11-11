@@ -613,6 +613,8 @@ export const ar: Dictionary = {
     today: 'اليوم',
   },
   me: {
+    host: 'وضع المنظّم',
+    hostSub: 'فعالياتك اليوم',
     passport: 'جواز ديربورن الخاص بك',
     level: 'المستوى {n}',
     events: 'فعاليات',
@@ -666,6 +668,7 @@ export const ar: Dictionary = {
     version: 'الإصدار {v}',
   },
   notif: {
+    turnOff: 'إيقاف الإشعارات',
     title: 'الإشعارات',
     intro: 'اختر كيف نتواصل معك. تنبيهان اجتماعيان في اليوم كحد أقصى، ولا شيء في وقت متأخر من الليل.',
     push: 'إشعار',
@@ -754,6 +757,10 @@ export const ar: Dictionary = {
     teenNoRides: 'مشاركة السيارات غير متاحة للحسابات تحت 18 عاماً.',
   },
   circle: {
+    camera: 'الكاميرا',
+    library: 'الصور',
+    unblock: 'إلغاء الحظر',
+    inviteMessage: 'أضفني على Explore Dearborn: {name}. {url}',
     title: 'الدائرة',
     empty: 'دائرتك هادئة. أضف أصدقاء لترى خططهم وحضورهم ولحظاتهم.',
     findFriends: 'ابحث عن أصدقاء',
@@ -799,6 +806,7 @@ export const ar: Dictionary = {
     empty: 'لا فعاليات على الخريطة لهذه الفلاتر.',
   },
   host: {
+    goingCount: '{count} ذاهبون',
     title: 'وضع المنظّم',
     scan: 'مسح',
     update: 'تحديث',
@@ -812,5 +820,31 @@ export const ar: Dictionary = {
     send: 'أرسل للحضور',
     crowdLevel: 'ما مدى الزحام؟',
   },
-  checkIn: { title: 'سجّل حضورك', done: 'تم تسجيل الحضور', tooFar: 'اقترب لمسافة 300 متر من الفعالية لتسجيل الحضور.', notNow: 'يبدأ تسجيل الحضور عند بدء الفعالية.' },
+  checkIn: { title: 'سجّل حضورك', done: 'تم تسجيل الحضور', tooFar: 'اقترب لمسافة 300 متر من الفعالية لتسجيل الحضور.', notNow: 'يبدأ تسجيل الحضور عند بدء الفعالية.' , yourCode: 'رمز تسجيل حضورك', codeHint: 'اعرضه عند الباب، أو سجّل حضورك هنا عند وصولك.', here: 'سجّل حضوري هنا', noLocation: 'لا يوجد موقع على الخريطة لهذه الفعالية بعد، اسأل عند الباب.', denied: 'اسمح لـ Explore Dearborn باستخدام الموقع لتسجيل حضورك هنا.' },
+  vibe: {
+    crowd1: 'هادئ', crowd2: 'خفيف', crowd3: 'مزدحم', crowd4: 'مكتظ', crowd5: 'مكتظ جداً',
+    line1: 'بلا طابور', line2: 'قصير', line3: 'بضع دقائق', line4: 'طويل', line5: 'طويل جداً',
+    energy1: 'هادئة', energy2: 'لطيفة', energy3: 'جيدة', energy4: 'عالية', energy5: 'مشتعلة',
+    minutesAgo: { zero: 'الآن', one: 'قبل دقيقة', two: 'قبل دقيقتين', few: 'قبل {count} دقائق', many: 'قبل {count} دقيقة', other: 'قبل {count} دقيقة' },
+    report: 'شارك الأجواء',
+    thanks: 'شكراً! هذا يساعد الجميع.',
+  },
+  levels: { newcomer: 'وافد جديد', explorer: 'مستكشف', regular: 'زائر دائم', insider: 'خبير المدينة', local: 'ابن البلد', legend: 'أسطورة ديربورن' },
+  streak: { months: { zero: '0 شهر', one: 'شهر', two: 'شهران', few: '{count} أشهر', many: '{count} شهراً', other: '{count} شهر' } },
+  act: {
+    friendRequest: '{name} يريد أن يكون صديقك',
+    friendRequestSub: 'اقبل لتريا خطط بعضكما',
+    friendAccepted: '{name} قبل طلب صداقتك',
+    friendGoing: '{name} ذاهب',
+    stamp: 'ختم جديد في جوازك',
+  },
+  push: {
+    friendsGoingTitle: { zero: '{name} ذاهب', one: '{name} وصديق آخر ذاهبون', two: '{name} وصديقان ذاهبون', few: '{name} و{count} أصدقاء ذاهبون', many: '{name} و{count} صديقاً ذاهبون', other: '{name} و{count} صديق ذاهبون' },
+    reminderTitle: '{event} تبدأ بعد ساعتين',
+    changedTitle: 'تغيّرت {event}',
+    cancelledTitle: 'أُلغيت {event}',
+    planInvite: '{name} دعاك إلى خطة مع الأصدقاء',
+    voteClosing: 'ينتهي التصويت خلال ساعة',
+  },
+  time: { minutes: { zero: 'الآن', one: 'دقيقة', two: 'دقيقتان', few: '{count} دقائق', many: '{count} دقيقة', other: '{count} دقيقة' }, hours: { zero: 'الآن', one: 'ساعة', two: 'ساعتان', few: '{count} ساعات', many: '{count} ساعة', other: '{count} ساعة' }, days: { zero: 'اليوم', one: 'يوم', two: 'يومان', few: '{count} أيام', many: '{count} يوماً', other: '{count} يوم' }, in3h: 'بعد 3 ساعات', in1d: 'غداً', in3d: 'بعد 3 أيام', in1w: 'بعد أسبوع' },
 };

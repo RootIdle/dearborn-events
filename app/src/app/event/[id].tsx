@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CheckInCard } from '@/components/check-in-card';
 import { Collapse } from '@/components/collapse';
 import { EnTag, EventRow, Poster, priceDetailOf } from '@/components/event-card';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
@@ -28,7 +29,7 @@ import { expectations } from '@/lib/expect';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
-import { getEventSocial, useFollow, type EventSocial } from '@/lib/social';
+import { getEventSocial, startPlan, useFollow, type EventSocial } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
 const HERO = 400;
@@ -243,6 +244,9 @@ export default function EventDetailScreen() {
           {/* Who's going */}
           {attendable && !tba ? <WhoIsGoing event={event} social={social} /> : null}
 
+          {/* Check in (on now, with an RSVP) */}
+          {attendable && rsvp && social?.live ? <CheckInCard eventId={event.id} checkedIn={social.checkedIn} onChange={refresh} /> : null}
+
           {/* Vibe check */}
           {attendable && !tba && next && isLiveOrToday(next) ? <VibeCheck social={social} /> : null}
 
@@ -320,10 +324,6 @@ function lastKnownLabel(v: string): string {
   const [a, b] = v.split('/');
   const fmt = (d: string) => new Date(`${d}T17:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   return b ? t('dates.range', { a: fmt(a), b: fmt(b) }) : fmt(a);
-}
-
-export function startPlan(eventId: string) {
-  router.push({ pathname: '/plans/new', params: { event: eventId } });
 }
 
 function Banner({ tone, icon, text }: { tone: 'danger' | 'accent' | 'muted'; icon: SFSymbol; text: string }) {
@@ -535,7 +535,6 @@ function VibeCheck({ social }: { social?: EventSocial }) {
 }
 
 function GettingThere({ event }: { event: EventItem }) {
-  const p = useTheme();
   const facts = eventFacts(event);
   const address = event.venue?.address ?? event.location_text;
   if (!address && !facts.venue) return null;
@@ -549,7 +548,6 @@ function GettingThere({ event }: { event: EventItem }) {
         {event.venue?.accessibility?.length ? <Row icon="figure.roll" title={t('ev.accessibility')} sub={event.venue.accessibility.join(' · ')} /> : null}
         <Row icon="car.2.fill" title={t('ev.rideWithFriends')} sub={t('ev.rideSub')} onPress={() => startPlan(event.id)} last />
       </Card>
-      <View style={{ display: 'none', backgroundColor: p.bg }} />
     </View>
   );
 }
@@ -632,7 +630,7 @@ function openMaps(e: EventItem) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  heroShade: { ...StyleSheet.absoluteFillObject },
+  heroShade: { ...StyleSheet.absoluteFill },
   heroBody: { flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing.gutter, paddingBottom: 24 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between' },
   body: { padding: Spacing.gutter, gap: 22 },

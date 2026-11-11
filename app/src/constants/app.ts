@@ -18,4 +18,6 @@ export const App = {
   termsVersion: '2026-10-27',
   /** Website for shareable event links. Set to 'https://exploredearborn.com' once the site serves /e/<id> pages. */
   webUrl: null as string | null,
+  /** Universal Links / App Links domain for /events, /plans, /posts and /collections (docs/v2-spec 02 §10). */
+  appDomain: 'exploredearborn.com',
 } as const;

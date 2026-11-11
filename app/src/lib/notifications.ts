@@ -7,6 +7,7 @@ import { AppState, Platform } from 'react-native';
 import { getLang } from '@/i18n';
 import { syncCityAlerts } from '@/lib/city-alerts';
 import { getDeviceId } from '@/lib/device-id';
+import { openLink } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -20,6 +21,30 @@ import { supabase } from '@/lib/supabase';
  * Off until the user turns them on. Nothing is sent to a device that hasn't opted in.
  */
 export type NotifyPrefs = { new_events: boolean; updates: boolean; reminders: boolean; on_sale: boolean; city_alerts: boolean; hearts: boolean };
+
+/**
+ * Version 2 notification types (docs/v2-spec 02 §9), each by push and by email. "changed" is always on.
+ * Social pushes are capped at 2 a day and promo at 1 a week by the server; extras go to Activity only.
+ */
+export const NOTIFY_TYPES = ['plan', 'friends_going', 'reminder', 'changed', 'organizer', 'weekly', 'season', 'followed'] as const;
+export type NotifyType = (typeof NOTIFY_TYPES)[number];
+export type Channels = { push: boolean; email: boolean };
+export const NOTIFY_DEFAULTS: Record<NotifyType, Channels> = {
+  plan: { push: true, email: false },
+  friends_going: { push: true, email: false },
+  reminder: { push: true, email: true },
+  changed: { push: true, email: true },
+  organizer: { push: true, email: false },
+  weekly: { push: true, email: true },
+  season: { push: true, email: false },
+  followed: { push: false, email: false },
+};
+export function typePrefs(saved: Record<string, Partial<Channels>> | null | undefined): Record<NotifyType, Channels> {
+  const out = {} as Record<NotifyType, Channels>;
+  for (const k of NOTIFY_TYPES) out[k] = { ...NOTIFY_DEFAULTS[k], ...(saved?.[k] ?? {}) };
+  out.changed = { push: true, email: true };
+  return out;
+}
 export type NotifyState = { enabled: boolean; prefs: NotifyPrefs };
 
 const KEY = 'notify-settings';
@@ -115,9 +140,11 @@ export function startNotifications(): () => void {
   const appState = AppState.addEventListener('change', (st) => st === 'active' && syncAlerts());
   const open = (r: Notifications.NotificationResponse | null) => {
     const data = r?.notification.request.content.data;
-    if (typeof data?.eventId === 'string') router.push({ pathname: '/event/[id]', params: { id: data.eventId } });
-    // City alerts open the alerts list.
-    else if (data?.url === '/alerts') router.push('/alerts');
+    // v2 pushes carry `link` (and `notification_id`, logged as push_opened); 1.0 pushes carry eventId.
+    if (typeof data?.notification_id === 'string') supabase.rpc('push_opened', { p_id: data.notification_id }).then(() => {});
+    if (typeof data?.link === 'string') openLink(data.link);
+    else if (typeof data?.eventId === 'string') router.push({ pathname: '/event/[id]', params: { id: data.eventId } });
+    else if (data?.url === '/alerts') router.push('/activity');
   };
   Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
   const sub = Notifications.addNotificationResponseReceivedListener(open);

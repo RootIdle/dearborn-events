@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -6,6 +7,20 @@ import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 
 export type RsvpStatus = 'interested' | 'going';
+
+const PRIVATE_KEY = 'rsvp.private-default';
+
+/** Settings: new RSVPs start private (friends never see them). Teens start private either way. */
+export async function getRsvpPrivateDefault(): Promise<boolean> {
+  return (await AsyncStorage.getItem(PRIVATE_KEY).catch(() => null)) === '1';
+}
+export function setRsvpPrivateDefault(on: boolean) {
+  AsyncStorage.setItem(PRIVATE_KEY, on ? '1' : '0').catch(() => {});
+}
+
+function isTeen(birthYear: number | null | undefined): boolean {
+  return !!birthYear && new Date().getFullYear() - birthYear < 18;
+}
 
 type SavedContextValue = {
   /** eventId → the signed-in user's RSVP. */
@@ -26,7 +41,7 @@ const SavedContext = createContext<SavedContextValue>({
 });
 
 export function SavedProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const userId = user?.id ?? null;
   const [statuses, setStatuses] = useState<Map<string, RsvpStatus>>(new Map());
   const [version, setVersion] = useState(0);
@@ -66,10 +81,12 @@ export function SavedProvider({ children }: { children: ReactNode }) {
         });
       apply(status);
 
+      // A new RSVP takes the privacy default; changing Interested to Going keeps whatever was chosen.
+      const visibility = previous ? undefined : (await getRsvpPrivateDefault()) || isTeen(profile?.birth_year) ? 'private' : 'friends';
       const { error } = status
         ? await supabase
             .from('saved_events')
-            .upsert({ user_id: userId, event_id: eventId, status, updated_at: new Date().toISOString() })
+            .upsert({ user_id: userId, event_id: eventId, status, updated_at: new Date().toISOString(), ...(visibility ? { visibility } : {}) })
         : await supabase.from('saved_events').delete().eq('user_id', userId).eq('event_id', eventId);
       if (error) {
         apply(previous);
@@ -78,7 +95,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
       setVersion((v) => v + 1);
       return true;
     },
-    [userId, statuses],
+    [userId, statuses, profile?.birth_year],
   );
 
   const toggle = useCallback(

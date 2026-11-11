@@ -66,7 +66,9 @@ export function Poster({ event, style, children, rounded = true }: { event: Even
 export function DateTile({ event, size = 56 }: { event: EventItem; size?: number }) {
   const p = useTheme();
   const tba = event.date_status === 'tba' || !event.starts_at;
-  const b = tba ? null : dateBadge(asOfNextDate(event).starts_at);
+  const next = tba ? null : asOfNextDate(event);
+  // Running now (a long exhibit): today's date, not the day it opened.
+  const b = next ? dateBadge(isHappeningNow(next) ? new Date() : next.starts_at) : null;
   const season = event.typical_season ? t(`seasonShort.${event.typical_season}` as never) : '';
   return (
     <View

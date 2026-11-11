@@ -557,6 +557,8 @@ export const en = {
     today: 'Today',
   },
   me: {
+    host: 'Host mode',
+    hostSub: 'Your events today',
     passport: 'Your Dearborn passport',
     level: 'Level {n}',
     events: 'Events',
@@ -610,6 +612,7 @@ export const en = {
     version: 'Version {v}',
   },
   notif: {
+    turnOff: 'Turn off push notifications',
     title: 'Notifications',
     intro: 'Pick how we reach you. At most 2 social alerts a day, and nothing late at night.',
     push: 'Push',
@@ -698,6 +701,10 @@ export const en = {
     teenNoRides: 'Ride sharing isn’t available for accounts under 18.',
   },
   circle: {
+    camera: 'Camera',
+    library: 'Photos',
+    unblock: 'Unblock',
+    inviteMessage: 'Add me on Explore Dearborn: {name}. {url}',
     title: 'Circle',
     empty: 'Your circle is quiet. Add friends to see their plans, check-ins and Moments.',
     findFriends: 'Find friends',
@@ -743,6 +750,7 @@ export const en = {
     empty: 'No events on the map for these filters.',
   },
   host: {
+    goingCount: '{count} going',
     title: 'Host mode',
     scan: 'Scan',
     update: 'Update',
@@ -756,5 +764,31 @@ export const en = {
     send: 'Send to attendees',
     crowdLevel: 'How busy is it?',
   },
-  checkIn: { title: 'Check in', done: 'Checked in', tooFar: 'Get within 300 m of the event to check in.', notNow: 'Check-in opens when the event starts.' },
+  checkIn: { title: 'Check in', done: 'Checked in', tooFar: 'Get within 300 m of the event to check in.', notNow: 'Check-in opens when the event starts.' , yourCode: 'Your check-in code', codeHint: 'Show it at the door, or check in here when you arrive.', here: 'Check in here', noLocation: 'This event has no map location yet, so ask at the door.', denied: 'Allow location for Explore Dearborn to check in here.' },
+  vibe: {
+    crowd1: 'Quiet', crowd2: 'Light', crowd3: 'Busy', crowd4: 'Packed', crowd5: 'Wall to wall',
+    line1: 'No line', line2: 'Short', line3: 'A few minutes', line4: 'Long', line5: 'Very long',
+    energy1: 'Chill', energy2: 'Easy', energy3: 'Good', energy4: 'High', energy5: 'Electric',
+    minutesAgo: { one: '{count} min ago', other: '{count} min ago' },
+    report: 'Report the vibe',
+    thanks: 'Thanks! That helps everyone.',
+  },
+  levels: { newcomer: 'Newcomer', explorer: 'Explorer', regular: 'Regular', insider: 'City Insider', local: 'True Local', legend: 'Dearborn Legend' },
+  streak: { months: { one: '{count} mo', other: '{count} mo' } },
+  act: {
+    friendRequest: '{name} wants to be friends',
+    friendRequestSub: 'Accept to see each other’s plans',
+    friendAccepted: '{name} accepted your friend request',
+    friendGoing: '{name} is going',
+    stamp: 'New stamp in your passport',
+  },
+  push: {
+    friendsGoingTitle: { one: '{name} + {count} friend are going', other: '{name} + {count} friends are going' },
+    reminderTitle: '{event} starts in 2 hours',
+    changedTitle: '{event} changed',
+    cancelledTitle: '{event} was cancelled',
+    planInvite: '{name} invited you to a crew plan',
+    voteClosing: 'Voting closes in 1 hour',
+  },
+  time: { minutes: { one: '{count} min', other: '{count} min' }, hours: { one: '{count} hour', other: '{count} hours' }, days: { one: '{count} day', other: '{count} days' }, in3h: 'In 3 hours', in1d: 'Tomorrow', in3d: 'In 3 days', in1w: 'In a week' },
 };

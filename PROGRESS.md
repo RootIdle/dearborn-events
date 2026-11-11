@@ -29,9 +29,33 @@ Spec: `docs/v2-spec/` (copied from Desktop\Explore Dearborn\Version 2.0.0). Bran
 - [x] Migration `20261114010000_v2_themes_seed`: seasons, holiday themes and the 2026-27 calendar.
 - [x] `npm run seed` (ingest/src/seed.ts) loads organizations, venues, magazine events (pending review, duplicates skipped, possible duplicates flagged) and the City's yearly events (Date TBA). Replaces `sources/magazine.ts`.
 
-## Next
+### App (v2 look and screens), 2026-11-11
+- [x] Theme: tokens only (`app/src/shared/tokens.ts`), server-resolved season/holiday (`lib/theme.tsx`, cached, refreshed at Detroit midnight), Light/Dark/System, Inter + Space Grotesk + IBM Plex Sans Arabic, season and holiday motifs (`components/season-art.tsx`).
+- [x] Tabs: Home, Map, Plan, Circle, Me. Removed v1: Explore, City, Saved tabs, likes and hearts, weather, festive animations (Skia and expo-sensors dropped), launch animation, category pages.
+- [x] Screens: Home, Event detail, Trending, Collections, Search, Activity, Me/Passport, Settings, Notifications (per type, push and email), Onboarding (6 steps, 13+ gate, "Just browse" kept for Apple 5.1.1), Plan tab + new plan + plan page (votes, lock, meetup, rides), Circle (feed, Moments, requests), Compose, Friends, Post, Event wall, Map, Host mode, check-in card (QR code, geofence, vibe report).
+- [x] Deep links: /events/{id}[?notice=changed], /plans/{id}, /posts/{id}, /collections/{key} (`lib/links.ts`), push payload `link` + `notification_id`.
+- [x] Typecheck and lint clean; web build renders Home, Event and Arabic Home against the local database.
 
-See the milestone table in `docs/v2-spec/README.md`. Order: app shell + Home + Event (M1 app), accounts/onboarding/RSVP/emails (M2), console (M3/M4), social (M5), notifications (M6), map/trending/passport (M7), host mode + seasons console (M8), hardening (M9).
+### Database (all local, not pushed)
+- [x] 20261114020000_v2_feed: trending with rank change (`trending_ranked`), collections.
+- [x] 20261114030000_v2_social: friends, blocks/mutes, friends going (bundled activity), follows, crew plans and rides, posts/Moments/walls, reports (auto-hide at 3), blocked words, check-ins (300 m, teens' coordinates never stored), vibe (10+ reports in 30 min), stamps, passport, Circle feed, Activity, org_members, Moments bucket.
+- [x] 20261114040000_v2_social_links: get_post, push_opened.
+- [x] 20261114050000_v2_host: check-in codes (server secret), host scan/update/crowd/moderate.
+- [x] `supabase/tests/social.sql`: 37 checks, all passing (run command in the file).
+
+## Next (not done yet)
+1. **Console (admin portal at /admin):** review queue for `review_status = pending_review` (approve/decline with reason, possible-duplicate compare, bulk approve per source, the `auto_publish` switch), file import (CSV/ICS/PDF to `import_jobs`/`import_rows` review table), seasons and holidays scheduler with date slider and live preview, theme override, post/Moment moderation queue (post_reports), roles (city staff, moderator, organizer members), organizer Create event with EN/AR fields and recurrence, organizer dashboard.
+2. **Sender (ingest/src/notify.ts):** push the `activity` rows with caps (2 social/day, 1 promo/week), quiet hours 10 PM to 8 AM (1 AM during Ramadan), exempt changes/cancellations, reminders 2 h before, weekly picks Thursday 5 PM, season drops, TBA "dates set" alerts; event-changed rows with `?notice=changed`; purge check-in coordinates after 30 days and expired Moments.
+3. **Emails:** restyle welcome / going (RSVP confirmation) and add reminder and event-changed from `docs/v2-spec/emails`, in the recipient's language.
+4. Restyle sign-in sheet and Edit profile; teen defaults on the profile screen.
+5. Re-run the admin pen test (`node admin/scripts/pentest.mjs`) with the new tables; App Store privacy answers (location, camera, photos, contacts not used); app.json permission strings for camera and location.
+6. Build 2.0.0 (new native modules: camera, location, svg, QR) and TestFlight.
+
+## Not built on purpose (ask to change)
+- Crew chat on the plan page (on the board, not in the spec text): skipped for moderation load.
+- Circle polls and "Rising organizers" on Trending.
+- Phone sign-in and contact matching (decision: email + Apple/Google); friends are found by username and invite link.
+- Passport partner perks (Phase 2).
 
 ## Blockers / needs from Walid
-- `npx supabase db push` for the v2 migrations, then `cd ingest && npx tsx --env-file=.env.production src/seed.ts` (only when ready; it puts 10 magazine events in the review queue and removes nothing).
+- Nothing is pushed. When ready: `npx supabase db push`, then `cd ingest && npx tsx --env-file=.env.production src/seed.ts`. The 1.0.2 app keeps working on the new schema; new feed events will wait for review until the console's review queue ships, so push the database together with the console.

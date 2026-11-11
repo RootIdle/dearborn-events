@@ -140,6 +140,28 @@ select pg_temp.ok('block ends friendship', not are_friends('00000000-0000-4000-a
 select pg_temp.as_user('00000000-0000-4000-a000-00000000000a');
 select pg_temp.ok('blocked person not searchable', (select count(*) from search_people('test_user_2')) = 0);
 
+-- Host mode: D is door staff for the organizer; checks in C (who has an RSVP) by code, not A (no RSVP).
+reset role;
+insert into organizers (id, slug, name) values (32000, 'test-org', 'Test Org');
+update events set organizer_id = 32000 where id = '00000000-0000-4000-b000-000000000001';
+insert into org_members (organizer_id, user_id, org_role) values (32000, '00000000-0000-4000-a000-00000000000d', 'door_staff');
+insert into saved_events (user_id, event_id, status) values ('00000000-0000-4000-a000-00000000000b', '00000000-0000-4000-b000-000000000001', 'going');
+set local role authenticated;
+select pg_temp.as_user('00000000-0000-4000-a000-00000000000b');
+select set_config('t.code', my_checkin_code('00000000-0000-4000-b000-000000000001'), true);
+select pg_temp.ok('attendee has a code', length(current_setting('t.code')) = 8);
+select pg_temp.as_user('00000000-0000-4000-a000-00000000000a');
+select pg_temp.ok('no code without RSVP', my_checkin_code('00000000-0000-4000-b000-000000000003') is null);
+do $$ begin perform host_check_in('00000000-0000-4000-b000-000000000001', 'XXXX'); perform pg_temp.ok('non-staff cannot scan', false);
+exception when others then perform pg_temp.ok('non-staff cannot scan', true); end $$;
+select pg_temp.as_user('00000000-0000-4000-a000-00000000000d');
+select pg_temp.ok('wrong code', host_check_in('00000000-0000-4000-b000-000000000001', 'ZZZZ0000') ->> 'result' = 'invalid');
+select pg_temp.ok('scan checks in', host_check_in('00000000-0000-4000-b000-000000000001', lower(current_setting('t.code'))) ->> 'result' = 'ok');
+select pg_temp.ok('second scan says already', host_check_in('00000000-0000-4000-b000-000000000001', current_setting('t.code')) ->> 'result' = 'already');
+select pg_temp.ok('counter', (host_summary('00000000-0000-4000-b000-000000000001') ->> 'checked_in')::int >= 1);
+do $$ begin perform host_post_update('00000000-0000-4000-b000-000000000001', 'Doors open now'); perform pg_temp.ok('door staff cannot post updates', false);
+exception when others then perform pg_temp.ok('door staff cannot post updates', true); end $$;
+
 reset role;
 select n, case when ok then 'PASS' else 'FAIL' end as result, check_name, coalesce(detail, '') from r order by n;
 rollback;

@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,14 +10,12 @@ import { getLang, I18nProvider, t } from '@/i18n';
 import { trackAppOpens } from '@/lib/activity';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { refreshRegistration, startNotifications } from '@/lib/notifications';
+import { isOnboarded } from '@/lib/onboarding';
 import { SavedProvider } from '@/lib/saved';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 250, fade: true });
-
-/** Set once onboarding is finished or skipped; until then the app opens on it (never on a deep link). */
-export const ONBOARDED_KEY = 'onboarding.v2.done';
 
 export default function RootLayout() {
   // The native splash stays up until the fonts are ready, so text never flashes in the system font.
@@ -42,11 +39,10 @@ function AppNavigator() {
   useEffect(() => startNotifications(), []);
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
-    AsyncStorage.getItem(ONBOARDED_KEY)
-      .then((done) => {
-        if (!done) router.push('/onboarding');
-      })
-      .catch(() => {});
+    // Until onboarding is finished or skipped, the app opens on it (and resumes its step after a language switch).
+    isOnboarded().then((done) => {
+      if (!done) router.push('/onboarding');
+    });
   }, []);
 
   const base = p.dark ? DarkTheme : DefaultTheme;
