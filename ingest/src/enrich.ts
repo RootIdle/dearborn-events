@@ -432,7 +432,11 @@ export async function enrich(db: SupabaseClient) {
     const override = EVENT_OVERRIDES.find((o) => o.source === e.source.slug && o.title.test(e.title));
     if (override) {
       Object.assign(patch, override.patch, { text_flags: null });
-      for (const [k, v] of Object.entries(override.fill ?? {})) if (!(patch[k] ?? (e as Record<string, unknown>)[k])) patch[k] = v;
+      for (const [k, v] of Object.entries(override.fill ?? {})) {
+        const own = patch[k] ?? (e as Record<string, unknown>)[k];
+        // A one-liner like "Ford Community & Performing Arts Center" or "Daily admission with various ticket fees" says nothing.
+        if (!own || (typeof own === 'string' && own.length < 80)) patch[k] = v;
+      }
     }
 
     const { error: upErr } = await db.from('events').update(patch).eq('id', e.id);

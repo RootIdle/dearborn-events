@@ -473,7 +473,7 @@ export const DEARBORN_FACTS: { fact: string; fact_ar: string }[] = [
 const SPECIALS_NOTE =
   'Part of Dearborn Specials, the city’s program for adults with disabilities and their loved ones, run by Dearborn Parks & Recreation for over three decades. Register at least 48 hours ahead at dearborn.gov/specials or 313-943-2356 (dances need no registration). The schedule is subject to change.';
 
-/** `fill`: only where the listing has nothing of its own (an empty description). From Discover Dearborn, Fall 2026 – Winter 2027. */
+/** `fill`: only where the listing has nothing useful of its own (an empty description, or just a place name). From Discover Dearborn, Fall 2026 – Winter 2027. */
 export const EVENT_OVERRIDES: { source: string; title: RegExp; patch: Record<string, unknown>; fill?: Record<string, unknown> }[] = [
   {
     source: 'dearborn-city-calendar',
@@ -484,6 +484,7 @@ export const EVENT_OVERRIDES: { source: string; title: RegExp; patch: Record<str
         'MI Bright Lights returns to Camp Dearborn, bigger and brighter than ever: a two-mile drive through dazzling holiday displays with more than a million synchronized lights and festive music. It starts at the Canteen’s “Holiday House,” with a show every 15 minutes featuring lasers, lights and storytelling.\n\nNightly 6 – 10 PM, November 13 through December 30.',
     },
   },
+  { source: 'dearborn-magazine', title: /^Dearborn Specials (Swim|Gym) Night$/i, patch: { price_text: 'Residents $35 · Non-residents $40' } },
   { source: 'dearborn-city-calendar', title: /^Dearborn Specials Pizza/i, patch: { price_text: '$13' }, fill: { description: `Pizza & Bingo in the Wet Rooms at The Center.\n\n${SPECIALS_NOTE}` } },
   { source: 'dearborn-city-calendar', title: /^Dearborn Specials (Christmas |Holiday )?Craft Night/i, patch: { price_text: '$12, includes materials and snacks' }, fill: { description: `Holiday Craft Night in the Wet Rooms at The Center.\n\n${SPECIALS_NOTE}` } },
   { source: 'dearborn-city-calendar', title: /^Dearborn Specials Dance/i, patch: { price_text: '$5, caregivers included' }, fill: { description: `A dance in Studio A at The Center.\n\n${SPECIALS_NOTE}` } },
@@ -664,6 +665,8 @@ export function kindOf(title: string, categorySlug: string | null, sourceSlug: s
   if (sourceSlug === 'us-holidays') return 'observance';
   // The Mayor's neighborhood walks: city business, on the City tab.
   if (sourceSlug === 'mayors-neighborhood-walks') return 'notice';
+  // The city's own magazine lists meetings too: those are city business.
+  if (sourceSlug === 'dearborn-magazine') return CIVIC_CATEGORIES.includes(categorySlug ?? '') ? 'notice' : 'event';
   if (sourceSlug !== 'dearborn-city-calendar') return 'event';
   if (CIVIC_CATEGORIES.includes(categorySlug ?? '')) return 'notice';
   if (NOTICE.test(title) || FACILITY_OPEN.test(title)) return 'notice';
