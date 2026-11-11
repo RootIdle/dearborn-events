@@ -18,7 +18,20 @@ export const AuthProviders = {
   google: process.env.EXPO_PUBLIC_AUTH_GOOGLE === '1',
 };
 
-export type Profile = { id: string; username: string | null; avatar_url: string | null; show_attendance: boolean };
+export type Profile = {
+  id: string;
+  username: string | null;
+  avatar_url: string | null;
+  show_attendance: boolean;
+  locale: 'en' | 'ar';
+  theme_pref: 'light' | 'dark' | 'system';
+  interests: string[];
+  home_neighborhoods: string[];
+  birth_year: number | null;
+  hide_from_friends_going: boolean;
+  notif_prefs: Record<string, { push?: boolean; email?: boolean }>;
+  onboarded_at: string | null;
+};
 
 type AuthContextValue = {
   session: Session | null;
@@ -38,7 +51,7 @@ const AuthContext = createContext<AuthContextValue>({
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data } = await supabase
     .from('profiles')
-    .select('id, username, avatar_url, show_attendance')
+    .select('id, username, avatar_url, show_attendance, locale, theme_pref, interests, home_neighborhoods, birth_year, hide_from_friends_going, notif_prefs, onboarded_at')
     .eq('id', userId)
     .maybeSingle<Profile>();
   return data;
@@ -222,4 +235,10 @@ export async function deleteAccount() {
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw error;
   await supabase.auth.signOut({ scope: 'local' });
+}
+
+/** Saves onboarding and Settings choices on the account (set_my_preferences checks them). */
+export async function savePreferences(p: Partial<Pick<Profile, 'locale' | 'theme_pref' | 'interests' | 'home_neighborhoods' | 'birth_year' | 'hide_from_friends_going' | 'notif_prefs'>> & { onboarded?: boolean }) {
+  const { error } = await supabase.rpc('set_my_preferences', { p });
+  if (error) throw error;
 }

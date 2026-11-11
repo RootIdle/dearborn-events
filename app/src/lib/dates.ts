@@ -202,3 +202,59 @@ export function compactWhen(d: string | Date, allDay = false): { day: string; ti
   const time = formatTime(d).replace(/[:٫](00|٠٠)(?=D|$)/, '');
   return { day, time };
 }
+
+// ---------------------------------------------------------------------------
+// Version 2 date lines (docs/v2-spec 04: "Sat, Dec 12 · 5 to 8:30 PM"; Arabic month names, Western digits).
+// ---------------------------------------------------------------------------
+
+/** "6 to 10 PM", "11 AM to 2 PM", "5 to 8:30 PM": on-the-hour times drop ":00", a shared AM/PM shows once. */
+export function timeRange(start: string | Date, end?: string | Date | null): string {
+  const short = (d: string | Date) => formatTime(d).replace(/[:٫](00|٠٠)(?=\s|$)/, '');
+  const a = short(start);
+  if (!end) return a;
+  const b = short(end);
+  const suffix = (x: string) => x.match(/\s?([AP]M|[صم])$/i)?.[0] ?? '';
+  const sa = suffix(a);
+  return t('dates.range', { a: sa && sa === suffix(b) ? a.slice(0, -sa.length) : a, b });
+}
+
+/** "Sat, Dec 12": the day of a date, always with the date. */
+export function dayLine(d: string | Date): string {
+  return shortDateFmt().format(new Date(d));
+}
+
+/** The one-line "when" of an event's next date: "Sat, Dec 12 · 5 to 8:30 PM". Date TBA events say so. */
+export function whenLine(event: Whenable & { date_status?: string }): string {
+  if (event.date_status === 'tba' || !event.starts_at) return t('pills.dateTba');
+  const e = asOfNextDate(event);
+  if (e.all_day) {
+    const last = e.ends_at ? new Date(new Date(e.ends_at).getTime() - 1) : null;
+    const span = last && dayKey(last) !== dayKey(e.starts_at) ? t('dates.range', { a: dayLine(e.starts_at), b: dayLine(last) }) : dayLine(e.starts_at);
+    return e.hours_text ? `${span} · ${e.hours_text}` : span;
+  }
+  return `${dayLine(e.starts_at)} · ${timeRange(e.starts_at, e.ends_at)}`;
+}
+
+/** A nightly or repeating run as one line: "Nov 13 to Dec 30 · 6 to 10 PM nightly". Null for one date. */
+export function runLine(e: Whenable): string | null {
+  const list = upcomingDates(e);
+  if (list.length < 2) return null;
+  const first = list[0];
+  const last = list[list.length - 1];
+  const sameTimes = list.every((s) => formatTime(s.starts_at) === formatTime(first.starts_at) && !!s.ends_at === !!first.ends_at);
+  const days = Math.round((new Date(last.starts_at).getTime() - new Date(first.starts_at).getTime()) / DAY) + 1;
+  const nightly = days === list.length;
+  const range = t('dates.range', { a: monthDayFmt().format(new Date(first.starts_at)), b: monthDayFmt().format(new Date(last.starts_at)) });
+  if (!sameTimes || first.all_day) return range;
+  return `${range} · ${timeRange(first.starts_at, first.ends_at)}${nightly ? ` · ${t('dates.nightly')}` : ''}`;
+}
+
+/** "Nov 20 to 27" / "Dec 30 to Jan 1" for two YYYY-MM-DD calendar dates (holiday windows). */
+export function dayRange(startYmd: string, endYmd: string): string {
+  // Noon UTC keeps the calendar date the same in Detroit.
+  const a = new Date(`${startYmd}T17:00:00Z`);
+  const b = new Date(`${endYmd}T17:00:00Z`);
+  if (startYmd === endYmd) return monthDayFmt().format(a);
+  const sameMonth = startYmd.slice(0, 7) === endYmd.slice(0, 7);
+  return t('dates.range', { a: monthDayFmt().format(a), b: sameMonth ? dayNumFmt().format(b) : monthDayFmt().format(b) });
+}

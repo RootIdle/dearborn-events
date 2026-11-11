@@ -1,124 +1,14 @@
 /**
- * Design tokens for Explore Dearborn.
+ * Layout constants for version 2 (docs/v2-spec/design/tokens.json). Colors live in lib/theme.tsx and come only
+ * from tokens; this file holds sizes and the poster colors used when an event has no photo.
  */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
-/**
- * Brand tokens from brand/tokens/tokens.json (teal leads, amber sparingly, ink text),
- * on a warm cream page instead of the kit's white — the one deliberate deviation.
- */
-export const Brand = {
-  teal: '#0e4a5c',
-  tealLight: '#2f8aa3',
-  amber: '#f2a93b',
-  ink: '#12232b',
-  inkMuted: '#4f6670',
-  surfaceTint: '#e8f1f3',
-  onBrand: '#ffffff',
-  /** Likes: the heart, filled and popping. */
-  like: '#E0245E',
-} as const;
+import { tokens } from '@/shared/tokens';
 
-export const Colors = {
-  light: {
-    text: Brand.ink,
-    background: '#F0E7D6',
-    surface: '#FFFDF8',
-    backgroundElement: '#E8DECB',
-    backgroundSelected: '#DED2BC',
-    textSecondary: Brand.inkMuted,
-    textTertiary: '#71858D',
-    border: '#E3D8C5',
-    tint: Brand.teal,
-    /** The logo: teal on cream, white on dark (the brand kit's reversed version). */
-    logo: Brand.teal,
-    tintSoft: Brand.surfaceTint,
-    onTint: Brand.onBrand,
-    accent: Brand.amber,
-    onAccent: Brand.ink,
-    featured: '#FDF1DC',
-    featuredBorder: Brand.amber,
-    alertNormal: Brand.surfaceTint,
-    alertHigh: '#FBE4E1',
-    danger: '#B3261E',
-    success: '#1F7A55',
-    overlay: 'rgba(18,35,43,0.35)',
-    shadow: Brand.ink,
-  },
-  dark: {
-    text: '#eef4f6',
-    background: '#0b1a20',
-    surface: '#11242c',
-    backgroundElement: '#16303a',
-    backgroundSelected: '#1f3e4a',
-    textSecondary: '#a7bcc3',
-    textTertiary: '#6f868e',
-    border: '#1f3741',
-    tint: '#5FB3C9',
-    logo: '#ffffff',
-    tintSoft: '#16303a',
-    onTint: '#0b1a20',
-    accent: Brand.amber,
-    onAccent: Brand.ink,
-    featured: '#2a2414',
-    featuredBorder: Brand.amber,
-    alertNormal: '#16303a',
-    alertHigh: '#3a1a17',
-    danger: '#ff8a80',
-    success: '#5fd3a1',
-    overlay: 'rgba(0,0,0,0.5)',
-    shadow: '#000000',
-  },
-} as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-/** Gradient + SF Symbol used as artwork when an event has no image. */
-/** Gradient + SF Symbol used as artwork when an event has no image. A calm palette led by brand teal. */
-export const CategoryArt: Record<string, { colors: [string, string]; icon: string }> = {
-  entertainment: { colors: ['#0e4a5c', '#2f8aa3'], icon: 'music.note' },
-  festivals: { colors: ['#c7782a', '#f2a93b'], icon: 'sparkles' },
-  'arts-culture': { colors: ['#5b4b8a', '#8c7bc0'], icon: 'paintpalette.fill' },
-  family: { colors: ['#2f7f7a', '#5fb3a8'], icon: 'figure.2.and.child.holdinghands' },
-  'sports-rec': { colors: ['#3e6b48', '#6fa07a'], icon: 'figure.run' },
-  library: { colors: ['#3d5a80', '#6c8ebf'], icon: 'books.vertical.fill' },
-  seniors: { colors: ['#8a5a44', '#c08a6b'], icon: 'person.2.fill' },
-  community: { colors: ['#14586b', '#4f8c9c'], icon: 'person.3.fill' },
-  'food-help': { colors: ['#6b7f3a', '#9bb061'], icon: 'basket.fill' },
-  elections: { colors: ['#1f3a5f', '#3f6a9a'], icon: 'checkmark.seal.fill' },
-  'city-services': { colors: ['#4f6670', '#7e949c'], icon: 'building.2.fill' },
-  government: { colors: ['#33475b', '#5d7287'], icon: 'building.columns.fill' },
-};
-export const DefaultArt = CategoryArt.community;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
+/** 4/8 rhythm from the tokens. */
 export const Spacing = {
   half: 2,
   one: 4,
@@ -127,18 +17,54 @@ export const Spacing = {
   four: 24,
   five: 32,
   six: 64,
+  gutter: 24,
 } as const;
 
-/** Launch/splash background: matches the light theme's cream. */
-export const SplashBackground = '#F0E7D6';
+export const Radius = {
+  sm: 8,
+  md: 12,
+  button: tokens.radius.button,
+  lg: 16,
+  card: tokens.radius.card,
+  xl: 24,
+  sheet: tokens.radius.sheet,
+  pill: tokens.radius.chip,
+} as const;
 
-/** Brand radii: 8 chips/badges, 16 cards/buttons, full pills (md/xl kept for existing layouts). */
-export const Radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+export const MinTarget = tokens.minTarget;
 
-/** Soft card shadow (iOS); Android uses elevation. */
+/** Poster tiles for events without a photo: the boards' palette, chosen by category so a category reads the same everywhere. */
+export const PosterColors = ['#FF8A3D', '#2EC4B6', '#B8A4FF', '#7BD389', '#FFC145', '#FF7AB6', '#8CC8FF', '#4D7CFE'] as const;
+
+const CATEGORY_POSTER: Record<string, string> = {
+  entertainment: '#B8A4FF',
+  festivals: '#FFC145',
+  'arts-culture': '#2EC4B6',
+  family: '#FF8A3D',
+  'sports-rec': '#7BD389',
+  library: '#8CC8FF',
+  seniors: '#F2B279',
+  community: '#FF7AB6',
+  'faith-culture': '#2EC4B6',
+  'food-help': '#7BD389',
+  elections: '#4D7CFE',
+  'city-services': '#8CC8FF',
+  government: '#8CC8FF',
+};
+
+/** The event's own poster color, else its category's, else one picked from its id. */
+export function posterColor(e: { poster_color?: string | null; category?: { slug: string } | null; id?: string }): string {
+  if (e.poster_color) return e.poster_color;
+  const byCat = e.category ? CATEGORY_POSTER[e.category.slug] : undefined;
+  if (byCat) return byCat;
+  const n = [...(e.id ?? '')].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return PosterColors[n % PosterColors.length];
+}
+
+/** Soft card shadow on iOS; Android uses elevation. Used sparingly: borders separate cards first. */
 export const CardShadow = Platform.select({
-  ios: { shadowColor: Brand.ink, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
-  android: { elevation: 3 },
+  ios: { shadowColor: tokens.inkOnAccent, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
+  android: { elevation: 2 },
   default: {},
 });
 

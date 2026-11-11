@@ -1,78 +1,70 @@
-import { I18nManager, Platform, StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
+import { I18nManager, StyleSheet, Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 
 import { fontFamilyFor } from '@/constants/fonts';
-import { Brand, Fonts, ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n';
+import { useTheme, type Palette } from '@/lib/theme';
 
-export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
-  themeColor?: ThemeColor;
+type ColorKey = { [K in keyof Palette]: Palette[K] extends string ? K : never }[keyof Palette];
+
+export type TextVariant =
+  | 'display'
+  | 'title'
+  | 'headline'
+  | 'section'
+  | 'body'
+  | 'bodyStrong'
+  | 'small'
+  | 'smallStrong'
+  | 'caption'
+  | 'eyebrow'
+  | 'button';
+
+export type TextProps = RNTextProps & {
+  variant?: TextVariant;
+  /** A palette color name (text, soft, muted, accentText, onAccent ...). Defaults to text. */
+  color?: ColorKey;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
-  const theme = useTheme();
-  const { isRTL } = useI18n();
-  // A mutable copy: React Native 0.88 types flattened styles as read-only.
-  const flat: { -readonly [K in keyof TextStyle]: TextStyle[K] } = { ...StyleSheet.flatten([{ color: theme[themeColor ?? 'text'] }, styles[type], style]) };
+/** Space Grotesk for display sizes; Inter for the rest; IBM Plex Sans Arabic for everything in Arabic. */
+const DISPLAY = new Set<TextVariant>(['display', 'title', 'headline', 'section']);
 
-  // Brand fonts: Outfit (Latin) / IBM Plex Sans Arabic, chosen by weight. Code text keeps its mono font.
-  if (type !== 'code' && !flat.fontFamily) {
-    flat.fontFamily = fontFamilyFor(flat.fontWeight, isRTL);
+const styles = StyleSheet.create({
+  display: { fontSize: 36, lineHeight: 38, fontWeight: 700, letterSpacing: -0.7 },
+  title: { fontSize: 28, lineHeight: 31, fontWeight: 700, letterSpacing: -0.5 },
+  headline: { fontSize: 22, lineHeight: 24, fontWeight: 700, letterSpacing: -0.2 },
+  section: { fontSize: 20, lineHeight: 24, fontWeight: 700 },
+  body: { fontSize: 16, lineHeight: 24, fontWeight: 400 },
+  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
+  small: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+  smallStrong: { fontSize: 14, lineHeight: 20, fontWeight: 600 },
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: 500 },
+  eyebrow: { fontSize: 11, lineHeight: 14, fontWeight: 700, letterSpacing: 1.1 },
+  button: { fontSize: 16, lineHeight: 20, fontWeight: 600 },
+});
+
+export function Text({ style, variant = 'body', color = 'text', ...rest }: TextProps) {
+  const palette = useTheme();
+  const { isRTL } = useI18n();
+  const flat: { -readonly [K in keyof TextStyle]: TextStyle[K] } = { ...StyleSheet.flatten([{ color: palette[color] }, styles[variant], style]) };
+
+  if (!flat.fontFamily) {
+    flat.fontFamily = fontFamilyFor(flat.fontWeight, isRTL, DISPLAY.has(variant));
     delete flat.fontWeight;
   }
-
   if (isRTL) {
-    // Arabic letters join; tracking breaks the joins. Arabic script also needs a bit more line height.
+    // Arabic letters join; tracking breaks the joins. Arabic also needs more line height (x1.1 per the spec).
     flat.letterSpacing = 0;
     if (flat.lineHeight) flat.lineHeight = Math.round(flat.lineHeight * 1.15);
     flat.writingDirection = 'rtl';
-    // With native RTL the system aligns text naturally; in Expo Go (JS-only RTL) align it ourselves.
+    // With native RTL the system aligns text; in Expo Go (JS-only RTL) align it ourselves.
     if (!flat.textAlign && !I18nManager.isRTL) flat.textAlign = 'right';
   }
-
-  // Larger iPhone text sizes still apply, up to 1.3x, so tight layouts (tiles, chips) never overflow.
-  return <Text maxFontSizeMultiplier={1.3} style={flat} {...rest} />;
+  // Dynamic Type up to 200% (spec); tight tiles cap themselves with their own maxFontSizeMultiplier.
+  return <RNText maxFontSizeMultiplier={2} style={flat} {...rest} />;
 }
 
-const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: Brand.teal,
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
-  },
-});
+/** The pre-v2 name and props, for components not yet moved to `Text`. */
+export function ThemedText({ type = 'default', themeColor, ...rest }: RNTextProps & { type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code'; themeColor?: ColorKey }) {
+  const variant: TextVariant = ({ default: 'body', title: 'display', small: 'small', smallBold: 'smallStrong', subtitle: 'title', link: 'small', linkPrimary: 'smallStrong', code: 'caption' } as const)[type];
+  return <Text variant={variant} color={type === 'linkPrimary' ? 'accentText' : (themeColor ?? 'text')} {...rest} />;
+}

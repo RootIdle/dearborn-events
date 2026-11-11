@@ -50,7 +50,6 @@ export type EventItem = {
   fun_fact_ar: string | null;
   interested: number;
   going: number;
-  likes: number;
   created_at: string;
   /** event = something to go to (Discover); notice / observance = city business and holidays (City tab). */
   kind: 'event' | 'notice' | 'observance';
@@ -60,13 +59,40 @@ export type EventItem = {
   details: EventDetails | null;
   /** Daily hours of a long run listed as one all-day event ("9:30 AM – 5 PM"), from the venue. */
   hours_text: string | null;
+  /** v2: 'tba' = a yearly event whose next dates aren't set yet (starts_at is null). */
+  date_status: 'confirmed' | 'tba';
+  /** What the source didn't say ("ticket price", "start time"): shown as Details coming soon. */
+  needs: string[];
+  collections: string[];
+  key: string | null;
+  price_text_ar: string | null;
+  registration_text: string | null;
+  registration_text_ar: string | null;
+  poster_color: string | null;
+  phone: string | null;
+  typical_season: 'spring' | 'summer' | 'fall' | 'winter' | null;
+  last_known: string | null;
   category: Category | null;
-  venue: { name: string; address: string | null; lat: number | null; lng: number | null; hours?: FacilityHours | null } | null;
+  venue: Venue | null;
   source: { slug: string; name: string } | null;
   organizer: Organizer | null;
 };
 
-export type Organizer = { name: string; website: string | null; instagram: string | null; events_url: string | null };
+export type Organizer = { name: string; name_ar: string | null; website: string | null; instagram: string | null; events_url: string | null; verified: boolean; phone: string | null; logo_url: string | null };
+
+export type Venue = {
+  name: string;
+  name_ar: string | null;
+  address: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
+  off_map: boolean;
+  parking_text: string | null;
+  parking_text_ar: string | null;
+  accessibility: string[];
+  hours?: FacilityHours | null;
+};
 
 /** Read from the event's website: hours, a companion app and good-to-know lines, in English and Arabic. */
 /** One date of an event; label names a special one ("Preview Gala"), location one held elsewhere. */
@@ -96,9 +122,10 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
-  'category:categories(id, slug, name, icon), venue:venues(name, address, lat, lng, hours), source:sources(slug, name), ' +
-  'organizer:organizers(name, website, instagram, events_url)';
+  'organizer_name, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, created_at, text_flags, kind, details, hours_text, sessions, ' +
+  'date_status, needs, collections, key, price_text_ar, registration_text, registration_text_ar, poster_color, phone, typical_season, last_known, ' +
+  'category:categories(id, slug, name, icon), venue:venues(name, name_ar, address, city, lat, lng, off_map, parking_text, parking_text_ar, accessibility, hours), source:sources(slug, name), ' +
+  'organizer:organizers(name, name_ar, website, instagram, events_url, verified, phone, logo_url)';
 
 /** Event text in the current language, falling back to English until a translation exists. */
 export function eventText(e: Pick<EventItem, 'title' | 'description' | 'title_ar' | 'description_ar'> & Partial<Pick<EventItem, 'tagline' | 'tagline_ar'>>) {
@@ -415,4 +442,109 @@ export function logPromotion(promotionId: string, kind: PromotionEventKind) {
     .then((device_id) => supabase.rpc('log_promotion', { p_promotion: promotionId, p_kind: kind, p_device_id: device_id }))
     .then((res) => res.error && console.warn('promotion log failed', res.error.message))
     .catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// Version 2: Home, Trending, collections, Date TBA (docs/v2-spec/docs/03-screens.md)
+// ---------------------------------------------------------------------------
+
+/** Onboarding interests (i18n keys) and the event categories each one covers. */
+export const INTERESTS = {
+  family: ['family'],
+  arts: ['arts-culture', 'library'],
+  sports: ['sports-rec'],
+  food: ['festivals'],
+  community: ['community', 'seniors'],
+  faithCulture: ['faith-culture', 'arts-culture'],
+  nightlife: ['entertainment'],
+  outdoors: ['sports-rec', 'festivals'],
+} as const;
+export type Interest = keyof typeof INTERESTS;
+
+export const NEIGHBORHOODS = ['east-dearborn', 'west-dearborn', 'downtown', 'fairlane', 'southend', 'camp-dearborn'] as const;
+export type Neighborhood = (typeof NEIGHBORHOODS)[number];
+
+/** Events by id, in the order given. Unpublished or missing ids drop out. */
+export async function getEventsByIds(ids: string[]): Promise<EventItem[]> {
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from('events').select(EVENT_SELECT).in('id', ids).returns<EventItem[]>();
+  if (error) throw error;
+  const byId = new Map(data.map((e) => [e.id, e]));
+  return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+}
+
+export type Ranked = { event: EventItem; rank: number; prevRank: number | null };
+
+/** Trending for a range with each event's rank a day ago (null = new). */
+export async function getTrendingRanked(range: { from: Date; to: Date }, limit = 20): Promise<Ranked[]> {
+  const { data, error } = await supabase.rpc('trending_ranked', { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_limit: limit });
+  if (error) throw error;
+  const rows = (data ?? []) as { event_id: string; rank: number; prev_rank: number | null }[];
+  const events = await getEventsByIds(rows.map((r) => r.event_id));
+  const byId = new Map(events.map((e) => [e.id, e]));
+  return rows.flatMap((r) => (byId.has(r.event_id) ? [{ event: byId.get(r.event_id)!, rank: r.rank, prevRank: r.prev_rank }] : []));
+}
+
+/** On right now: a timed session in progress, or an all-day run that includes today. Things to go to only. */
+export async function getLiveNow(limit = 10): Promise<EventItem[]> {
+  const now = new Date();
+  const events = await getEvents({ from: now, to: new Date(now.getTime() + 60_000), kinds: ['event'], limit: 80 });
+  const t = now.getTime();
+  const live = (s: { starts_at: string; ends_at: string | null; status?: string }) =>
+    s.status !== 'cancelled' && new Date(s.starts_at).getTime() <= t && new Date(s.ends_at ?? s.starts_at).getTime() > t;
+  return events.filter((e) => e.status !== 'cancelled' && (e.sessions?.length ? e.sessions.some(live) : live(e))).slice(0, limit);
+}
+
+/** A season or holiday collection (Home banner, /collections/[key]): upcoming first, then Date TBA. */
+export async function getCollection(key: string, limit = 60): Promise<EventItem[]> {
+  const { data, error } = await supabase.rpc('collection_event_ids', { p_key: key, p_limit: limit });
+  if (error) throw error;
+  return getEventsByIds(((data ?? []) as { event_id: string }[]).map((r) => r.event_id));
+}
+
+/** The City's yearly events with no dates yet, the season they usually come in first. */
+export async function getDateTba(season?: string | null): Promise<EventItem[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select(EVENT_SELECT)
+    .eq('date_status', 'tba')
+    .is('duplicate_of', null)
+    .eq('hidden', false)
+    .order('title')
+    .returns<EventItem[]>();
+  if (error) throw error;
+  const order = ['spring', 'summer', 'fall', 'winter'];
+  const start = Math.max(0, order.indexOf(season ?? ''));
+  const rank = (e: EventItem) => (order.indexOf(e.typical_season ?? '') - start + 4) % 4;
+  return data.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Picks for you: what this person's activity suggests (events_for_you), topped up from their onboarding interests. */
+export async function getPicks(interests: Interest[], limit = 10): Promise<EventItem[]> {
+  const from = new Date();
+  const to = new Date(from.getTime() + 30 * 86_400_000);
+  const learned = await getForYou({ from, to }, limit).catch(() => [] as EventItem[]);
+  if (learned.length >= limit || !interests.length) return learned;
+  const slugs = [...new Set(interests.flatMap((i) => INTERESTS[i] ?? []))];
+  const { data: cats } = await supabase.from('categories').select('id, slug').in('slug', slugs);
+  const byInterest = await getEvents({ from, to, kinds: ['event'], categoryIds: (cats ?? []).map((c) => c.id), orderBy: 'popular', limit: 40 });
+  const seen = new Set(learned.map((e) => e.id));
+  const titles = new Set(learned.map((e) => e.title));
+  return [...learned, ...byInterest.filter((e) => !seen.has(e.id) && !titles.has(e.title) && titles.add(e.title))].slice(0, limit);
+}
+
+/** Venue and organizer names, price and registration lines in the current language (English until translated). */
+export function eventFacts(e: EventItem) {
+  const ar = getLang() === 'ar';
+  return {
+    venue: (ar && e.venue?.name_ar) || e.venue?.name || e.location_text?.split(',')[0] || null,
+    city: e.venue?.city ?? null,
+    offMap: !!e.venue?.off_map,
+    parking: (ar && e.venue?.parking_text_ar) || e.venue?.parking_text || null,
+    organizer: (ar && e.organizer?.name_ar) || e.organizer?.name || e.organizer_name || null,
+    price: e.is_free ? t('common.free') : (ar && e.price_text_ar) || e.price_text || null,
+    registration: (ar && e.registration_text_ar) || e.registration_text || null,
+    /** Arabic is showing the English text (no translation yet): screens add a small "EN" tag. */
+    untranslated: ar && !e.description_ar && !!e.description,
+  };
 }

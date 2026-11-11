@@ -1,24 +1,25 @@
+/**
+ * Event cards for v2 (Main.dc.html, Trending.dc.html): poster, date tile, live card, #1 hero, ranked card,
+ * list row and trending row. A photo when the event has one, otherwise its poster color. Text on a poster color
+ * is always ink.
+ */
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { EventArtwork } from '@/components/event-artwork';
-import { SaveButton } from '@/components/save-button';
-import { ThemedText } from '@/components/themed-text';
-import { Brand, CardShadow, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { t } from '@/i18n';
-import { eventText, type EventItem } from '@/lib/api';
-import { dateBadge, formatCardWhen, isHappeningNow } from '@/lib/dates';
+import { Text } from '@/components/themed-text';
+import { AvatarStack, Pill, RankBadge } from '@/components/ui';
+import { posterColor, Radius, Spacing } from '@/constants/theme';
+import { getLang, t } from '@/i18n';
+import { eventFacts, eventText, type EventItem } from '@/lib/api';
+import { asOfNextDate, dateBadge, isHappeningNow, runLine, timeRange, whenLine } from '@/lib/dates';
+import { useTheme } from '@/lib/theme';
 
-function placeOf(e: EventItem) {
-  return e.venue?.name ?? e.location_text?.split(',')[0] ?? null;
-}
+const SHORT_PRICE = 24;
 
-/** Longest price that fits a pill or a card line. Longer pricing is a sentence; it shows in full on the event page. */
-export const SHORT_PRICE = 24;
-
-/** A short price for pills, cards and the event bar ("Free", "$28–$42", "Sold out"); null when there's only a sentence. */
+/** The price as a short tag ("Free", "$15"), or null when it's long or unknown. */
 export function priceOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { sold_out?: boolean; status?: EventItem['status'] }) {
   if (e.status === 'cancelled') return t('event.cancelled');
   if (e.sold_out) return t('event.soldOut');
@@ -35,156 +36,250 @@ export function priceDetailOf(e: Pick<EventItem, 'price_text' | 'is_free'> & { s
   return p && p.toLowerCase() !== 'free' && p.length > SHORT_PRICE ? p : priceOf(e);
 }
 
-/** Tall card for horizontal rails (Eventbrite-style). */
-export function EventCardLarge({ event, width = 280 }: { event: EventItem; width?: number }) {
-  const theme = useTheme();
-  const badge = dateBadge(event.starts_at);
-  const live = isHappeningNow(event);
-  const price = priceOf(event);
-
-  return (
-    <Pressable onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })} style={({ pressed }) => [{ width, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
-        <View style={[styles.largeCard, CardShadow, { backgroundColor: theme.surface }]}>
-          <EventArtwork event={event} style={styles.largeArt}>
-            <View style={styles.dateBadge}>
-              <ThemedText style={styles.badgeMonth}>{badge.month}</ThemedText>
-              <ThemedText style={styles.badgeDay}>{badge.day}</ThemedText>
-            </View>
-            <View style={styles.saveOverlay}>
-              <SaveButton eventId={event.id} />
-            </View>
-            {live ? (
-              <View style={[styles.livePill, { backgroundColor: theme.accent }]}>
-                <View style={styles.liveDot} />
-                <ThemedText style={styles.liveText}>{t('cards.liveNow')}</ThemedText>
-              </View>
-            ) : null}
-          </EventArtwork>
-          <View style={styles.largeBody}>
-            <ThemedText style={[styles.when, { color: theme.tint }]} numberOfLines={1}>
-              {formatCardWhen(event)}
-            </ThemedText>
-            <ThemedText style={styles.largeTitle} numberOfLines={3}>
-              {eventText(event).title}
-            </ThemedText>
-            {placeOf(event) ? (
-              <ThemedText style={styles.place} themeColor="textSecondary" numberOfLines={2}>
-                {placeOf(event)}
-              </ThemedText>
-            ) : null}
-            <MetaRow price={price} going={event.going} interested={event.interested} />
-          </View>
-        </View>
-      </Pressable>
-  );
+export function openEvent(id: string) {
+  router.push({ pathname: '/event/[id]', params: { id } });
 }
 
-/** Row card for vertical lists. */
-export function EventCardCompact({ event }: { event: EventItem }) {
-  const theme = useTheme();
-  const price = priceOf(event);
+/** Friends going to an event (from the social layer). Never invented: empty until real RSVPs exist. */
+export type FriendsGoing = { people: { name: string; avatar_url?: string | null }[]; count: number };
 
-  return (
-    <Pressable onPress={() => router.push({ pathname: '/event/[id]', params: { id: event.id } })}
-        style={({ pressed }) => [styles.compact, { backgroundColor: pressed ? theme.backgroundElement : theme.surface }]}>
-        <EventArtwork event={event} style={styles.compactArt} iconSize={26} />
-        <View style={styles.compactBody}>
-          <ThemedText style={[styles.when, { color: theme.tint }]} numberOfLines={1}>
-            {formatCardWhen(event)}
-          </ThemedText>
-          <ThemedText style={styles.compactTitle} numberOfLines={4}>
-            {eventText(event).title}
-          </ThemedText>
-          {placeOf(event) ? (
-            <ThemedText style={styles.place} themeColor="textSecondary" numberOfLines={2}>
-              {placeOf(event)}
-            </ThemedText>
-          ) : null}
-          <MetaRow price={price} going={event.going} interested={event.interested} />
-        </View>
-        <SaveButton eventId={event.id} variant="plain" size={32} />
-      </Pressable>
-  );
+export function friendsLine(f: FriendsGoing): string {
+  if (!f.count) return '';
+  if (f.people[0] && f.count > 1) return t('ev.nameAndMore', { name: f.people[0].name, count: f.count - 1 });
+  if (f.people[0]) return f.people[0].name;
+  return t('ev.friendsGoing', { count: f.count });
 }
 
-function MetaRow({
-  price,
-  going,
-  interested,
-}: {
-  price: string | null;
-  going: number;
-  interested: number;
-}) {
-  const theme = useTheme();
-  // Lead with the strongest signal: people going beats people interested.
-  const social = going > 0 ? t('cards.going', { count: going }) : interested > 0 ? t('cards.interested', { count: interested }) : null;
-  if (!price && !social) return null;
+/** A photo, or the event's poster color. Children sit on top (badges, titles). */
+export function Poster({ event, style, children, rounded = true }: { event: EventItem; style?: StyleProp<ViewStyle>; children?: ReactNode; rounded?: boolean }) {
   return (
-    <View style={styles.meta}>
-      {price ? (
-        <View style={[styles.pricePill, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText style={styles.metaText}>{price}</ThemedText>
-        </View>
+    <View style={[{ backgroundColor: posterColor(event), overflow: 'hidden' }, rounded && { borderRadius: Radius.card }, style]}>
+      {event.image_url ? (
+        <Image source={event.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
       ) : null}
-      {social ? (
-        <View style={styles.metaItem}>
-          <SymbolView name={going > 0 ? 'person.2.fill' : 'heart.fill'} tintColor={going > 0 ? theme.tint : theme.textSecondary} size={12} />
-          <ThemedText style={[styles.metaText, going > 0 && { color: theme.tint }]} themeColor="textSecondary">
-            {social}
-          </ThemedText>
-        </View>
-      ) : null}
+      {children}
     </View>
   );
 }
 
+/** "NOV / 17" on the event's color. Date TBA shows its usual season. */
+export function DateTile({ event, size = 56 }: { event: EventItem; size?: number }) {
+  const p = useTheme();
+  const tba = event.date_status === 'tba' || !event.starts_at;
+  const b = tba ? null : dateBadge(asOfNextDate(event).starts_at);
+  const season = event.typical_season ? t(`seasonShort.${event.typical_season}` as never) : '';
+  return (
+    <View
+      style={{ width: size, height: size + 4, borderRadius: 14, backgroundColor: posterColor(event), alignItems: 'center', justifyContent: 'center', gap: 1 }}
+      accessibilityElementsHidden>
+      <Text variant="eyebrow" style={{ color: p.ink, letterSpacing: 0.4, fontSize: 10 }} maxFontSizeMultiplier={1} numberOfLines={1}>
+        {tba ? season.toUpperCase() : b!.month}
+      </Text>
+      <Text variant="headline" style={{ color: p.ink, fontSize: tba ? 15 : 22, lineHeight: tba ? 18 : 24 }} maxFontSizeMultiplier={1}>
+        {tba ? 'TBA' : b!.day}
+      </Text>
+    </View>
+  );
+}
+
+/** One line of where and how much: "Camp Dearborn · Free". */
+function metaLine(e: EventItem, withTime = false): string {
+  const f = eventFacts(e);
+  const n = asOfNextDate(e);
+  const time = withTime && e.date_status !== 'tba' && n.starts_at && !n.all_day ? timeRange(n.starts_at, n.ends_at) : null;
+  return [time, f.venue, priceOf(e)].filter(Boolean).join(' · ');
+}
+
+/** Live right now: compact horizontal card. */
+export function LiveCard({ event }: { event: EventItem }) {
+  const p = useTheme();
+  const { title } = eventText(event);
+  const f = eventFacts(event);
+  return (
+    <Pressable
+      onPress={() => openEvent(event.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${t('pills.live')}`}
+      style={({ pressed }) => [styles.live, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      <Poster event={event} style={{ width: 44, height: 44, borderRadius: 12 }} rounded={false} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="smallStrong" numberOfLines={1}>
+          {title}
+        </Text>
+        <Text variant="caption" color="muted" numberOfLines={1}>
+          {[event.hours_text ?? (event.ends_at && !event.all_day ? t('dates.until', { time: timeRange(event.ends_at) }) : null), f.venue].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** #1 trending: the big card. */
+export function HeroCard({ event, rank = 1, friends, badge }: { event: EventItem; rank?: number; friends?: FriendsGoing; badge?: string }) {
+  const p = useTheme();
+  const { title } = eventText(event);
+  const f = eventFacts(event);
+  const when = runLine(event) ?? whenLine(event);
+  return (
+    <Pressable
+      onPress={() => openEvent(event.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${badge ?? t('home.rankBadge', { rank })}. ${title}. ${when}`}
+      style={({ pressed }) => [styles.hero, { backgroundColor: p.card, borderColor: p.line, transform: [{ scale: pressed ? 0.99 : 1 }] }]}>
+      <Poster event={event} style={styles.heroPoster} rounded={false}>
+        <View style={{ padding: Spacing.three }}>
+          <RankBadge rank={rank} label={badge ?? t('home.rankBadge', { rank })} />
+        </View>
+        <View style={[styles.heroText, event.image_url && { backgroundColor: 'rgba(11,16,32,0.45)' }]}>
+          <Text variant="eyebrow" style={{ color: event.image_url ? '#FFFFFF' : p.ink }} numberOfLines={1}>
+            {when.toUpperCase()}
+          </Text>
+          <Text variant="title" style={{ color: event.image_url ? '#FFFFFF' : p.ink, fontSize: 32, lineHeight: 34 }} numberOfLines={3}>
+            {title}
+          </Text>
+        </View>
+      </Poster>
+      <View style={styles.heroFoot}>
+        <View style={styles.rowBetween}>
+          <Text variant="small" color="muted" numberOfLines={1} style={{ flex: 1 }}>
+            {[f.venue, event.category ? t(`categories.${event.category.slug}` as never) : null].filter(Boolean).join(' · ')}
+          </Text>
+          {priceOf(event) ? (
+            <Text variant="smallStrong" numberOfLines={1}>
+              {priceOf(event)}
+            </Text>
+          ) : null}
+        </View>
+        {friends?.count ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
+            <AvatarStack people={friends.people} extra={Math.max(0, friends.count - friends.people.length)} />
+            <Text variant="small" color="soft" style={{ flex: 1 }} numberOfLines={2}>
+              {friendsLine(friends)}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** #2, #3: smaller ranked cards in a row. */
+export function RankCard({ event, rank, friends, width = 200 }: { event: EventItem; rank: number; friends?: FriendsGoing; width?: number }) {
+  const p = useTheme();
+  const { title } = eventText(event);
+  return (
+    <Pressable
+      onPress={() => openEvent(event.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`#${rank}. ${title}. ${whenLine(event)}`}
+      style={({ pressed }) => [styles.rankCard, { width, backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.9 : 1 }]}>
+      <Poster event={event} style={{ height: 120 }} rounded={false}>
+        <View style={{ padding: 12 }}>
+          <RankBadge rank={rank} />
+        </View>
+      </Poster>
+      <View style={{ padding: 12, gap: 3 }}>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {title}
+        </Text>
+        <Text variant="caption" color="muted" numberOfLines={1}>
+          {[whenLine(event).split(' · ')[0], eventFacts(event).venue].filter(Boolean).join(' · ')}
+        </Text>
+        {friends?.count ? (
+          <Text variant="caption" style={{ color: p.teal, fontWeight: 600 }} numberOfLines={1}>
+            {t('ev.friendsGoing', { count: friends.count })}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** A list row: date tile, title, time · place · price. */
+export function EventRow({ event, right }: { event: EventItem; right?: ReactNode }) {
+  const p = useTheme();
+  const { title } = eventText(event);
+  const live = event.date_status !== 'tba' && event.starts_at && isHappeningNow(asOfNextDate(event));
+  return (
+    <Pressable
+      onPress={() => openEvent(event.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${whenLine(event)}`}
+      style={({ pressed }) => [styles.row, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      <DateTile event={event} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {title}
+        </Text>
+        <Text variant="caption" color="muted" numberOfLines={1}>
+          {event.date_status === 'tba' ? [eventFacts(event).venue, t('pills.dateTba')].filter(Boolean).join(' · ') : metaLine(event, true)}
+        </Text>
+        {live || event.status === 'cancelled' ? <Pill kind={event.status === 'cancelled' ? 'cancelled' : 'live'} /> : null}
+      </View>
+      {right ?? null}
+    </Pressable>
+  );
+}
+
+/** Trending list row: rank with its movement, poster tile, title, date and place, friends, and a Going toggle. */
+export function TrendRow({ event, rank, prevRank, friends, right }: { event: EventItem; rank: number; prevRank: number | null; friends?: FriendsGoing; right?: ReactNode }) {
+  const p = useTheme();
+  const { title } = eventText(event);
+  const move = prevRank == null ? 'new' : prevRank > rank ? 'up' : prevRank < rank ? 'down' : 'same';
+  const moveLabel =
+    move === 'new' ? t('trending.new') : move === 'up' ? t('trending.up', { count: prevRank! - rank }) : move === 'down' ? t('trending.down', { count: rank - prevRank! }) : t('trending.same');
+  const moveColor = move === 'up' ? p.teal : move === 'down' ? p.pink : move === 'new' ? p.accentText : p.nav;
+  return (
+    <Pressable
+      onPress={() => openEvent(event.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`#${rank}, ${moveLabel}. ${title}. ${whenLine(event)}`}
+      style={({ pressed }) => [styles.trendRow, { borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      <View style={{ width: 34, alignItems: 'center', gap: 2 }}>
+        <Text variant="headline" maxFontSizeMultiplier={1.2}>
+          {rank}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
+          {move === 'up' || move === 'down' ? (
+            <SymbolView name={move === 'up' ? 'arrowtriangle.up.fill' : 'arrowtriangle.down.fill'} tintColor={moveColor} size={8} />
+          ) : null}
+          <Text variant="caption" style={{ color: moveColor, fontSize: 10 }} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+            {move === 'new' ? t('trending.new') : move === 'same' ? '·' : String(Math.abs((prevRank ?? rank) - rank))}
+          </Text>
+        </View>
+      </View>
+      <Poster event={event} style={{ width: 52, height: 52, borderRadius: 14 }} rounded={false} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {title}
+        </Text>
+        <Text variant="caption" color="muted" numberOfLines={1}>
+          {[whenLine(event).split(' · ')[0], eventFacts(event).venue].filter(Boolean).join(' · ')}
+        </Text>
+        {friends?.count ? (
+          <Text variant="caption" style={{ color: p.teal, fontWeight: 600 }}>
+            {t('ev.friendsGoing', { count: friends.count })}
+          </Text>
+        ) : null}
+      </View>
+      {right ?? null}
+    </Pressable>
+  );
+}
+
+/** Arabic is showing English event text: a small "EN" tag says so. */
+export function EnTag({ show }: { show: boolean }) {
+  return show && getLang() === 'ar' ? <Pill kind="en" /> : null;
+}
+
 const styles = StyleSheet.create({
-  largeCard: { borderRadius: Radius.xl },
-  largeArt: { height: 168, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl },
-  largeBody: { padding: Spacing.three, gap: 3 },
-  largeTitle: { fontSize: 17, lineHeight: 22, fontWeight: 700, letterSpacing: -0.2 },
-  when: { fontSize: 13, lineHeight: 18, fontWeight: 700 },
-  place: { fontSize: 14, lineHeight: 19, fontWeight: 500 },
-  dateBadge: {
-    position: 'absolute',
-    top: Spacing.two + 2,
-    start: Spacing.two + 2,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    borderRadius: Radius.md,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    alignItems: 'center',
-    minWidth: 46,
-  },
-  badgeMonth: { fontSize: 11, lineHeight: 13, fontWeight: 600, color: Brand.teal, letterSpacing: 0.6 },
-  badgeDay: { fontSize: 20, lineHeight: 23, fontWeight: 600, color: Brand.ink },
-  saveOverlay: { position: 'absolute', top: Spacing.two + 2, end: Spacing.two + 2 },
-  livePill: {
-    position: 'absolute',
-    bottom: Spacing.two + 2,
-    start: Spacing.two + 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: Radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: Brand.ink },
-  liveText: { fontSize: 11, lineHeight: 14, fontWeight: 600, color: Brand.ink, letterSpacing: 0.6 },
-  compact: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.two + 2,
-    borderRadius: Radius.lg,
-  },
-  compactArt: { width: 84, height: 84, borderRadius: Radius.md },
-  compactBody: { flex: 1, gap: 2 },
-  compactTitle: { fontSize: 16, lineHeight: 21, fontWeight: 700, letterSpacing: -0.2 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, marginTop: 4, flexWrap: 'wrap' },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 12, lineHeight: 16, fontWeight: 600 },
-  pricePill: { borderRadius: Radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
+  live: { width: 240, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1 },
+  hero: { borderRadius: Radius.xl, borderWidth: 1, overflow: 'hidden' },
+  heroPoster: { height: 236, justifyContent: 'space-between' },
+  heroText: { padding: Spacing.three, paddingTop: Spacing.two, gap: 6 },
+  heroFoot: { padding: Spacing.three, gap: 12 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
+  rankCard: { borderRadius: Radius.card, borderWidth: 1, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: Radius.card, borderWidth: 1 },
+  trendRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
 });

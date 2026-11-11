@@ -1,36 +1,35 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { t } from '@/i18n';
+import { useTheme } from '@/lib/theme';
 
+/** Home, Map, Plan (center), Circle, Me (docs/v2-spec 03). The active tab uses the season's accent text color. */
 export default function TabLayout() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-
+  const p = useTheme();
   return (
-    <NativeTabs tintColor={Colors[scheme].tint}>
+    <NativeTabs tintColor={p.accentText} iconColor={p.nav}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>{t('tabs.discover')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="explore" />
+        <NativeTabs.Trigger.Label>{t('nav.home')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>{t('tabs.explore')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+      <NativeTabs.Trigger name="map">
+        <NativeTabs.Trigger.Label>{t('nav.map')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'map', selected: 'map.fill' }} md="map" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="city">
-        <NativeTabs.Trigger.Label>{t('tabs.city')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'building.columns', selected: 'building.columns.fill' }} md="account_balance" />
+      <NativeTabs.Trigger name="plan">
+        <NativeTabs.Trigger.Label>{t('nav.plan')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.3', selected: 'person.3.fill' }} md="groups" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="saved">
-        <NativeTabs.Trigger.Label>{t('tabs.myEvents')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'bookmark', selected: 'bookmark.fill' }} md="bookmark" />
+      <NativeTabs.Trigger name="circle">
+        <NativeTabs.Trigger.Label>{t('nav.circle')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'circle.hexagongrid', selected: 'circle.hexagongrid.fill' }} md="hub" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="profile">
-        <NativeTabs.Trigger.Label>{t('tabs.profile')}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="me">
+        <NativeTabs.Trigger.Label>{t('nav.me')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'person.crop.circle', selected: 'person.crop.circle.fill' }} md="person" />
       </NativeTabs.Trigger>
     </NativeTabs>
