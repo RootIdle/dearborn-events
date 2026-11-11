@@ -1,0 +1,27 @@
+{
+  "locale": "en", "dir": "ltr", "start": "left",
+  "subject": "You're going: MI Bright Lights",
+  "preheader": "All the details in one place.",
+  "headline": "You're on the list, [Name].",
+  "intro": "Here are your event details. We'll send a reminder before you go.",
+  "theme": { "accent": "#FF8A3D", "accentTextLight": "#B4480E" },
+  "event": {
+    "title": "MI Bright Lights", "whenShort": "NIGHTLY · NOV 13 TO DEC 30", "posterColor": "#FF8A3D",
+    "details": [
+      { "k": "When", "v": "Nightly, 6 to 10 PM, Nov 13 to Dec 30" },
+      { "k": "Where", "v": "Camp Dearborn, Milford, MI" },
+      { "k": "Tickets", "v": "Online at mibrightlights.com, or at the gate while supplies last" },
+      { "k": "Questions", "v": "Camp Dearborn · 248-684-6000" }
+    ]
+  },
+  "personalTitle": "Your friends are going",
+  "personal": [
+    { "title": "[Friend 1] and [Friend 2]", "meta": "+ [n] more friends going", "href": "https://[app domain]/events/mi-bright-lights" },
+    { "title": "Also on your list:", "meta": "Santa Under the Stars, Sat, Dec 12", "href": "https://[app domain]/events/santa-under-the-stars" }
+  ],
+  "cta": { "label": "Start a crew plan", "href": "https://[app domain]/plans/new?event=mi-bright-lights" },
+  "copy": { "manage": "Manage email preferences", "unsubscribe": "Unsubscribe", "addToCalendar": "Add to calendar", "directions": "Get directions", "viewInApp": "View in app" },
+  "links": { "event": "https://[app domain]/events/mi-bright-lights", "ics": "https://api.[app domain]/v1/events/mi-bright-lights/occurrences/[id].ics", "googleCalendar": "[google calendar link]", "directions": "[maps link]", "manage": "https://[app domain]/settings/email", "unsubscribe": "[one-click unsubscribe link]" },
+  "why": "You are getting this because you RSVP'd to this event.",
+  "mailingAddress": "[Mailing address, confirmed by Ford legal]"
+}

@@ -1,0 +1,8 @@
+{{#if personal.length}}
+<tr><td style="padding:20px 28px 0;">
+  <div style="font-size:13px;font-weight:700;color:#586178;margin-bottom:8px;">{{personalTitle}}</div>
+  {{#each personal}}
+  <div style="padding:8px 0;font-size:15px;"><a href="{{this.href}}" style="color:#0B1020;text-decoration:none;"><strong>{{this.title}}</strong> <span style="color:#586178;">{{this.meta}}</span></a></div>
+  {{/each}}
+</td></tr>
+{{/if}}

@@ -1,0 +1,236 @@
+[
+  {
+    "key": "camp-dearborn",
+    "name": {
+      "en": "Camp Dearborn",
+      "ar": "كامب ديربورن"
+    },
+    "address": "Milford, MI",
+    "city": "Milford",
+    "off_map": true,
+    "needs": [
+      "street address",
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "mystic-creek-clubhouse",
+    "name": {
+      "en": "Mystic Creek Clubhouse",
+      "ar": "نادي ميستك كريك"
+    },
+    "address": "1 Champions Circle, Milford, MI 48380",
+    "city": "Milford",
+    "off_map": true,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac",
+    "name": {
+      "en": "Ford Community & Performing Arts Center",
+      "ar": "مركز فورد المجتمعي"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac-guido-theater",
+    "parent": "fcpac",
+    "name": {
+      "en": "Michael A. Guido Theater",
+      "ar": "مسرح مايكل أ. غيدو"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac-kosch-room",
+    "parent": "fcpac",
+    "name": {
+      "en": "Kosch Activity Room",
+      "ar": "قاعة كوش للأنشطة"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac-studio-a",
+    "parent": "fcpac",
+    "name": {
+      "en": "Studio A",
+      "ar": "استوديو A"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac-wet-rooms",
+    "parent": "fcpac",
+    "name": {
+      "en": "Wet Rooms",
+      "ar": "قاعات Wet Rooms"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac-center-gym",
+    "parent": "fcpac",
+    "name": {
+      "en": "The Center Gym",
+      "ar": "صالة المركز الرياضية"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "fcpac-center-pool",
+    "parent": "fcpac",
+    "name": {
+      "en": "The Center Pool",
+      "ar": "مسبح المركز"
+    },
+    "address": "15801 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "ford-field-park",
+    "name": {
+      "en": "Ford Field Park",
+      "ar": "حديقة فورد فيلد"
+    },
+    "address": "22051 Cherry Hill, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "peace-park-west",
+    "name": {
+      "en": "PEACE Park West",
+      "ar": "بيس بارك الغربي"
+    },
+    "address": "22271 W Village Dr, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "west-downtown",
+    "name": {
+      "en": "West Downtown Dearborn (West Village Dr)",
+      "ar": "وسط ديربورن الغربي"
+    },
+    "address": "West Village Dr, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "henry-ford-centennial-library",
+    "name": {
+      "en": "Henry Ford Centennial Library",
+      "ar": "مكتبة هنري فورد المئوية"
+    },
+    "address": null,
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "street address",
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "aanm",
+    "name": {
+      "en": "Arab American National Museum",
+      "ar": "المتحف العربي الأمريكي الوطني"
+    },
+    "address": "13624 Michigan Ave, Dearborn, MI",
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  },
+  {
+    "key": "downtown-dearborn",
+    "name": {
+      "en": "Downtown Dearborn",
+      "ar": "وسط ديربورن"
+    },
+    "address": null,
+    "city": "Dearborn",
+    "off_map": false,
+    "needs": [
+      "exact location",
+      "coordinates"
+    ],
+    "lat": null,
+    "lng": null
+  }
+]

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="{{dir}}" lang="{{lang}}" style="width: 390px; height: 1900px; background: {{t.bg}}; color: {{t.text}}; font-family: {{fontBody}}; position: relative; overflow: hidden; box-sizing: border-box">
+
+  <!-- Header -->
+  <header style="padding: 56px 24px 0; display: flex; justify-content: space-between; align-items: center">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; color: {{t.muted}}; display: flex; align-items: center; gap: 6px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{s.accentText}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        {{L.location}}
+      </span>
+      <span style="font-size: 15px; font-weight: 600">{{greet}}</span>
+    </div>
+    <div style="display: flex; gap: 10px">
+      <button aria-label="{{L.notif}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid {{t.line}}; background: {{t.card}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span style="position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 4px; background: #FF5A3C; border: 2px solid {{t.card}}"></span>
+      </button>
+      <div aria-hidden="true" style="width: 44px; height: 44px; border-radius: 22px; background: #FFC145; color: #0B1020; font-family: {{fontHead}}; font-weight: 700; display: flex; align-items: center; justify-content: center">You</div>
+    </div>
+  </header>
+
+  <h1 style="margin: 22px 24px 0; font-family: {{fontHead}}; font-size: 36px; line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; white-space: pre-line">{{s.headline}}</h1>
+
+  <!-- Seasonal banner -->
+  <sc-if value="{{noHoliday}}" hint-placeholder-val="{{true}}">
+  <a href="Trending.dc.html" style="text-decoration: none; margin: 20px 24px 0; height: 128px; border-radius: 24px; background: {{s.accent}}; color: #0B1020; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 0 20px; box-sizing: border-box">
+    <sc-if value="{{isSpring}}" hint-placeholder-val="{{false}}">
+      <svg width="170" height="128" viewBox="0 0 170 128" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}">
+        <g fill="#FF9CC8"><ellipse cx="120" cy="40" rx="9" ry="16" transform="rotate(0 120 56)"/><ellipse cx="120" cy="40" rx="9" ry="16" transform="rotate(72 120 56)"/><ellipse cx="120" cy="40" rx="9" ry="16" transform="rotate(144 120 56)"/><ellipse cx="120" cy="40" rx="9" ry="16" transform="rotate(216 120 56)"/><ellipse cx="120" cy="40" rx="9" ry="16" transform="rotate(288 120 56)"/></g>
+        <circle cx="120" cy="56" r="7" fill="#FFC145"/>
+        <g fill="#FFFFFF" fill-opacity="0.85"><ellipse cx="60" cy="100" rx="5" ry="9" transform="rotate(30 60 100)"/><ellipse cx="156" cy="108" rx="5" ry="9" transform="rotate(-40 156 108)"/><ellipse cx="80" cy="22" rx="4" ry="7" transform="rotate(60 80 22)"/></g>
+        <path d="M40 128 C 60 100, 70 90, 100 92" stroke="#0B1020" stroke-opacity="0.35" stroke-width="2"/>
+      </svg>
+    </sc-if>
+    <sc-if value="{{isSummer}}" hint-placeholder-val="{{false}}">
+      <svg width="170" height="128" viewBox="0 0 170 128" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}">
+        <circle cx="120" cy="64" r="30" fill="#FF5A3C"/>
+        <g stroke="#0B1020" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round"><path d="M120 14v12M120 102v12M70 64h12M158 64h12M85 29l8 8M147 91l8 8M155 29l-8 8M93 91l-8 8"/></g>
+      </svg>
+    </sc-if>
+    <sc-if value="{{isFall}}" hint-placeholder-val="{{true}}">
+      <svg width="170" height="128" viewBox="0 0 170 128" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}">
+        <path d="M118 20 C 150 30, 152 70, 118 96 C 86 70, 88 30, 118 20 Z" fill="#C8553D"/>
+        <path d="M118 22 V 112" stroke="#0B1020" stroke-opacity="0.5" stroke-width="2"/>
+        <path d="M60 60 C 78 62, 82 82, 64 96 C 48 84, 46 66, 60 60 Z" fill="#FFC145" transform="rotate(-25 64 78)"/>
+        <path d="M156 92 C 168 96, 168 112, 154 120 C 144 110, 146 96, 156 92 Z" fill="#0B1020" fill-opacity="0.75"/>
+      </svg>
+    </sc-if>
+    <sc-if value="{{isWinter}}" hint-placeholder-val="{{false}}">
+      <svg width="170" height="128" viewBox="0 0 170 128" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}">
+        <g stroke="#0B1020" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round"><path d="M120 30v68M90 47l60 34M150 47l-60 34M112 34l8 8 8-8M112 94l8-8 8 8"/></g>
+        <g stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M58 92v20M49 97l18 10M67 97l-18 10"/><path d="M160 16v14M153 20l14 7M167 20l-14 7"/></g>
+      </svg>
+    </sc-if>
+    <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{s.eyebrow}}</span>
+    <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 22px; line-height: 1.05; font-weight: 700; max-width: 200px">{{s.bannerTitle}}</span>
+    <span style="position: relative; margin-top: 8px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 4px">{{L.explore}}
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="{{flip}}"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  </a>
+  </sc-if>
+  <sc-if value="{{hasHoliday}}" hint-placeholder-val="{{false}}">
+  <a href="Trending.dc.html" aria-label="Holiday collection" style="text-decoration: none; display: block; margin: 20px 24px 0; width: 342px; height: 128px"><dc-import name="HolidayBanner" holiday="{{holiday}}" lang="{{lang}}" hint-size="342px,128px"></dc-import></a>
+  </sc-if>
+
+  <!-- Search -->
+  <div style="margin: 16px 24px 0; height: 52px; border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; align-items: center; gap: 10px; padding: 0 16px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <label for="q" style="position: absolute; left: -9999px; top: 0">{{L.search}}</label>
+    <input id="q" placeholder="{{L.searchPh}}" style="flex: 1; background: transparent; border: 0; outline: none; color: {{t.text}}; font: 500 15px {{fontBody}}">
+  </div>
+
+  <!-- Category chips -->
+  <div style="margin-top: 14px; padding: 0 24px; display: flex; gap: 8px; overflow: hidden">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+      <button onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+    </sc-for>
+  </div>
+
+  <!-- Live now -->
+  <section style="margin-top: 26px">
+    <div style="padding: 0 24px; display: flex; align-items: center; gap: 8px">
+      <span style="width: 8px; height: 8px; border-radius: 4px; background: #2EC4B6; box-shadow: 0 0 0 4px rgba(46,196,182,0.2)"></span>
+      <h2 style="margin: 0; font-family: {{fontHead}}; font-size: 18px; font-weight: 600">{{L.live}}</h2>
+    </div>
+    <div style="margin-top: 12px; padding: 0 24px; display: flex; gap: 10px; overflow: hidden">
+      <a href="Event.dc.html" style="text-decoration: none; flex: 0 0 auto; display: flex; gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: {{s.accent}}"></span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{s.liveA}}</span><span style="font-size: 12px; color: {{t.muted}}">{{s.liveAMeta}}</span></span>
+      </a>
+      <a href="Event.dc.html" style="text-decoration: none; flex: 0 0 auto; display: flex; gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: #2EC4B6"></span>
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{L.liveB}}</span><span style="font-size: 12px; color: {{t.muted}}">{{L.liveBMeta}}</span></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Trending -->
+  <section style="margin-top: 28px">
+    <div style="padding: 0 24px; display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: {{fontHead}}; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">{{L.trending}}</h2>
+      <a href="Trending.dc.html" style="text-decoration: none; font-size: 14px; font-weight: 600; color: {{s.accentText}}; text-decoration: none">{{L.seeAll}}</a>
+    </div>
+
+    <a href="Event.dc.html" style="text-decoration: none; display: block; margin: 14px 24px 0; border-radius: 24px; overflow: hidden; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; text-decoration: none">
+      <div style="height: 236px; background: {{s.accent}}; position: relative; overflow: hidden">
+        <svg width="342" height="236" viewBox="0 0 342 236" fill="none" aria-hidden="true" style="position: absolute; inset: 0">
+          <circle cx="270" cy="70" r="120" stroke="#0B1020" stroke-opacity="0.2" stroke-width="2"/>
+          <circle cx="270" cy="70" r="80" stroke="#0B1020" stroke-opacity="0.2" stroke-width="2"/>
+          <circle cx="270" cy="70" r="40" fill="#0B1020" fill-opacity="0.9"/>
+          <path d="M0 40 Q 85 80 170 40 T 342 40" stroke="#0B1020" stroke-opacity="0.45" stroke-width="1.5"/>
+          <circle cx="30" cy="51" r="5" fill="#FFFFFF"/><circle cx="70" cy="60" r="5" fill="#0B1020"/><circle cx="110" cy="58" r="5" fill="#FFFFFF"/><circle cx="150" cy="46" r="5" fill="#0B1020"/><circle cx="190" cy="36" r="5" fill="#FFFFFF"/>
+        </svg>
+        <span style="position: absolute; top: 16px; {{start}}: 16px; padding: 6px 12px; border-radius: 99px; background: #0B1020; color: #F2F4FA; font-size: 12px; font-weight: 700; letter-spacing: 0.06em">{{L.rank1}}</span>
+        <div style="position: absolute; left: 18px; bottom: 16px; right: 18px; color: #0B1020">
+          <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.04em">{{s.heroWhen}}</div>
+          <div style="font-family: {{fontHead}}; font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; white-space: pre-line">{{s.heroTitle}}</div>
+        </div>
+      </div>
+      <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: {{t.muted}}">
+          <span>{{s.heroWhere}}</span><span style="color: {{t.text}}; font-weight: 600">{{s.heroPrice}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="display: flex">
+            <span style="width: 28px; height: 28px; border-radius: 14px; background: #FF7AB6; border: 2px solid {{t.card}}; color: #0B1020; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+            <span style="width: 28px; height: 28px; border-radius: 14px; background: #3DD9C4; border: 2px solid {{t.card}}; color: #0B1020; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-left: -8px">2</span>
+            <span style="width: 28px; height: 28px; border-radius: 14px; background: #FFC145; border: 2px solid {{t.card}}; color: #0B1020; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-left: -8px">3</span>
+            <span style="width: 28px; height: 28px; border-radius: 14px; background: {{t.chip}}; border: 2px solid {{t.card}}; color: {{t.text}}; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-left: -8px">+n</span>
+          </div>
+          <span style="font-size: 13px; color: {{t.soft}}"><b style="color: {{t.text}}">{{L.goingNames}}</b>{{L.goingRest}}</span>
+        </div>
+      </div>
+    </a>
+
+    <div style="margin-top: 12px; padding: 0 24px; display: flex; gap: 12px; overflow: hidden">
+      <a href="Event.dc.html" style="text-decoration: none; flex: 0 0 200px; border-radius: 20px; overflow: hidden; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; text-decoration: none">
+        <div style="height: 120px; background: #FFC145; position: relative; overflow: hidden">
+          <svg width="200" height="120" viewBox="0 0 200 120" aria-hidden="true" style="position: absolute; inset: 0"><g stroke="#0B1020" stroke-opacity="0.35" stroke-width="3"><path d="M0 100 L200 20"/><path d="M0 120 L200 40"/><path d="M0 80 L200 0"/></g><rect x="130" y="56" width="44" height="44" rx="22" fill="#0B1020"/></svg>
+          <span style="position: absolute; top: 10px; {{start}}: 10px; padding: 4px 9px; border-radius: 99px; background: #0B1020; color: #F2F4FA; font-size: 11px; font-weight: 700">#2</span>
+        </div>
+        <div style="padding: 10px 12px 12px">
+          <div style="font-family: {{fontHead}}; font-size: 16px; font-weight: 700">{{L.c2t}}</div>
+          <div style="font-size: 12px; color: {{t.muted}}; margin-top: 4px">{{L.c2m}}</div>
+          <div style="font-size: 12px; color: {{t.teal}}; margin-top: 6px; font-weight: 600">{{L.c2f}}</div>
+        </div>
+      </a>
+      <a href="Event.dc.html" style="text-decoration: none; flex: 0 0 200px; border-radius: 20px; overflow: hidden; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; text-decoration: none">
+        <div style="height: 120px; background: #B8A4FF; position: relative; overflow: hidden">
+          <svg width="200" height="120" viewBox="0 0 200 120" aria-hidden="true" style="position: absolute; inset: 0"><g fill="#0B1020" fill-opacity="0.85"><rect x="110" y="30" width="18" height="90"/><rect x="134" y="50" width="18" height="70"/><rect x="158" y="14" width="18" height="106"/></g></svg>
+          <span style="position: absolute; top: 10px; {{start}}: 10px; padding: 4px 9px; border-radius: 99px; background: #0B1020; color: #F2F4FA; font-size: 11px; font-weight: 700">#3</span>
+        </div>
+        <div style="padding: 10px 12px 12px">
+          <div style="font-family: {{fontHead}}; font-size: 16px; font-weight: 700">{{L.c3t}}</div>
+          <div style="font-size: 12px; color: {{t.muted}}; margin-top: 4px">{{L.c3m}}</div>
+          <div style="font-size: 12px; color: {{t.teal}}; margin-top: 6px; font-weight: 600">{{L.c3f}}</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Social: your circle -->
+  <section style="margin: 28px 24px 0; padding: 18px; border-radius: 24px; background: {{t.card}}; border: 1px solid {{t.line}}">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-family: {{fontHead}}; font-size: 20px; font-weight: 700">{{L.circle}}</h2>
+      <a href="Circle.dc.html" style="text-decoration: none; font-size: 14px; font-weight: 600; color: {{s.accentText}}; text-decoration: none">{{L.open}}</a>
+    </div>
+    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 40px; border-radius: 20px; background: #FF7AB6; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+        <div style="flex: 1; font-size: 14px; line-height: 1.35"><b>{{L.maya}}</b> {{L.goingTo}}<br><span style="color: {{t.muted}}">{{s.mayaEvent}}</span></div>
+        <a href="Event.dc.html" style="text-decoration: none; height: 36px; padding: 0 14px; border-radius: 12px; background: {{t.chip}}; color: {{t.text}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; text-decoration: none">{{L.join}}</a>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 40px; border-radius: 20px; background: #3DD9C4; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span>
+        <div style="flex: 1; font-size: 14px; line-height: 1.35"><b>{{L.jon}}</b> {{L.startedPlan}}<br><span style="color: {{t.muted}}">{{L.planSub}}</span></div>
+        <a href="Plan.dc.html" style="text-decoration: none; height: 36px; padding: 0 14px; border-radius: 12px; background: {{t.chip}}; color: {{t.text}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; text-decoration: none">{{L.vote}}</a>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 40px; border-radius: 20px; background: #FFC145; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+        <div style="flex: 1; font-size: 14px; line-height: 1.35"><b>{{L.lena}}</b> {{L.earned}}<br><span style="color: {{t.muted}}">{{s.stamp}}</span></div>
+        <a href="Profile.dc.html" style="text-decoration: none; height: 36px; padding: 0 14px; border-radius: 12px; background: {{t.chip}}; color: {{t.text}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; text-decoration: none">{{L.see}}</a>
+      </div>
+    </div>
+    <a href="Plan.dc.html" style="text-decoration: none; margin-top: 18px; height: 52px; border-radius: 16px; background: {{s.accent}}; color: #0B1020; font-family: {{fontHead}}; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      {{L.cta}}
+    </a>
+  </section>
+
+  <!-- Seasonal picks -->
+  <section style="margin-top: 28px; padding: 0 24px">
+    <h2 style="margin: 0; font-family: {{fontHead}}; font-size: 22px; font-weight: 700">{{s.listTitle}}</h2>
+    <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{s.list}}" as="e" hint-placeholder-count="3">
+        <a href="Event.dc.html" style="text-decoration: none; display: flex; gap: 14px; align-items: center; padding: 10px; border-radius: 18px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; text-decoration: none">
+          <span style="{{e.dateStyle}}"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em">{{e.day}}</span><span style="font-family: {{fontHead}}; font-size: 22px; font-weight: 700; line-height: 1">{{e.num}}</span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 15px; font-weight: 600">{{e.title}}</span>
+            <span style="font-size: 12px; color: {{t.muted}}">{{e.meta}}</span>
+          </span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <!-- Tab bar -->
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: {{t.bg}}; border-top: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px 6px 28px; box-sizing: border-box">
+    <a href="Main.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{s.accentText}}; font-size: 11px; font-weight: 600; text-decoration: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>{{L.tHome}}</a>
+    <a href="Trending.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600; text-decoration: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>{{L.tTrending}}</a>
+    <a href="Map.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600; text-decoration: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{{L.tMap}}</a>
+    <a href="Circle.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600; position: relative; text-decoration: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>{{L.tCircle}}
+      <span style="position: absolute; top: -2px; right: 18px; min-width: 16px; height: 16px; border-radius: 8px; background: #FF5A3C; color: #0B1020; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="Profile.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600; text-decoration: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>{{L.tYou}}</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Theme"},"season":{"editor":"enum","options":["spring","summer","fall","winter"],"default":"fall","section":"Theme"},"holiday":{"editor":"enum","options":["none","halloween","thanksgiving","christmas","nye","ramadan","eid","july4","heritage"],"default":"none","section":"Theme"},"lang":{"editor":"enum","options":["en","ar"],"default":"en","section":"Language"},"$preview":{"width":390,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode ?? 'dark';
+    const season = this.props.season ?? 'fall';
+    const holiday = this.props.holiday ?? 'none';
+    const lang = this.props.lang === 'ar' ? 'ar' : 'en';
+    const ar = lang === 'ar';
+    const light = mode === 'light';
+    const t = light
+      ? { bg: '#F4F5F9', card: '#FFFFFF', line: '#E2E5EE', text: '#0B1020', muted: '#586178', soft: '#3A4256', chip: '#ECEEF4', nav: '#5E677C', teal: '#137A70', activeBg: '#0B1020', activeText: '#FFFFFF' }
+      : { bg: '#0B1020', card: '#151B2E', line: '#222B47', text: '#F2F4FA', muted: '#9AA3B8', soft: '#C9CFDD', chip: '#222B47', nav: '#8790A8', teal: '#3DD9C4', activeBg: '#F2F4FA', activeText: '#0B1020' };
+    const fontBody = ar ? "'IBM Plex Sans Arabic', Inter, sans-serif" : 'Inter, sans-serif';
+    const fontHead = ar ? "'IBM Plex Sans Arabic', sans-serif" : "'Space Grotesk', sans-serif";
+    const ds = (c) => 'width: 56px; height: 60px; border-radius: 14px; background: ' + c + '; color: #0B1020; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 0 0 auto';
+    const it = (day, num, title, meta, c) => ({ day, num, title, meta, dateStyle: ds(c) });
+    const SEASONS = {
+      spring: { a: ['#7BD389', '#2E7D43', '#7BD389'],
+        en: { greeting: 'Good morning', headline: "Spring's out.\nSo are you.", eyebrow: 'SPRING SEASON · APRIL', bannerTitle: 'Arab American Heritage Month', liveA: 'Arab American National Museum', liveAMeta: 'Open Wed to Sun', heroWhen: 'MEMORIAL DAY · DATE TBA', heroTitle: 'Memorial Day\nParade', heroWhere: 'Michigan Ave, East Dearborn', heroPrice: 'Free', mayaEvent: 'Memorial Day Parade', stamp: 'Spring Bloom stamp', listTitle: 'Spring picks',
+          list: [it('APR', 'TBA', 'Heritage Month at the Arab American National Museum', 'Michigan Ave · Date TBA', '#7BD389'), it('MAY', 'TBA', 'Under the Stars', 'PEACE Park West · Date TBA', '#B8A4FF'), it('JUN', 'TBA', 'Dearborn Summer Market opens', 'PEACE Park West · Date TBA', '#FFC145')] },
+        ar: { greeting: 'صباح الخير', headline: 'الربيع هنا.\nوأنت أيضاً.', eyebrow: 'موسم الربيع · أبريل', bannerTitle: 'شهر التراث العربي الأمريكي', liveA: 'المتحف العربي الأمريكي الوطني', liveAMeta: 'مفتوح من الأربعاء إلى الأحد', heroWhen: 'يوم الذكرى · الموعد لاحقاً', heroTitle: 'موكب يوم\nالذكرى', heroWhere: 'شارع ميشيغان، شرق ديربورن', heroPrice: 'مجاني', mayaEvent: 'موكب يوم الذكرى', stamp: 'ختم تفتّح الربيع', listTitle: 'اختيارات الربيع',
+          list: [it('أبريل', 'TBA', 'شهر التراث في المتحف العربي الأمريكي الوطني', 'شارع ميشيغان · الموعد لاحقاً', '#7BD389'), it('مايو', 'TBA', 'Under the Stars', 'بيس بارك الغربي · الموعد لاحقاً', '#B8A4FF'), it('يونيو', 'TBA', 'افتتاح سوق ديربورن الصيفي', 'بيس بارك الغربي · الموعد لاحقاً', '#FFC145')] } },
+      summer: { a: ['#FFC145', '#8A5300', '#FFC145'],
+        en: { greeting: 'Good evening', headline: 'Long nights.\nLoud summer.', eyebrow: 'SUMMER SEASON', bannerTitle: 'Downtown Dearborn Summer Series', liveA: 'Dearborn Summer Market', liveAMeta: '4–8 PM · PEACE Park West', heroWhen: 'AUGUST · DATES TBA', heroTitle: 'Dearborn\nHomecoming', heroWhere: 'Ford Field Park · Festival', heroPrice: 'Free', mayaEvent: 'Dearborn Homecoming Festival', stamp: 'Summer Nights stamp', listTitle: 'Summer picks',
+          list: [it('JUN', 'TBA', 'Dearborn Summer Market', '4–8 PM · PEACE Park West · Date TBA', '#FFC145'), it('JUN', 'TBA', 'Downtown Dearborn Movies', 'Dusk · PEACE Park · Date TBA', '#2EC4B6'), it('JUL', 'TBA', 'Under the Stars', 'PEACE Park West · Date TBA', '#B8A4FF')] },
+        ar: { greeting: 'مساء الخير', headline: 'ليالٍ طويلة.\nوصيف صاخب.', eyebrow: 'موسم الصيف', bannerTitle: 'سلسلة صيف وسط ديربورن', liveA: 'سوق ديربورن الصيفي', liveAMeta: '4–8 مساءً · بيس بارك الغربي', heroWhen: 'أغسطس · المواعيد لاحقاً', heroTitle: 'مهرجان ديربورن\nهومكمينغ', heroWhere: 'حديقة فورد فيلد · مهرجان', heroPrice: 'مجاني', mayaEvent: 'مهرجان ديربورن هومكمينغ', stamp: 'ختم ليالي الصيف', listTitle: 'اختيارات الصيف',
+          list: [it('يونيو', 'TBA', 'سوق ديربورن الصيفي', '4–8 مساءً · بيس بارك الغربي · الموعد لاحقاً', '#FFC145'), it('يونيو', 'TBA', 'أفلام وسط ديربورن', 'عند الغروب · بيس بارك · الموعد لاحقاً', '#2EC4B6'), it('يوليو', 'TBA', 'Under the Stars', 'بيس بارك الغربي · الموعد لاحقاً', '#B8A4FF')] } },
+      fall: { a: ['#FF8A3D', '#B4480E', '#FF8A3D'],
+        en: { greeting: 'Good evening', headline: 'Last of fall,\nfirst of the lights.', eyebrow: 'FALL SEASON', bannerTitle: 'Fall picks before the first snow', liveA: 'Padzieski Art Gallery', liveAMeta: 'Free admission', heroWhen: 'OPENS FRI, NOV 13 · 6–10 PM', heroTitle: 'MI Bright\nLights', heroWhere: 'Camp Dearborn · Holiday lights', heroPrice: 'Tickets', mayaEvent: 'MI Bright Lights · Fri', stamp: 'Harvest Moon stamp', listTitle: 'Coming up',
+          list: [it('NOV', '12', 'MI Bright Lights 5K Run/Walk', 'Camp Dearborn · Register ahead', '#7BD389'), it('NOV', '17', 'Art Daze', '6 PM · Ford Community & PAC · $15', '#2EC4B6'), it('NOV', '24', 'Pizza & Bingo', '6 PM · Ford Community & PAC · $13', '#FF8A3D')] },
+        ar: { greeting: 'مساء الخير', headline: 'آخر الخريف،\nوأول الأضواء.', eyebrow: 'موسم الخريف', bannerTitle: 'اختيارات الخريف قبل أول ثلج', liveA: 'معرض بادزيسكي للفنون', liveAMeta: 'دخول مجاني', heroWhen: 'يفتتح الجمعة 13 نوفمبر · 6–10 مساءً', heroTitle: 'MI Bright\nLights', heroWhere: 'كامب ديربورن · أضواء الأعياد', heroPrice: 'تذاكر', mayaEvent: 'MI Bright Lights · الجمعة', stamp: 'ختم قمر الحصاد', listTitle: 'قريباً',
+          list: [it('نوفمبر', '12', 'سباق MI Bright Lights لمسافة 5 كم', 'كامب ديربورن · سجّل مسبقاً', '#7BD389'), it('نوفمبر', '17', 'أمسية Art Daze الفنية', '6 مساءً · مركز فورد المجتمعي · 15$', '#2EC4B6'), it('نوفمبر', '24', 'بيتزا وبينغو', '6 مساءً · مركز فورد المجتمعي · 13$', '#FF8A3D')] } },
+      winter: { a: ['#8CC8FF', '#1F5FA8', '#8CC8FF'],
+        en: { greeting: 'Good evening', headline: 'Cold out.\nWarm in here.', eyebrow: 'WINTER SEASON', bannerTitle: 'MI Bright Lights runs nightly', liveA: 'MI Bright Lights', liveAMeta: 'Nightly 6–10 PM', heroWhen: 'SAT, DEC 12 · 5–8:30 PM', heroTitle: 'Santa Under\nthe Stars', heroWhere: 'Camp Dearborn · Family', heroPrice: 'Free treats', mayaEvent: 'Santa Under the Stars · Sat', stamp: 'First Snow stamp', listTitle: 'Winter picks',
+          list: [it('DEC', '5', 'Magical Mystic', 'Mystic Creek Clubhouse · Kids', '#8CC8FF'), it('DEC', '8', 'Dearborn Specials Dance', '6 PM · Studio A · $5', '#B8A4FF'), it('DEC', '15', 'Holiday Craft Night', '6 PM · Ford Community & PAC · $12', '#FF7AB6')] },
+        ar: { greeting: 'مساء الخير', headline: 'بارد في الخارج.\nدافئ هنا.', eyebrow: 'موسم الشتاء', bannerTitle: 'MI Bright Lights كل ليلة', liveA: 'MI Bright Lights', liveAMeta: 'كل ليلة 6–10 مساءً', heroWhen: 'السبت 12 ديسمبر · 5–8:30 مساءً', heroTitle: 'سانتا تحت\nالنجوم', heroWhere: 'كامب ديربورن · للعائلة', heroPrice: 'ضيافة مجانية', mayaEvent: 'سانتا تحت النجوم · السبت', stamp: 'ختم الثلج الأول', listTitle: 'اختيارات الشتاء',
+          list: [it('ديسمبر', '5', 'Magical Mystic للأطفال', 'نادي ميستيك كريك · للأطفال', '#8CC8FF'), it('ديسمبر', '8', 'حفلة رقص Dearborn Specials', '6 مساءً · استوديو A · 5$', '#B8A4FF'), it('ديسمبر', '15', 'أمسية الحِرف للأعياد', '6 مساءً · مركز فورد المجتمعي · 12$', '#FF7AB6')] } }
+    };
+    const HOL = {
+      halloween: { a: ['#FF8A3D', '#B4480E', '#FF8A3D'], en: { headline: 'Tricks, treats\n& haunted trails.', heroWhen: 'OCTOBER · DATES TBA', heroTitle: 'Dearborn\nHaunted Trail', heroWhere: 'Ford Field Park · Tickets', heroPrice: 'Tickets', stamp: 'Spooky Season stamp' }, ar: { headline: 'حلوى ومفاجآت\nوممرات مسكونة.', heroWhen: 'أكتوبر · المواعيد لاحقاً', heroTitle: 'ممر ديربورن\nالمسكون', heroWhere: 'حديقة فورد فيلد · تذاكر', heroPrice: 'تذاكر', stamp: 'ختم موسم الرعب' } },
+      thanksgiving: { a: ['#F2B279', '#8A3508', '#F2B279'], en: { headline: 'Grateful for\nDearborn.', heroWhen: 'SMALL BUSINESS SATURDAY · DATES TBA', heroTitle: 'Downtown\nDearborn Shop Small', heroWhere: 'East + West Downtown · Shopping', heroPrice: 'Free', stamp: 'Grateful stamp' }, ar: { headline: 'ممتنّون\nلديربورن.', heroWhen: 'سبت الأعمال الصغيرة · المواعيد لاحقاً', heroTitle: 'تسوّق محلياً\nفي وسط ديربورن', heroWhere: 'وسط المدينة الشرقي والغربي · تسوّق', heroPrice: 'مجاني', stamp: 'ختم الامتنان' } },
+      christmas: { a: ['#4FBF7F', '#1E6B43', '#4FBF7F'], en: { headline: 'Merry, bright\n& local.', heroWhen: 'NIGHTLY · 6–10 PM', heroTitle: 'MI Bright\nLights', heroWhere: 'Camp Dearborn · Through Dec 30', heroPrice: 'Tickets', stamp: 'Merry & Bright stamp' }, ar: { headline: 'أعياد مضيئة\nوقريبة منك.', heroWhen: 'كل ليلة · 6–10 مساءً', heroTitle: 'MI Bright\nLights', heroWhere: 'كامب ديربورن · حتى 30 ديسمبر', heroPrice: 'تذاكر', stamp: 'ختم الأعياد المضيئة' } },
+      nye: { a: ['#B8A4FF', '#5B3FC4', '#B8A4FF'], en: { headline: 'Last days\nof the year.', heroWhen: 'LATE DECEMBER · DATE TBA', heroTitle: "Noon Year's Eve\nat the Library", heroWhere: 'Henry Ford Centennial Library · Kids', heroPrice: 'Free', stamp: 'Year in Dearborn stamp' }, ar: { headline: 'الأيام الأخيرة\nمن العام.', heroWhen: 'أواخر ديسمبر · الموعد لاحقاً', heroTitle: 'احتفال منتصف النهار\nفي المكتبة', heroWhere: 'مكتبة هنري فورد المئوية · للأطفال', heroPrice: 'مجاني', stamp: 'ختم عام في ديربورن' } },
+      ramadan: { a: ['#FFC145', '#8A5300', '#FFC145'], en: { headline: 'Long nights,\nfull tables.', heroWhen: 'THU TO SAT NIGHTS · DATES TBA', heroTitle: 'Ramadan Nights\nin West Downtown', heroWhere: 'West Village Dr · Food trucks', heroPrice: 'Free', stamp: 'Ramadan Nights stamp' }, ar: { headline: 'ليالٍ طويلة\nوموائد عامرة.', heroWhen: 'ليالي الخميس إلى السبت · المواعيد لاحقاً', heroTitle: 'ليالي رمضان\nفي وسط المدينة الغربي', heroWhere: 'ويست فيليج درايف · عربات طعام', heroPrice: 'مجاني', stamp: 'ختم ليالي رمضان' } },
+      eid: { a: ['#2EC4B6', '#137A70', '#2EC4B6'], en: { headline: 'Eid Mubarak,\nDearborn.', heroWhen: 'EID AL-FITR · DATE TBA', heroTitle: 'Community Eid\nBreakfast', heroWhere: 'Ford Community & PAC', heroPrice: 'Free', stamp: 'Eid Mubarak stamp' }, ar: { headline: 'عيد مبارك\nيا ديربورن.', heroWhen: 'عيد الفطر · الموعد لاحقاً', heroTitle: 'فطور العيد\nالمجتمعي', heroWhere: 'مركز فورد المجتمعي للفنون', heroPrice: 'مجاني', stamp: 'ختم عيد مبارك' } },
+      july4: { a: ['#4D7CFE', '#2A55C9', '#8AA8FF'], en: { headline: 'Summer nights\nunder the stars.', heroWhen: 'JULY · DATES TBA', heroTitle: 'Under\nthe Stars', heroWhere: 'PEACE Park West · Free', heroPrice: 'Free', stamp: 'Fireworks stamp' }, ar: { headline: 'ليالي الصيف\nتحت النجوم.', heroWhen: 'يوليو · المواعيد لاحقاً', heroTitle: 'Under\nthe Stars', heroWhere: 'بيس بارك الغربي · مجاني', heroPrice: 'مجاني', stamp: 'ختم الألعاب النارية' } },
+      heritage: { a: ['#7BD389', '#2E7D43', '#7BD389'], en: { headline: 'Our story,\nour city.', heroWhen: 'APRIL · DATES TBA', heroTitle: 'Heritage Month\nat the Museum', heroWhere: 'Arab American National Museum', heroPrice: 'Free', stamp: 'Heritage stamp' }, ar: { headline: 'قصتنا،\nمدينتنا.', heroWhen: 'أبريل · المواعيد لاحقاً', heroTitle: 'شهر التراث\nفي المتحف', heroWhere: 'المتحف العربي الأمريكي الوطني', heroPrice: 'مجاني', stamp: 'ختم التراث' } }
+    };
+    const SE = SEASONS[season] || SEASONS.fall;
+    let s = Object.assign({}, SE[lang]);
+    let acc = SE.a;
+    const hol = HOL[holiday];
+    if (hol) { s = Object.assign(s, hol[lang]); acc = hol.a; }
+    s.accent = acc[0];
+    s.accentText = light ? acc[1] : acc[2];
+    const L = ar ? {
+      location: 'ديربورن، ميشيغان', notif: 'الإشعارات', explore: 'استكشف المجموعة', search: 'بحث', searchPh: 'فعاليات، أماكن، منظّمون',
+      live: 'يحدث الآن', liveB: 'تزلج عام على الجليد', liveBMeta: 'مركز ديربورن للتزلج على الجليد',
+      trending: 'الأكثر رواجاً في ديربورن', seeAll: 'عرض الكل', rank1: 'الأول رواجاً', goingNames: '[صديق 1] و[صديق 2]', goingRest: ' و[عدد] أصدقاء ذاهبون',
+      c2t: 'سانتا تحت النجوم', c2m: 'السبت 12 ديسمبر · كامب ديربورن', c2f: '[عدد] أصدقاء ذاهبون',
+      c3t: 'المسرحية الموسيقية للشباب', c3m: '22–24 يناير · مسرح غيدو', c3f: '[عدد] أصدقاء ذاهبون',
+      circle: 'دائرتك هذا الأسبوع', open: 'فتح', maya: '[صديق 1]', goingTo: 'ذاهب إلى', jon: '[صديق 2]', startedPlan: 'بدأ خطة مع [عدد] آخرين', planSub: 'سهرة الأعياد · التصويت جارٍ', lena: '[صديق 3]', earned: 'حصل على',
+      join: 'انضم', vote: 'صوّت', see: 'شاهد', cta: 'ابدأ خطة مع أصدقائك',
+      tHome: 'الرئيسية', tTrending: 'الرائج', tMap: 'الخريطة', tCircle: 'الدائرة', tYou: 'أنت',
+      chips: ['لك', 'الليلة', 'نهاية الأسبوع', 'طعام', 'موسيقى', 'عائلة', 'مجاني']
+    } : {
+      location: 'Dearborn, MI', notif: 'Notifications', explore: 'Explore the collection', search: 'Search', searchPh: 'Events, venues, organizers',
+      live: 'Live right now', liveB: 'Public Skating', liveBMeta: 'Dearborn Ice Skating Center',
+      trending: 'Trending in Dearborn', seeAll: 'See all', rank1: '#1 TRENDING', goingNames: '[Friend 1], [Friend 2]', goingRest: ' and [n] friends going',
+      c2t: 'Santa Under the Stars', c2m: 'Sat, Dec 12 · Camp Dearborn', c2f: '[n] friends going',
+      c3t: 'Civic Theatre Youth Musical', c3m: 'Jan 22–24 · Guido Theater', c3f: '[n] friends going',
+      circle: 'Your circle this week', open: 'Open', maya: '[Friend 1]', goingTo: 'is going to', jon: '[Friend 2]', startedPlan: '+ [n] started a plan', planSub: 'Holiday night out · voting now', lena: '[Friend 3]', earned: 'earned the',
+      join: 'Join', vote: 'Vote', see: 'See', cta: 'Start a crew plan',
+      tHome: 'Home', tTrending: 'Trending', tMap: 'Map', tCircle: 'Circle', tYou: 'You',
+      chips: ['For you', 'Tonight', 'Weekend', 'Food', 'Music', 'Family', 'Free']
+    };
+    const active = (this.state && this.state.chip) || 0;
+    const chips = L.chips.map((l, i) => ({
+      label: l,
+      pick: () => this.setState({ chip: i }),
+      style: 'flex: 0 0 auto; height: 38px; padding: 0 16px; border-radius: 99px; font: 600 14px ' + fontBody + '; cursor: pointer; ' +
+        (i === active ? 'background: ' + t.activeBg + '; color: ' + t.activeText + '; border: 1px solid ' + t.activeBg : 'background: ' + t.card + '; color: ' + t.soft + '; border: 1px solid ' + t.line)
+    }));
+    return {
+      t, s, L, chips, holiday, lang, dir: ar ? 'rtl' : 'ltr', fontBody, fontHead,
+      greet: ar ? s.greeting + ' يا [الاسم]' : s.greeting + ', [Name]',
+      start: ar ? 'right' : 'left',
+      motifPos: ar ? 'left: 0; transform: scaleX(-1)' : 'right: 0',
+      flip: ar ? 'transform: scaleX(-1)' : '',
+      hasHoliday: !!hol, noHoliday: !hol,
+      isSpring: season === 'spring', isSummer: season === 'summer', isFall: season === 'fall', isWinter: season === 'winter'
+    };
+  }
+}
+</script>
+</body>
+</html>

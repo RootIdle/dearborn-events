@@ -1,0 +1,142 @@
+[
+  {
+    "key": "thanksgiving-2026",
+    "name": {
+      "en": "Thanksgiving",
+      "ar": "عيد الشكر"
+    },
+    "start_date": "2026-11-20",
+    "end_date": "2026-11-27",
+    "theme_key": "thanksgiving",
+    "enabled": true,
+    "estimated": false,
+    "collection_only": false,
+    "stamp_code": "gratitude"
+  },
+  {
+    "key": "small-business-saturday-2026",
+    "name": {
+      "en": "Small Business Saturday",
+      "ar": "سبت الأعمال الصغيرة"
+    },
+    "start_date": "2026-11-28",
+    "end_date": "2026-11-28",
+    "theme_key": null,
+    "enabled": true,
+    "estimated": false,
+    "collection_only": true,
+    "stamp_code": null
+  },
+  {
+    "key": "christmas-2026",
+    "name": {
+      "en": "Christmas and winter holidays",
+      "ar": "أعياد الشتاء"
+    },
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-26",
+    "theme_key": "christmas",
+    "enabled": true,
+    "estimated": false,
+    "collection_only": false,
+    "stamp_code": "bright-holidays"
+  },
+  {
+    "key": "nye-2026",
+    "name": {
+      "en": "New Year's Eve",
+      "ar": "رأس السنة"
+    },
+    "start_date": "2026-12-30",
+    "end_date": "2027-01-01",
+    "theme_key": "nye",
+    "enabled": true,
+    "estimated": false,
+    "collection_only": false,
+    "stamp_code": "fireworks"
+  },
+  {
+    "key": "ramadan-2027",
+    "name": {
+      "en": "Ramadan Nights",
+      "ar": "ليالي رمضان"
+    },
+    "start_date": "2027-02-08",
+    "end_date": "2027-03-09",
+    "theme_key": "ramadan",
+    "enabled": true,
+    "estimated": true,
+    "collection_only": false,
+    "stamp_code": "ramadan-nights"
+  },
+  {
+    "key": "eid-al-fitr-2027",
+    "name": {
+      "en": "Eid al-Fitr",
+      "ar": "عيد الفطر"
+    },
+    "start_date": "2027-03-10",
+    "end_date": "2027-03-12",
+    "theme_key": "eid",
+    "enabled": true,
+    "estimated": true,
+    "collection_only": false,
+    "stamp_code": "eid-mubarak"
+  },
+  {
+    "key": "heritage-2027",
+    "name": {
+      "en": "Arab American Heritage Month",
+      "ar": "شهر التراث العربي الأمريكي"
+    },
+    "start_date": "2027-04-01",
+    "end_date": "2027-04-30",
+    "theme_key": "heritage",
+    "enabled": true,
+    "estimated": false,
+    "collection_only": false,
+    "stamp_code": "heritage"
+  },
+  {
+    "key": "eid-al-adha-2027",
+    "name": {
+      "en": "Eid al-Adha",
+      "ar": "عيد الأضحى"
+    },
+    "start_date": "2027-05-16",
+    "end_date": "2027-05-19",
+    "theme_key": "eid",
+    "enabled": true,
+    "estimated": true,
+    "collection_only": false,
+    "stamp_code": "eid-mubarak"
+  },
+  {
+    "key": "july4-2027",
+    "name": {
+      "en": "July 4th",
+      "ar": "الرابع من يوليو"
+    },
+    "start_date": "2027-07-01",
+    "end_date": "2027-07-04",
+    "theme_key": "july4",
+    "enabled": true,
+    "estimated": false,
+    "collection_only": false,
+    "stamp_code": "fireworks"
+  },
+  {
+    "key": "halloween-2027",
+    "name": {
+      "en": "Halloween",
+      "ar": "الهالوين"
+    },
+    "start_date": "2027-10-01",
+    "end_date": "2027-10-31",
+    "theme_key": "halloween",
+    "enabled": true,
+    "estimated": false,
+    "collection_only": false,
+    "stamp_code": "spooky-season"
+  }
+]

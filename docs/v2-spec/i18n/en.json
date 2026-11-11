@@ -1,0 +1,132 @@
+{
+  "common": {
+    "going": "Going",
+    "interested": "Interested",
+    "save": "Save",
+    "share": "Share",
+    "seeAll": "See all",
+    "back": "Back",
+    "retry": "Try again",
+    "dateTba": "Date TBA",
+    "notifyWhenSet": "Notify me when dates are set",
+    "detailsSoon": "Details coming soon",
+    "free": "Free",
+    "tickets": "Tickets",
+    "live": "Live",
+    "changed": "Changed",
+    "cancelled": "Cancelled",
+    "ended": "This event has ended",
+    "offline": "You're offline. Showing saved events."
+  },
+  "tabs": {
+    "home": "Home",
+    "map": "Map",
+    "plan": "Plan",
+    "circle": "Circle",
+    "me": "Me"
+  },
+  "home": {
+    "greetingMorning": "Good morning, {name}",
+    "liveNow": "Live now",
+    "trendingTitle": "Trending in Dearborn",
+    "circleGoing": "Your circle is going",
+    "picks": "Picks for you",
+    "exploreCollection": "Explore the collection"
+  },
+  "event": {
+    "about": "About",
+    "organizer": "Organizer",
+    "gettingThere": "Getting there",
+    "directions": "Directions",
+    "vibe": "Vibe check",
+    "vibeNotEnough": "Not enough reports yet",
+    "crowd": "Crowd",
+    "line": "Line",
+    "energy": "Energy",
+    "wall": "Event wall",
+    "wallLocked": "RSVP to see the wall",
+    "startPlan": "Start a crew plan",
+    "noticeChanged": "The time or place changed. Check the new details.",
+    "offMap": "Outside Dearborn · {city}"
+  },
+  "friends": {
+    "going": "{count, plural, one {# friend is going} other {# friends are going}}",
+    "nameAndMore": "{name} + {count, plural, one {# friend} other {# friends}}"
+  },
+  "plan": {
+    "vote": "Vote",
+    "closesIn": "Voting closes in {time}",
+    "locked": "Plan locked",
+    "meetup": "Meetup point",
+    "rides": "Rides",
+    "seatsLeft": "{count, plural, one {# seat left} other {# seats left}}",
+    "invite": "Invite friends"
+  },
+  "onboarding": {
+    "language": "Choose your language",
+    "signIn": "Sign in with your phone or email",
+    "age": "You must be 13 or older",
+    "interests": "What are you into?",
+    "neighborhoods": "Where do you hang out?",
+    "friends": "Find friends from your contacts",
+    "notifications": "We send 2 social alerts a day at most, and nothing late at night.",
+    "skip": "Skip",
+    "next": "Next",
+    "done": "Let's go"
+  },
+  "interests": {
+    "family": "Family",
+    "arts": "Arts",
+    "sports": "Sports",
+    "food": "Food",
+    "community": "Community",
+    "faithCulture": "Faith & Culture",
+    "nightlife": "Nightlife",
+    "outdoors": "Outdoors"
+  },
+  "push": {
+    "friendsGoingTitle": "{name} + {count, plural, one {# friend is} other {# friends are}} going",
+    "reminderTitle": "{event} starts in 2 hours",
+    "changedTitle": "{event} changed",
+    "cancelledTitle": "{event} was cancelled",
+    "planInvite": "{name} invited you to a crew plan",
+    "voteClosing": "Voting closes in 1 hour"
+  },
+  "email": {
+    "welcomeSubject": "Welcome to Dearborn Pulse, {name}",
+    "rsvpSubject": "You're going to {event}",
+    "reminderSubject": "Tomorrow: {event}",
+    "reminderSameDaySubject": "Today: {event}",
+    "changedSubject": "Update: {event} changed",
+    "cancelledSubject": "{event} was cancelled",
+    "addToCalendar": "Add to calendar",
+    "viewInApp": "View in app",
+    "manage": "Manage email settings",
+    "unsubscribe": "Unsubscribe"
+  },
+  "settings": {
+    "theme": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "language": "Language",
+    "notifications": "Notifications",
+    "privacy": "Privacy",
+    "deleteAccount": "Delete account"
+  },
+  "seasons": {
+    "spring": "Spring",
+    "summer": "Summer",
+    "fall": "Fall",
+    "winter": "Winter"
+  },
+  "banners": {
+    "fall": "Late fall, first lights.",
+    "winter": "Cold outside. Warm in here.",
+    "spring": "Spring is here. So are you.",
+    "christmas": "Bright holidays, close to home.",
+    "nye": "The last days of the year.",
+    "eid": "Eid Mubarak, Dearborn.",
+    "halloween": "Treats, surprises and haunted trails."
+  }
+}

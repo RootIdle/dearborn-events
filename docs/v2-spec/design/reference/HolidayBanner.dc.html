@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Holiday banner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="{{dir}}" style="width: 342px; height: 128px; font-family: {{fontBody}}; color: #0B1020">
+<sc-if value="{{is_halloween}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #FF8A3D; color: #0B1020; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><ellipse cx="96" cy="84" rx="40" ry="34" fill="#0B1020"/><path d="M96 50v-14c6 0 10-4 12-8" stroke="#2E8B57" stroke-width="5" stroke-linecap="round"/><path d="M80 78l8-8 8 8zM104 78l8-8 8 8z" fill="#FFC145"/><path d="M78 96c10 8 26 8 36 0l-6 2-6-4-6 4-6-4-6 4z" fill="#FFC145"/><path d="M128 22c4 4 10 4 14 0-2 6-2 10 0 14-4-4-10-4-14 0 2-4 2-10 0-14z" fill="#0B1020"/></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_thanksgiving}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #F2B279; color: #0B1020; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><g stroke="#8A3508" stroke-width="3" stroke-linecap="round"><path d="M110 130V40M130 130V54M90 130V58"/></g><g fill="#C8553D"><ellipse cx="110" cy="40" rx="6" ry="14"/><ellipse cx="130" cy="54" rx="6" ry="14"/><ellipse cx="90" cy="58" rx="6" ry="14"/></g><path d="M40 112h70a35 35 0 0 1-70 0z" fill="#0B1020" fill-opacity="0.85" transform="translate(-10 -10)"/></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_christmas}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #1E5E3C; color: #FFFFFF; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><path d="M108 22l34 60h-14l20 34H68l20-34H74z" fill="#7BD389"/><rect x="102" y="116" width="12" height="16" fill="#8A3508"/><path d="M108 8l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFC145"/><g fill="#FF5A3C"><circle cx="98" cy="70" r="4"/><circle cx="120" cy="92" r="4"/><circle cx="94" cy="104" r="4"/></g><g fill="#FFFFFF" fill-opacity="0.8"><circle cx="40" cy="30" r="2.5"/><circle cx="60" cy="90" r="2"/><circle cx="150" cy="20" r="2"/></g></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_nye}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #0B1020; color: #FFFFFF; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><g stroke="#FFC145" stroke-width="2.5" stroke-linecap="round"><path d="M110 50v-26M110 50l18-18M110 50h26M110 50l18 18M110 50v26M110 50l-18 18M110 50H84M110 50L92 32"/></g><g stroke="#B8A4FF" stroke-width="2" stroke-linecap="round"><path d="M60 100v-14M60 100l10-10M60 100h14M60 100l10 10M60 100v14M60 100l-10 10M60 100H46M60 100L50 90"/></g><circle cx="140" cy="110" r="3" fill="#FF7AB6"/></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_ramadan}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #1F2A5C; color: #FFFFFF; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><path d="M120 20a34 34 0 1 0 22 60 28 28 0 1 1-22-60z" fill="#FFC145"/><path d="M78 10v18" stroke="#FFC145" stroke-width="2"/><path d="M70 28h16l4 10v26l-6 8H72l-6-8V38z" fill="#FF8A3D"/><path d="M72 40h12v22H72z" fill="#FFC145" fill-opacity="0.8"/><g fill="#FFFFFF"><circle cx="40" cy="30" r="2"/><circle cx="150" cy="110" r="2.5"/><circle cx="104" cy="118" r="2"/></g></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_eid}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #2EC4B6; color: #0B1020; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><path d="M118 24a40 40 0 1 0 26 70 32 32 0 1 1-26-70z" fill="#0B1020"/><g fill="#FFFFFF"><path d="M140 40l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/><path d="M70 30l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/><path d="M60 100l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z"/></g></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_july4}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #4D7CFE; color: #0B1020; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><g stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"><path d="M112 54v-24M112 54l17-17M112 54h24M112 54l17 17M112 54v24M112 54l-17 17M112 54H88M112 54L95 37"/></g><g stroke="#FF5A3C" stroke-width="2" stroke-linecap="round"><path d="M64 104v-12M64 104l9-9M64 104h12M64 104l9 9M64 104v12M64 104l-9 9M64 104H52M64 104l-9-9"/></g><path d="M140 104l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#FFFFFF"/></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+<sc-if value="{{is_heritage}}" hint-placeholder-val="{{false}}">
+<div style="width: 342px; height: 128px; border-radius: 24px; background: #7BD389; color: #0B1020; position: relative; overflow: hidden; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center">
+        <svg width="160" height="136" viewBox="0 0 160 136" fill="none" aria-hidden="true" style="position: absolute; top: 0; {{motifPos}}"><g transform="translate(112 68)"><rect x="-30" y="-30" width="60" height="60" fill="#0B1020"/><rect x="-30" y="-30" width="60" height="60" fill="#0B1020" transform="rotate(45)"/><rect x="-16" y="-16" width="32" height="32" fill="#FFC145"/><rect x="-16" y="-16" width="32" height="32" fill="#FFC145" transform="rotate(45)"/><circle r="8" fill="#0B1020"/></g></svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.1em">{{eyebrow}}</span>
+        <span style="position: relative; margin-top: 4px; font-family: {{fontHead}}; font-size: 21px; font-weight: 700; line-height: 1.05; max-width: 190px; white-space: pre-line">{{title}}</span>
+      </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"holiday":{"editor":"enum","options":["halloween","thanksgiving","christmas","nye","ramadan","eid","july4","heritage"],"default":"thanksgiving"},"lang":{"editor":"enum","options":["en","ar"],"default":"en"},"$preview":{"width":342,"height":128}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = this.props.holiday ?? 'thanksgiving';
+    const ar = this.props.lang === 'ar';
+    const T = {
+      halloween: [['HALLOWEEN · OCTOBER', 'Dearborn Haunted Trail at Ford Field Park'], ['هالوين · أكتوبر', 'ممر ديربورن المسكون\nفي حديقة فورد فيلد']],
+      thanksgiving: [['THANKSGIVING · NOV 20–27', 'Shop Small in Downtown Dearborn'], ['عيد الشكر · 20–27 نوفمبر', 'تسوّق محلياً\nفي وسط ديربورن']],
+      christmas: [['WINTER HOLIDAYS · DEC 1–26', 'MI Bright Lights and Santa Under the Stars'], ['أعياد الشتاء · 1–26 ديسمبر', 'MI Bright Lights\nوسانتا تحت النجوم']],
+      nye: [["NEW YEAR'S EVE · DEC 30–JAN 1", "Noon Year's Eve at the Library"], ['رأس السنة · 30 ديسمبر – 1 يناير', 'احتفال منتصف النهار\nفي المكتبة']],
+      ramadan: [['RAMADAN · DATES SET BY ADMIN', 'Ramadan Nights in West Downtown'], ['رمضان · تحدد الإدارة التواريخ', 'ليالي رمضان\nفي وسط المدينة الغربي']],
+      eid: [['EID · DATES SET BY ADMIN', 'Community Eid Breakfast'], ['العيد · تحدد الإدارة التواريخ', 'فطور العيد\nالمجتمعي']],
+      july4: [['JULY 4TH · JUL 1–4', 'Under the Stars at PEACE Park West'], ['الرابع من يوليو · 1–4 يوليو', 'Under the Stars\nفي بيس بارك الغربي']],
+      heritage: [['APRIL · HERITAGE MONTH', 'Heritage Month at the Arab American National Museum'], ['أبريل · شهر التراث', 'شهر التراث في المتحف\nالعربي الأمريكي الوطني']]
+    };
+    const pair = (T[h] || T.thanksgiving)[ar ? 1 : 0];
+    const out = {
+      eyebrow: pair[0], title: pair[1], dir: ar ? 'rtl' : 'ltr',
+      fontBody: ar ? "'IBM Plex Sans Arabic', Inter, sans-serif" : 'Inter, sans-serif',
+      fontHead: ar ? "'IBM Plex Sans Arabic', sans-serif" : "'Space Grotesk', sans-serif",
+      motifPos: ar ? 'left: 0; transform: scaleX(-1)' : 'right: 0'
+    };
+    Object.keys(T).forEach((k) => { out['is_' + k] = h === k; });
+    return out;
+  }
+}
+</script>
+</body>
+</html>

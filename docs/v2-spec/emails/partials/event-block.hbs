@@ -1,0 +1,17 @@
+<tr><td style="padding:20px 28px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E2E5EE;border-radius:16px;overflow:hidden;">
+    <tr><td style="padding:18px;background:{{event.posterColor}};color:#0B1020;">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.04em;">{{event.whenShort}}</div>
+      <div style="font-size:22px;font-weight:700;margin-top:4px;">{{event.title}}</div>
+    </td></tr>
+    {{#each event.details}}
+    <tr><td style="padding:10px 18px;border-top:1px solid #E2E5EE;font-size:14px;"><strong>{{this.k}}</strong><br>{{this.v}}</td></tr>
+    {{/each}}
+    <tr><td style="padding:14px 18px;border-top:1px solid #E2E5EE;font-size:14px;">
+      <a href="{{links.ics}}" style="color:{{theme.accentTextLight}};font-weight:700;">{{copy.addToCalendar}}</a> ·
+      <a href="{{links.googleCalendar}}" style="color:{{theme.accentTextLight}};font-weight:700;">Google Calendar</a> ·
+      <a href="{{links.directions}}" style="color:{{theme.accentTextLight}};font-weight:700;">{{copy.directions}}</a> ·
+      <a href="{{links.event}}" style="color:{{theme.accentTextLight}};font-weight:700;">{{copy.viewInApp}}</a>
+    </td></tr>
+  </table>
+</td></tr>

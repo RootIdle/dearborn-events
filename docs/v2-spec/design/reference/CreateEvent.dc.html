@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse Console – Create event</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4480E}a:hover{color:#8A3508}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F9; color: #0B1020; font-family: Inter, sans-serif">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 28px; background: #FFFFFF; border-bottom: 1px solid #E2E5EE">
+    <a href="Organizer.dc.html" style="text-decoration: none; display: flex; align-items: center; gap: 8px; color: #3A4256; font-size: 14px; font-weight: 600">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Dashboard</a>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Create event</h1>
+    <div style="margin-left: auto; display: flex; gap: 10px">
+      <button style="height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 14px Inter, sans-serif; cursor: pointer">Save draft</button>
+      <button onClick="{{submit}}" style="{{submitStyle}}">{{submitLabel}}</button>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 28px; padding: 28px; max-width: 1320px; margin: 0 auto; box-sizing: border-box; align-items: flex-start">
+
+    <!-- Form -->
+    <form style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+
+      <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+        <li style="height: 32px; padding: 0 12px; border-radius: 99px; background: #0B1020; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center">1 Basics</li>
+        <li style="height: 32px; padding: 0 12px; border-radius: 99px; background: #FFFFFF; border: 1px solid #E2E5EE; color: #3A4256; font-size: 13px; font-weight: 600; display: flex; align-items: center">2 Time &amp; place</li>
+        <li style="height: 32px; padding: 0 12px; border-radius: 99px; background: #FFFFFF; border: 1px solid #E2E5EE; color: #3A4256; font-size: 13px; font-weight: 600; display: flex; align-items: center">3 Tickets</li>
+        <li style="height: 32px; padding: 0 12px; border-radius: 99px; background: #FFFFFF; border: 1px solid #E2E5EE; color: #3A4256; font-size: 13px; font-weight: 600; display: flex; align-items: center">4 Promote</li>
+        <li style="height: 32px; padding: 0 12px; border-radius: 99px; background: #FFFFFF; border: 1px solid #E2E5EE; color: #3A4256; font-size: 13px; font-weight: 600; display: flex; align-items: center">5 Review</li>
+      </ol>
+
+      <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Basics</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="title" style="font-size: 13px; font-weight: 600">Event name</label>
+          <input id="title" value="{{title}}" onChange="{{setTitle}}" maxlength="40" style="height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 15px Inter, sans-serif; color: #0B1020; outline-color: #B4480E">
+          <span style="font-size: 12px; color: #586178">Short and specific works best. Up to 40 characters.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 600">Category</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{cats}}" as="c" hint-placeholder-count="7">
+              <button type="button" onClick="{{c.pick}}" style="{{c.style}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="desc" style="font-size: 13px; font-weight: 600">Description</label>
+          <textarea id="desc" rows="4" style="padding: 12px 14px; border-radius: 12px; border: 1px solid #D4D8E3; font: 400 14px/1.5 Inter, sans-serif; color: #0B1020; resize: vertical">A two-mile drive through more than a million synchronized holiday lights, starting with a laser and light show at the Holiday House.</textarea>
+        </div>
+      </section>
+
+      <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-direction: column; gap: 16px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Look &amp; feel</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px">
+          <div style="flex: 1 1 260px; height: 150px; border-radius: 14px; border: 2px dashed #D4D8E3; background: #F9FAFC; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 12px; box-sizing: border-box">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#586178" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+            <span style="font-size: 14px; font-weight: 600">Upload a cover photo</span>
+            <span style="font-size: 12px; color: #586178">Or skip it and use poster art below</span>
+          </div>
+          <div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 13px; font-weight: 600">Poster color</span>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap">
+              <sc-for list="{{swatches}}" as="w" hint-placeholder-count="6">
+                <button type="button" aria-label="{{w.name}}" onClick="{{w.pick}}" style="{{w.style}}"></button>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; color: #586178">Poster art is generated from your color, so every listing looks finished.</span>
+          </div>
+        </div>
+      </section>
+
+      <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Seasonal &amp; holiday collections</h2>
+        <p style="margin: 0; font-size: 13px; color: #586178">Tagged events can appear in the Home banner while that season or holiday is live. Admins approve each tag.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{tags}}" as="g" hint-placeholder-count="5">
+            <button type="button" onClick="{{g.pick}}" style="{{g.style}}">{{g.label}}</button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+        <div style="flex: 1 1 300px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Boost on Home</h2>
+          <p style="margin: 4px 0 0; font-size: 13px; color: #586178">Request a featured slot in Trending or the seasonal banner for 7 days.</p>
+        </div>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">[PRICE]</span>
+        <button type="button" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 14px Inter, sans-serif; cursor: pointer">Request feature</button>
+      </section>
+    </form>
+
+    <!-- Live preview -->
+    <aside style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 12px; align-items: center">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #586178">LIVE PREVIEW IN THE APP</span>
+      <div style="width: 342px; padding: 14px; border-radius: 36px; background: #0B1020; box-sizing: border-box">
+        <div style="border-radius: 24px; overflow: hidden; background: #151B2E; color: #F2F4FA">
+          <div style="{{posterStyle}}">
+            <svg width="314" height="210" viewBox="0 0 314 210" fill="none" aria-hidden="true" style="position: absolute; inset: 0">
+              <circle cx="250" cy="60" r="110" stroke="#0B1020" stroke-opacity="0.2" stroke-width="2"/>
+              <circle cx="250" cy="60" r="70" stroke="#0B1020" stroke-opacity="0.2" stroke-width="2"/>
+              <circle cx="250" cy="60" r="34" fill="#0B1020" fill-opacity="0.9"/>
+            </svg>
+            <span style="position: absolute; top: 14px; left: 14px; padding: 5px 10px; border-radius: 99px; background: #0B1020; color: #F2F4FA; font-size: 11px; font-weight: 700; letter-spacing: 0.06em">{{catUpper}}</span>
+            <div style="position: absolute; left: 16px; right: 16px; bottom: 14px; color: #0B1020">
+              <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.04em">NIGHTLY · NOV 13 – DEC 30</div>
+              <div style="margin-top: 4px; font-family: 'Space Grotesk', sans-serif; font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -0.02em">{{titleShown}}</div>
+            </div>
+          </div>
+          <div style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; color: #9AA3B8"><span>Camp Dearborn · {{cat}}</span><span style="color: #F2F4FA; font-weight: 600">Free</span></div>
+            <div style="font-size: 13px; color: #C9CFDD">Friends who are going will show here</div>
+            <sc-if value="{{hasTags}}" hint-placeholder-val="{{true}}">
+              <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{chosen}}" as="c" hint-placeholder-count="1">
+                  <span style="height: 24px; padding: 0 10px; border-radius: 99px; background: #222B47; color: #F2F4FA; font-size: 11px; font-weight: 600; display: flex; align-items: center">{{c}}</span>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+      <p style="margin: 0; max-width: 320px; text-align: center; font-size: 12px; line-height: 1.5; color: #586178">New organizers' events go to admin review before they publish. Verified organizers publish instantly.</p>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const title = s.title ?? 'MI Bright Lights';
+    const cat = s.cat || 'Family';
+    const color = s.color || '#FF5A3C';
+    const picked = s.tags || ['Winter Holidays'];
+    const chipStyle = (on) => 'height: 36px; padding: 0 14px; border-radius: 99px; font: 600 13px Inter, sans-serif; cursor: pointer; ' +
+      (on ? 'background: #0B1020; color: #FFFFFF; border: 1px solid #0B1020' : 'background: #FFFFFF; color: #3A4256; border: 1px solid #D4D8E3');
+    const cats = ['Food & Culture', 'Music', 'Family', 'Arts', 'Sports', 'Community', 'Faith & Heritage'].map((c) => ({
+      label: c, pick: () => this.setState({ cat: c }), style: chipStyle(c === cat)
+    }));
+    const sw = [['Coral', '#FF5A3C'], ['Amber', '#FF8A3D'], ['Gold', '#FFC145'], ['Teal', '#2EC4B6'], ['Blue', '#4D7CFE'], ['Ice', '#8CC8FF']];
+    const swatches = sw.map((w) => ({
+      name: w[0], pick: () => this.setState({ color: w[1] }),
+      style: 'width: 40px; height: 40px; border-radius: 12px; cursor: pointer; background: ' + w[1] + '; border: 0; box-shadow: ' + (w[1] === color ? '0 0 0 3px #FFFFFF, 0 0 0 5px #0B1020' : 'none')
+    }));
+    const tagList = ['Fall Fest', 'Halloween', 'Thanksgiving', 'Winter Holidays', 'Small Business Saturday'];
+    const tags = tagList.map((t) => {
+      const on = picked.indexOf(t) >= 0;
+      return { label: (on ? '✓ ' : '') + t, style: chipStyle(on), pick: () => this.setState({ tags: on ? picked.filter((x) => x !== t) : picked.concat([t]) }) };
+    });
+    const sent = !!s.sent;
+    return {
+      title, cat, cats, swatches, tags,
+      setTitle: (e) => this.setState({ title: e.target.value }),
+      titleShown: title || 'Your event name',
+      catUpper: cat.toUpperCase(),
+      posterStyle: 'height: 210px; position: relative; overflow: hidden; background: ' + color,
+      chosen: picked, hasTags: picked.length > 0,
+      submit: () => this.setState({ sent: true }),
+      submitLabel: sent ? 'Sent for review' : 'Submit for review',
+      submitStyle: 'height: 40px; padding: 0 16px; border-radius: 12px; border: 0; font: 600 14px Inter, sans-serif; cursor: pointer; ' + (sent ? 'background: #137A70; color: #FFFFFF' : 'background: #0B1020; color: #FFFFFF')
+    };
+  }
+}
+</script>
+</body>
+</html>

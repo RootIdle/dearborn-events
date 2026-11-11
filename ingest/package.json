@@ -4,14 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx --env-file-if-exists=.env --test test/*.test.ts",
     "ingest": "tsx --env-file-if-exists=.env src/run.ts",
     "typecheck": "tsc --noEmit",
     "enrich": "tsx --env-file-if-exists=.env src/enrich.ts",
     "check:city": "tsx --env-file-if-exists=.env src/city-pages.ts",
     "review:updates": "tsx --env-file-if-exists=.env src/review-updates.ts",
     "notify": "tsx --env-file-if-exists=.env src/notify.ts",
-    "check:tickets": "tsx --env-file-if-exists=.env src/tickets.ts"
+    "check:tickets": "tsx --env-file-if-exists=.env src/tickets.ts",
+    "seed": "tsx --env-file-if-exists=.env src/seed.ts"
   },
   "keywords": [],
   "author": "",

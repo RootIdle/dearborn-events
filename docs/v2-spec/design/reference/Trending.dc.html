@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Trending</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1560px; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, sans-serif; position: relative; overflow: hidden; box-sizing: border-box">
+
+  <header style="padding: 56px 24px 0">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="{{s.accent}}" stroke="{{s.accent}}" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Trending</h1>
+    </div>
+    <p style="margin: 6px 0 0; font-size: 14px; color: {{t.muted}}">Ranked by RSVPs, saves and shares across Dearborn. Updated live.</p>
+  </header>
+
+  <!-- Segmented control -->
+  <div role="tablist" aria-label="Time range" style="margin: 20px 24px 0; padding: 4px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+    <sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+      <button role="tab" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button>
+    </sc-for>
+  </div>
+
+  <!-- #1 spotlight -->
+  <a href="Event.dc.html" style="text-decoration: none; margin: 20px 24px 0; display: flex; border-radius: 24px; overflow: hidden; background: {{s.accent}}; color: #0B1020; position: relative; height: 200px">
+    <svg width="342" height="200" viewBox="0 0 342 200" fill="none" aria-hidden="true" style="position: absolute; inset: 0">
+      <circle cx="290" cy="40" r="110" stroke="#0B1020" stroke-opacity="0.2" stroke-width="2"/>
+      <circle cx="290" cy="40" r="60" fill="#0B1020" fill-opacity="0.9"/>
+    </svg>
+    <div style="position: relative; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; width: 100%">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 64px; line-height: 0.9; font-weight: 700; letter-spacing: -0.04em">01</span>
+      <div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.05">MI Bright Lights</div>
+        <div style="margin-top: 6px; font-size: 13px; font-weight: 600; display: flex; gap: 12px">
+          <span>Opens Fri · Camp Dearborn</span><span>[n] friends going</span>
+        </div>
+      </div>
+    </div>
+  </a>
+
+  <!-- Leaderboard -->
+  <ol style="list-style: none; margin: 16px 24px 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{rows}}" as="e" hint-placeholder-count="7">
+      <li>
+        <a href="Event.dc.html" style="text-decoration: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 10px; border-radius: 18px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}">
+          <span style="width: 28px; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: {{t.muted}}; text-align: center">{{e.rank}}</span>
+          <span style="{{e.thumb}}"></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</span>
+            <span style="font-size: 12px; color: {{t.muted}}">{{e.meta}}</span>
+            <span style="height: 4px; border-radius: 2px; background: {{t.chip}}; overflow: hidden"><span style="{{e.heat}}"></span></span>
+          </span>
+          <span style="{{e.moveStyle}}">{{e.move}}</span>
+        </a>
+      </li>
+    </sc-for>
+  </ol>
+
+  <!-- Rising organizers -->
+  <section style="margin: 28px 24px 0; padding: 18px; border-radius: 24px; background: {{t.card}}; border: 1px solid {{t.line}}">
+    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Rising organizers</h2>
+    <p style="margin: 4px 0 0; font-size: 13px; color: {{t.muted}}">Most new followers this week</p>
+    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 22px; background: #FFC145; color: #0B1020; font-family: 'Space Grotesk', sans-serif; font-weight: 700; display: flex; align-items: center; justify-content: center">CD</span>
+        <div style="flex: 1"><div style="font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px">Camp Dearborn
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#3DD9C4" aria-label="Verified" role="img"><path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1 3 1 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1-3-1-3 2.8-1.6.9-3.1 3.2.3z"/></svg></div>
+          <div style="font-size: 12px; color: {{t.muted}}">4 upcoming events</div></div>
+        <button style="height: 36px; padding: 0 16px; border-radius: 12px; border: 0; background: {{t.activeBg}}; color: {{t.activeText}}; font: 600 13px Inter, sans-serif; cursor: pointer">Follow</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 22px; background: #4D7CFE; color: #0B1020; font-family: 'Space Grotesk', sans-serif; font-weight: 700; display: flex; align-items: center; justify-content: center">CT</span>
+        <div style="flex: 1"><div style="font-size: 14px; font-weight: 600">Dearborn Civic Theatre</div>
+          <div style="font-size: 12px; color: {{t.muted}}">1 upcoming show</div></div>
+        <button style="height: 36px; padding: 0 16px; border-radius: 12px; border: 0; background: {{t.activeBg}}; color: {{t.activeText}}; font: 600 13px Inter, sans-serif; cursor: pointer">Follow</button>
+      </div>
+    </div>
+  </section>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: {{t.bg}}; border-top: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px 6px 28px; box-sizing: border-box">
+    <a href="Main.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <a href="Trending.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{s.accentText}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>Trending</a>
+    <a href="Map.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</a>
+    <a href="Circle.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600; position: relative">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Circle
+      <span style="position: absolute; top: -2px; right: 18px; min-width: 16px; height: 16px; border-radius: 8px; background: {{s.accent}}; color: #0B1020; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="Profile.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>You</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Theme"},"season":{"editor":"enum","options":["spring","summer","fall","winter"],"default":"fall","section":"Theme"},"holiday":{"editor":"enum","options":["none","halloween","thanksgiving","christmas","nye","ramadan","eid","july4","heritage"],"default":"none","section":"Theme"},"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+  theme() {
+    const p = this.props || {};
+    const light = (p.mode ?? 'dark') === 'light';
+    const season = p.season ?? 'fall';
+    const holiday = p.holiday ?? 'none';
+    const t = light
+      ? { bg: '#F4F5F9', card: '#FFFFFF', chip: '#ECEEF4', line: '#E2E5EE', line2: '#D4D8E3', text: '#0B1020', muted: '#586178', soft: '#3A4256', nav: '#5E677C', teal: '#137A70', pink: '#B0306E', activeBg: '#0B1020', activeText: '#FFFFFF', photo: '#E3E7F0', overlay: 'rgba(255,255,255,0.86)', map: '#E9ECF2', road: '#FFFFFF', minor: '#D9DEE8', river: '#B9D4F0', park: '#CFE8D5', label: '#586178', hood: '#3A4256' }
+      : { bg: '#0B1020', card: '#151B2E', chip: '#222B47', line: '#222B47', line2: '#2E3858', text: '#F2F4FA', muted: '#9AA3B8', soft: '#C9CFDD', nav: '#8790A8', teal: '#3DD9C4', pink: '#FF9CC8', activeBg: '#F2F4FA', activeText: '#0B1020', photo: '#1B2340', overlay: 'rgba(21,27,46,0.82)', map: '#0E1426', road: '#2A3558', minor: '#1D2644', river: '#16325A', park: '#13261F', label: '#6E7894', hood: '#8790A8' };
+    const A = {
+      spring: ['#7BD389', '#2E7D43', '#7BD389'], summer: ['#FFC145', '#8A5300', '#FFC145'],
+      fall: ['#FF8A3D', '#B4480E', '#FF8A3D'], winter: ['#8CC8FF', '#1F5FA8', '#8CC8FF'],
+      halloween: ['#FF8A3D', '#B4480E', '#FF8A3D'], thanksgiving: ['#F2B279', '#8A3508', '#F2B279'],
+      christmas: ['#4FBF7F', '#1E6B43', '#4FBF7F'], nye: ['#B8A4FF', '#5B3FC4', '#B8A4FF'],
+      ramadan: ['#FFC145', '#8A5300', '#FFC145'], eid: ['#2EC4B6', '#137A70', '#2EC4B6'],
+      july4: ['#4D7CFE', '#2A55C9', '#8AA8FF'], heritage: ['#7BD389', '#2E7D43', '#7BD389']
+    };
+    const a = A[holiday] || A[season] || A.fall;
+    return { t, s: { accent: a[0], accentText: light ? a[1] : a[2] }, light, season, holiday };
+  }
+  renderVals() {
+    const { t, s } = this.theme();
+    const sel = (this.state && this.state.range) || 'This weekend';
+    const ranges = ['Today', 'This weekend', 'This month'].map((l) => ({
+      label: l,
+      pick: () => this.setState({ range: l }),
+      style: 'height: 40px; border-radius: 10px; border: 0; font: 600 14px Inter, sans-serif; cursor: pointer; ' +
+        (l === sel ? 'background: ' + t.activeBg + '; color: ' + t.activeText : 'background: transparent; color: ' + t.muted)
+    }));
+    const th = (c) => 'width: 52px; height: 52px; border-radius: 14px; background: ' + c + '; flex: 0 0 auto';
+    const hb = (p) => 'display: block; height: 4px; width: ' + p + '%; background: ' + s.accent + '; border-radius: 2px';
+    const pillBase = 'min-width: 44px; height: 28px; padding: 0 8px; border-radius: 99px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; ';
+    const up = pillBase + 'background: rgba(61,217,196,0.16); color: ' + t.teal;
+    const dn = pillBase + 'background: rgba(255,122,182,0.16); color: ' + t.pink;
+    const nw = pillBase + 'background: #FFC145; color: #0B1020; font-size: 11px';
+    const rows = [
+      { rank: '2', title: 'Santa Under the Stars', meta: 'Sat, Dec 12 · Camp Dearborn · [n] friends', thumb: th('#FFC145'), heat: hb(88), move: '[Δ]', moveStyle: up },
+      { rank: '3', title: 'MI Bright Lights 5K Run/Walk', meta: 'Thu, Nov 12 · Camp Dearborn · [n] friends', thumb: th('#7BD389'), heat: hb(80), move: '[Δ]', moveStyle: up },
+      { rank: '4', title: 'Magical Mystic', meta: 'Sat, Dec 5 & 19 · Mystic Creek', thumb: th('#4D7CFE'), heat: hb(72), move: 'NEW', moveStyle: nw },
+      { rank: '5', title: 'Dearborn Civic Theatre Youth Musical', meta: 'Jan 22 – 24 · Guido Theater', thumb: th('#B8A4FF'), heat: hb(63), move: '[Δ]', moveStyle: up },
+      { rank: '6', title: 'Holiday Craft Night', meta: 'Tue, Dec 15 · Ford Community & PAC', thumb: th('#FF7AB6'), heat: hb(54), move: '[Δ]', moveStyle: dn },
+      { rank: '7', title: 'Art Daze', meta: 'Tue, Nov 17 · Ford Community & PAC', thumb: th('#2EC4B6'), heat: hb(47), move: '[Δ]', moveStyle: up },
+      { rank: '8', title: 'Pizza & Bingo', meta: 'Tue, Nov 24 · Ford Community & PAC', thumb: th('#FF8A3D'), heat: hb(40), move: '[Δ]', moveStyle: dn }
+    ];
+    return { t, s, ranges, rows };
+  }
+}
+</script>
+</body>
+</html>

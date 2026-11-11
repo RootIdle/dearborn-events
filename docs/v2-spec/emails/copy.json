@@ -1,0 +1,18 @@
+{
+  "en": {
+    "manage": "Manage email preferences", "unsubscribe": "Unsubscribe", "addToCalendar": "Add to calendar", "directions": "Get directions", "viewInApp": "View in app",
+    "when": "When", "where": "Where", "tickets": "Tickets", "questions": "Questions",
+    "welcome": { "subject": "Welcome to Dearborn Pulse, {name}", "preheader": "Here's what is coming up, picked for you.", "headline": "You're in, {name}.", "intro": "Based on what you picked ({interests}), here is what is coming up in Dearborn.", "personalTitle": "Picked for you", "cta": "Open Dearborn Pulse", "why": "You are getting this because you created a Dearborn Pulse account." },
+    "rsvp": { "subject": "You're going: {event}", "preheader": "All the details in one place.", "headline": "You're on the list, {name}.", "intro": "Here are your event details. We'll send a reminder before you go.", "friendsTitle": "Your friends are going", "alsoOnList": "Also on your list:", "cta": "Start a crew plan", "why": "You are getting this because you RSVP'd to this event." },
+    "reminder": { "subject": "Tomorrow: {event} at {time}", "subjectSameDay": "Today: {event} at {time}", "headline": "See you tomorrow, {name}.", "headlineSameDay": "See you today, {name}.", "personalTitle": "Before you go", "vibe": "Check the vibe", "vibeMeta": "Live reports from people there, in the app", "cantGo": "Can't make it?", "cantGoMeta": "Update your RSVP so your friends know", "cta": "Open the event", "why": "You are getting this because you are going to this event." },
+    "changed": { "subject": "Update: {event} changed", "subjectCancelled": "{event} was cancelled", "labelChanged": "The time or place changed", "labelCancelled": "This event was cancelled", "cta": "See the details", "ctaCancelled": "Find something similar", "why": "You are getting this because you RSVP'd to this event. Change and cancellation notices are always sent." }
+  },
+  "ar": {
+    "manage": "إدارة تفضيلات البريد", "unsubscribe": "إلغاء الاشتراك", "addToCalendar": "أضف إلى التقويم", "directions": "الاتجاهات", "viewInApp": "عرض في التطبيق",
+    "when": "متى", "where": "أين", "tickets": "التذاكر", "questions": "الاستفسار",
+    "welcome": { "subject": "أهلاً بك في Dearborn Pulse يا {name}", "preheader": "إليك ما يحدث قريباً، مختاراً لك.", "headline": "أهلاً بك يا {name}.", "intro": "بناءً على اهتماماتك ({interests})، هذه أبرز الفعاليات القادمة في ديربورن.", "personalTitle": "مختارة لك", "cta": "افتح Dearborn Pulse", "why": "وصلتك هذه الرسالة لأنك أنشأت حساباً في Dearborn Pulse." },
+    "rsvp": { "subject": "ستحضر: {event}", "preheader": "كل التفاصيل في مكان واحد.", "headline": "أنت مسجّل يا {name}.", "intro": "هذه تفاصيل فعاليتك. نرسل لك تذكيراً قبل الموعد.", "friendsTitle": "أصدقاؤك ذاهبون", "alsoOnList": "على قائمتك أيضاً:", "cta": "ابدأ خطة مع أصدقائك", "why": "وصلتك هذه الرسالة لأنك سجّلت حضورك في هذه الفعالية." },
+    "reminder": { "subject": "غداً: {event} الساعة {time}", "subjectSameDay": "اليوم: {event} الساعة {time}", "headline": "غداً موعدك يا {name}.", "headlineSameDay": "اليوم موعدك يا {name}.", "personalTitle": "قبل أن تذهب", "vibe": "تحقق من أجواء المكان", "vibeMeta": "تقارير مباشرة من الحضور في التطبيق", "cantGo": "لا تستطيع الحضور؟", "cantGoMeta": "حدّث حالة حضورك ليعرف أصدقاؤك", "cta": "افتح الفعالية", "why": "وصلتك هذه الرسالة لأنك ستحضر هذه الفعالية." },
+    "changed": { "subject": "تحديث: تغيّرت {event}", "subjectCancelled": "أُلغيت {event}", "labelChanged": "تغيّر الموعد أو المكان", "labelCancelled": "أُلغيت هذه الفعالية", "cta": "اطّلع على التفاصيل", "ctaCancelled": "اكتشف فعاليات مشابهة", "why": "وصلتك هذه الرسالة لأنك سجّلت حضورك في هذه الفعالية. إشعارات التغيير والإلغاء تُرسل دائماً." }
+  }
+}

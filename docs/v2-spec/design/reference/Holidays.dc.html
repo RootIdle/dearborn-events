@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Holiday overlays</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1720px; height: 720px; background: #F4F5F9; color: #0B1020; font-family: Inter, sans-serif; box-sizing: border-box; padding: 48px 60px">
+  <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Holiday overlays</h1>
+  <p style="margin: 6px 0 0; font-size: 15px; color: #586178; max-width: 1000px">Each holiday temporarily replaces the seasonal banner on Home, gives trending events matching poster art, and unlocks a limited Passport stamp. Every banner features a real recurring Dearborn event; dates beyond the magazine are marked TBA until the City confirms them.</p>
+  <div style="margin-top: 36px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 48px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="halloween" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #FF8A3D; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Spooky Season</b> stamp · Haunted Trail check-ins</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="thanksgiving" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #F2B279; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Grateful</b> stamp · Shop Small check-ins</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="christmas" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #4FBF7F; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Merry &amp; Bright</b> stamp + festive app icon</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="nye" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #B8A4FF; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Year in Dearborn</b> recap + stamp</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="ramadan" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #FFC145; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Ramadan Nights</b> stamp · after-iftar hours</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="eid" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #2EC4B6; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Eid Mubarak</b> stamp</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="july4" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #4D7CFE; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Fireworks</b> stamp · Under the Stars nights</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="width: 342px; height: 128px; border-radius: 24px; overflow: hidden"><dc-import name="HolidayBanner" holiday="heritage" hint-size="342px,128px"></dc-import></div>
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #7BD389; box-shadow: 0 0 0 3px #F4F5F9, 0 0 0 5px #0B1020; flex: 0 0 auto"></span><span style="font-size: 13px; color: #3A4256"><b style="color: #0B1020">Heritage</b> stamp · museum visits</span></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1720,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

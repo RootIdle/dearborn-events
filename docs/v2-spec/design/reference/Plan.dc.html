@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Crew Plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1560px; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, sans-serif; position: relative; overflow: hidden; box-sizing: border-box">
+
+  <header style="padding: 52px 20px 0; display: flex; align-items: center; justify-content: space-between">
+    <a href="Main.dc.html" aria-label="Back" style="text-decoration: none; width: 44px; height: 44px; border-radius: 22px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <span style="font-size: 13px; font-weight: 600; color: {{t.muted}}; letter-spacing: 0.06em">CREW PLAN</span>
+    <button aria-label="Plan settings" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+  </header>
+
+  <div style="padding: 20px 24px 0">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; line-height: 1.02; font-weight: 700; letter-spacing: -0.02em">Holiday night out</h1>
+    <div style="margin-top: 14px; display: flex; align-items: center; gap: 12px">
+      <div style="display: flex">
+        <span style="width: 34px; height: 34px; border-radius: 17px; background: #3DD9C4; border: 2px solid {{t.bg}}; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">J</span>
+        <span style="width: 34px; height: 34px; border-radius: 17px; background: #FF7AB6; border: 2px solid {{t.bg}}; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-left: -10px">M</span>
+        <span style="width: 34px; height: 34px; border-radius: 17px; background: #FFC145; border: 2px solid {{t.bg}}; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-left: -10px">L</span>
+        <span style="width: 34px; height: 34px; border-radius: 17px; background: #B8A4FF; border: 2px solid {{t.bg}}; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-left: -10px">S</span>
+      </div>
+      <span style="font-size: 13px; color: {{t.soft}}">[Friend 1]'s crew · [n] people</span>
+      <button style="margin-left: auto; height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid {{t.line2}}; background: transparent; color: {{t.text}}; font: 600 13px Inter, sans-serif; cursor: pointer">+ Invite</button>
+    </div>
+  </div>
+
+  <!-- Progress steps -->
+  <ol style="list-style: none; margin: 22px 24px 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+    <li style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: {{s.accent}}"></span><span style="font-size: 12px; font-weight: 600">1 · Vote</span></li>
+    <li style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: {{t.chip}}"></span><span style="font-size: 12px; color: {{t.muted}}">2 · Meet up</span></li>
+    <li style="display: flex; flex-direction: column; gap: 6px"><span style="height: 4px; border-radius: 2px; background: {{t.chip}}"></span><span style="font-size: 12px; color: {{t.muted}}">3 · Ride</span></li>
+  </ol>
+
+  <!-- Poll -->
+  <section style="margin: 22px 24px 0">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Where are we going?</h2>
+      <span style="font-size: 12px; color: #FFC145; font-weight: 600">Closes [time]</span>
+    </div>
+    <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{options}}" as="o" hint-placeholder-count="3">
+        <button onClick="{{o.pick}}" style="{{o.card}}">
+          <span style="{{o.thumb}}"></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 6px; text-align: left">
+            <span style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 600"><span>{{o.title}}</span><span>{{o.votes}}</span></span>
+            <span style="font-size: 12px; color: {{t.muted}}">{{o.meta}}</span>
+            <span style="height: 6px; border-radius: 3px; background: {{t.chip}}; overflow: hidden"><span style="{{o.bar}}"></span></span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+    <button style="margin-top: 10px; width: 100%; height: 44px; border-radius: 14px; border: 1px dashed {{t.line2}}; background: transparent; color: {{t.soft}}; font: 600 14px Inter, sans-serif; cursor: pointer">+ Suggest another event</button>
+  </section>
+
+  <!-- Meetup -->
+  <section style="margin: 24px 24px 0; padding: 16px; border-radius: 22px; background: {{t.card}}; border: 1px solid {{t.line}}">
+    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Meet up</h2>
+    <div style="margin-top: 12px; display: flex; gap: 12px; align-items: center">
+      <div aria-hidden="true" style="width: 84px; height: 84px; border-radius: 16px; background: {{t.photo}}; position: relative; overflow: hidden; flex: 0 0 auto">
+        <svg width="84" height="84" viewBox="0 0 84 84" fill="none"><path d="M0 30 H84 M0 62 H84 M28 0 V84 M60 0 V84" stroke="{{t.line2}}" stroke-width="5"/><circle cx="44" cy="44" r="9" fill="{{s.accent}}"/><circle cx="44" cy="44" r="16" stroke="{{s.accent}}" stroke-opacity="0.4" stroke-width="2"/></svg>
+      </div>
+      <div style="flex: 1">
+        <div style="font-size: 15px; font-weight: 600">Suggested: Ford Community &amp; Performing Arts Center lot</div>
+        <div style="margin-top: 4px; font-size: 12px; color: {{t.muted}}">Leave together at [time] · [drive time] to Camp Dearborn</div>
+        <div style="margin-top: 10px; display: flex; gap: 8px">
+          <button style="height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: {{t.activeBg}}; color: {{t.activeText}}; font: 600 13px Inter, sans-serif; cursor: pointer">Works for me</button>
+          <button style="height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid {{t.line2}}; background: transparent; color: {{t.text}}; font: 600 13px Inter, sans-serif; cursor: pointer">Change</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rides -->
+  <section style="margin: 14px 24px 0; padding: 16px; border-radius: 22px; background: {{t.card}}; border: 1px solid {{t.line}}">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Rides</h2>
+      <span style="font-size: 12px; color: {{t.muted}}">[n] of [n] covered</span>
+    </div>
+    <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px">
+      <span style="width: 40px; height: 40px; border-radius: 20px; background: #3DD9C4; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center">J</span>
+      <div style="flex: 1"><div style="font-size: 14px; font-weight: 600">[Friend 1] is driving</div><div style="font-size: 12px; color: {{t.muted}}">Leaves [time]</div></div>
+      <div style="display: flex; gap: 4px" aria-label="Seats: 2 taken, 1 open" role="img">
+        <span style="width: 22px; height: 22px; border-radius: 6px; background: #FF7AB6"></span>
+        <span style="width: 22px; height: 22px; border-radius: 6px; background: #FFC145"></span>
+        <span style="width: 22px; height: 22px; border-radius: 6px; border: 1.5px dashed {{t.muted}}; box-sizing: border-box"></span>
+      </div>
+    </div>
+    <button style="margin-top: 14px; width: 100%; height: 44px; border-radius: 14px; border: 0; background: {{t.chip}}; color: {{t.text}}; font: 600 14px Inter, sans-serif; cursor: pointer">Grab the last seat</button>
+  </section>
+
+  <!-- Chat -->
+  <section style="margin: 24px 24px 0">
+    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Crew chat</h2>
+    <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; gap: 8px; align-items: flex-end">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #FF7AB6; flex: 0 0 auto"></span>
+        <span style="max-width: 240px; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: {{t.card}}; border: 1px solid {{t.line}}; font-size: 14px; line-height: 1.4">Santa night is the same night as the lights. Two for one?</span>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: flex-end">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #FFC145; flex: 0 0 auto"></span>
+        <span style="max-width: 240px; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: {{t.card}}; border: 1px solid {{t.line}}; font-size: 14px; line-height: 1.4">I'm in. Bringing hot chocolate for the drive</span>
+      </div>
+      <div style="display: flex; justify-content: flex-end">
+        <span style="max-width: 240px; padding: 10px 14px; border-radius: 18px 18px 6px 18px; background: {{s.accent}}; color: #0B1020; font-size: 14px; font-weight: 500; line-height: 1.4">Voted. Who's driving?</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Composer + lock -->
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 30px; background: {{t.bg}}; border-top: 1px solid {{t.line}}; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box">
+    <div style="display: flex; gap: 8px">
+      <label for="msg" style="position: absolute; left: -9999px">Message the crew</label>
+      <input id="msg" placeholder="Message the crew" style="flex: 1; height: 48px; padding: 0 16px; border-radius: 16px; border: 1px solid {{t.line}}; background: {{t.card}}; color: {{t.text}}; font: 500 15px Inter, sans-serif; outline: none">
+      <button aria-label="Send" style="width: 48px; height: 48px; border-radius: 16px; border: 0; background: {{t.chip}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7z"/></svg></button>
+    </div>
+    <button style="height: 54px; border-radius: 18px; border: 0; background: {{s.accent}}; color: #0B1020; font: 700 16px Space Grotesk, sans-serif; cursor: pointer">Lock in {{winner}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Theme"},"season":{"editor":"enum","options":["spring","summer","fall","winter"],"default":"fall","section":"Theme"},"holiday":{"editor":"enum","options":["none","halloween","thanksgiving","christmas","nye","ramadan","eid","july4","heritage"],"default":"none","section":"Theme"},"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+  theme() {
+    const p = this.props || {};
+    const light = (p.mode ?? 'dark') === 'light';
+    const season = p.season ?? 'fall';
+    const holiday = p.holiday ?? 'none';
+    const t = light
+      ? { bg: '#F4F5F9', card: '#FFFFFF', chip: '#ECEEF4', line: '#E2E5EE', line2: '#D4D8E3', text: '#0B1020', muted: '#586178', soft: '#3A4256', nav: '#5E677C', teal: '#137A70', pink: '#B0306E', activeBg: '#0B1020', activeText: '#FFFFFF', photo: '#E3E7F0', overlay: 'rgba(255,255,255,0.86)', map: '#E9ECF2', road: '#FFFFFF', minor: '#D9DEE8', river: '#B9D4F0', park: '#CFE8D5', label: '#586178', hood: '#3A4256' }
+      : { bg: '#0B1020', card: '#151B2E', chip: '#222B47', line: '#222B47', line2: '#2E3858', text: '#F2F4FA', muted: '#9AA3B8', soft: '#C9CFDD', nav: '#8790A8', teal: '#3DD9C4', pink: '#FF9CC8', activeBg: '#F2F4FA', activeText: '#0B1020', photo: '#1B2340', overlay: 'rgba(21,27,46,0.82)', map: '#0E1426', road: '#2A3558', minor: '#1D2644', river: '#16325A', park: '#13261F', label: '#6E7894', hood: '#8790A8' };
+    const A = {
+      spring: ['#7BD389', '#2E7D43', '#7BD389'], summer: ['#FFC145', '#8A5300', '#FFC145'],
+      fall: ['#FF8A3D', '#B4480E', '#FF8A3D'], winter: ['#8CC8FF', '#1F5FA8', '#8CC8FF'],
+      halloween: ['#FF8A3D', '#B4480E', '#FF8A3D'], thanksgiving: ['#F2B279', '#8A3508', '#F2B279'],
+      christmas: ['#4FBF7F', '#1E6B43', '#4FBF7F'], nye: ['#B8A4FF', '#5B3FC4', '#B8A4FF'],
+      ramadan: ['#FFC145', '#8A5300', '#FFC145'], eid: ['#2EC4B6', '#137A70', '#2EC4B6'],
+      july4: ['#4D7CFE', '#2A55C9', '#8AA8FF'], heritage: ['#7BD389', '#2E7D43', '#7BD389']
+    };
+    const a = A[holiday] || A[season] || A.fall;
+    return { t, s: { accent: a[0], accentText: light ? a[1] : a[2] }, light, season, holiday };
+  }
+  renderVals() {
+    const { t, s } = this.theme();
+    const mine = (this.state && this.state.vote) || 'santa';
+    const base = { santa: 0, lights: 0, mystic: 0 };
+    const list = [
+      { id: 'santa', title: 'Santa Under the Stars', short: 'Santa night', meta: 'Sat, Dec 12 · 5–8:30 PM · Camp Dearborn', color: '#FFC145' },
+      { id: 'lights', title: 'MI Bright Lights drive', short: 'Bright Lights', meta: 'Any night · 6–10 PM · Camp Dearborn', color: '#FF8A3D' },
+      { id: 'mystic', title: 'Magical Mystic', short: 'Magical Mystic', meta: 'Sat, Dec 19 · Mystic Creek Clubhouse', color: '#7BD389' }
+    ];
+    const counts = list.map((o) => base[o.id] + (o.id === mine ? 1 : 0));
+    const top = list[counts.indexOf(Math.max.apply(null, counts))];
+    const options = list.map((o, i) => {
+      const sel = o.id === mine;
+      return {
+        title: o.title,
+        meta: o.meta + (sel ? ' · your vote' : ''),
+        votes: counts[i] + (counts[i] === 1 ? ' vote' : ' votes'),
+        pick: () => this.setState({ vote: o.id }),
+        thumb: 'width: 52px; height: 52px; border-radius: 14px; background: ' + o.color + '; flex: 0 0 auto',
+        bar: 'display: block; height: 6px; border-radius: 3px; width: ' + Math.round((counts[i] / 4) * 100) + '%; background: ' + (sel ? s.accent : '#8A93A8'),
+        card: 'display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px; border-radius: 18px; cursor: pointer; font-family: Inter, sans-serif; background: ' + t.card + '; color: ' + t.text + '; border: 2px solid ' + (sel ? s.accent : t.line)
+      };
+    });
+    return { t, s, options, winner: top.short };
+  }
+}
+</script>
+</body>
+</html>

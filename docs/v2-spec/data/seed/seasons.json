@@ -1,0 +1,54 @@
+[
+  {
+    "key": "spring",
+    "name": {
+      "en": "Spring",
+      "ar": "الربيع"
+    },
+    "start_md": "03-20",
+    "end_md": "06-20",
+    "accent": "#7BD389",
+    "accent_text_light": "#2E7D43",
+    "accent_text_dark": "#7BD389",
+    "stamp_code": "spring-bloom"
+  },
+  {
+    "key": "summer",
+    "name": {
+      "en": "Summer",
+      "ar": "الصيف"
+    },
+    "start_md": "06-21",
+    "end_md": "09-22",
+    "accent": "#FFC145",
+    "accent_text_light": "#8A5300",
+    "accent_text_dark": "#FFC145",
+    "stamp_code": "summer-nights"
+  },
+  {
+    "key": "fall",
+    "name": {
+      "en": "Fall",
+      "ar": "الخريف"
+    },
+    "start_md": "09-23",
+    "end_md": "12-20",
+    "accent": "#FF8A3D",
+    "accent_text_light": "#B4480E",
+    "accent_text_dark": "#FF8A3D",
+    "stamp_code": "harvest-moon"
+  },
+  {
+    "key": "winter",
+    "name": {
+      "en": "Winter",
+      "ar": "الشتاء"
+    },
+    "start_md": "12-21",
+    "end_md": "03-19",
+    "accent": "#8CC8FF",
+    "accent_text_light": "#1F5FA8",
+    "accent_text_dark": "#8CC8FF",
+    "stamp_code": "first-snow"
+  }
+]

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tap a notification, land on the event</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1400px; height: 1000px; background: #E6E8EF; color: #0B1020; font-family: Inter, sans-serif; box-sizing: border-box; padding: 40px 60px; display: flex; gap: 60px; align-items: flex-start">
+
+  <!-- Phone -->
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Tap a notification</div>
+    <div style="width: 390px; height: 844px; border-radius: 44px; overflow: hidden; position: relative; background: #0B1020; box-shadow: 0 0 0 1px #D4D8E3">
+
+      <sc-if value="{{onLock}}" hint-placeholder-val="{{true}}">
+        <div style="position: absolute; inset: 0; padding: 70px 14px 0; color: #F2F4FA; box-sizing: border-box">
+          <svg width="390" height="844" viewBox="0 0 390 844" fill="none" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="300" cy="700" r="240" fill="#FF8A3D" fill-opacity="0.18"/><circle cx="60" cy="760" r="160" fill="#3DD9C4" fill-opacity="0.12"/></svg>
+          <div style="position: relative; text-align: center">
+            <div style="font-size: 15px; font-weight: 600; color: #C9CFDD">Wednesday, November 11</div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 84px; font-weight: 600; line-height: 1; margin-top: 4px">6:42</div>
+          </div>
+          <div style="position: relative; margin-top: 36px; display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{pushes}}" as="p" hint-placeholder-count="3">
+              <button onClick="{{p.go}}" dir="{{p.dir}}" style="{{p.card}}">
+                <span aria-hidden="true" style="width: 38px; height: 38px; border-radius: 10px; background: #0B1020; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 700">{{p.title}}</span><span style="font-size: 12px; color: #586178">{{p.time}}</span></span>
+                  <span style="font-size: 14px; line-height: 1.35; color: #2A3145">{{p.body}}</span>
+                </span>
+              </button>
+            </sc-for>
+            <p style="margin: 6px 0 0; text-align: center; font-size: 13px; color: #C9CFDD">Tap any notification</p>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{onEvent}}" hint-placeholder-val="{{false}}">
+        <div style="position: absolute; inset: 0; overflow: hidden"><dc-import name="Event" mode="dark" season="fall" lang="{{lang}}" hint-size="390px,1860px"></dc-import></div>
+      </sc-if>
+      <sc-if value="{{onPlan}}" hint-placeholder-val="{{false}}">
+        <div style="position: absolute; inset: 0; overflow: hidden"><dc-import name="Plan" mode="dark" season="fall" hint-size="390px,1560px"></dc-import></div>
+      </sc-if>
+      <sc-if value="{{onCircle}}" hint-placeholder-val="{{false}}">
+        <div style="position: absolute; inset: 0; overflow: hidden"><dc-import name="Circle" mode="dark" season="fall" hint-size="390px,1720px"></dc-import></div>
+      </sc-if>
+
+      <sc-if value="{{opened}}" hint-placeholder-val="{{false}}">
+        <div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 100px; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #F2F4FA; color: #0B1020; box-shadow: 0 10px 30px rgba(11,16,32,0.35)">
+          <div style="flex: 1; min-width: 0"><div style="font-size: 12px; font-weight: 700; color: #586178">OPENED FROM NOTIFICATION</div><div style="font-size: 12px; font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{route}}</div></div>
+          <button onClick="{{back}}" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: #0B1020; color: #FFFFFF; font: 600 13px Inter, sans-serif; cursor: pointer">Lock screen</button>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 44px">
+    <div style="padding: 24px; border-radius: 24px; background: #FFFFFF; border: 1px solid #D4D8E3">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Every push carries a deep link</h2>
+      <p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #3A4256">The tap opens the exact screen the message is about, even when the app was closed. Links also work from email and shared messages.</p>
+      <table style="margin-top: 14px; width: 100%; border-collapse: collapse; font-size: 13px">
+        <thead><tr style="text-align: left; color: #586178; font-size: 12px; letter-spacing: 0.04em"><th style="padding: 8px 6px">NOTIFICATION</th><th style="padding: 8px 6px">DEEP LINK</th><th style="padding: 8px 6px">OPENS</th></tr></thead>
+        <tbody>
+          <sc-for list="{{routes}}" as="r" hint-placeholder-count="6">
+            <tr style="{{r.row}}"><td style="padding: 9px 6px; font-weight: 600">{{r.type}}</td><td style="padding: 9px 6px; font-family: ui-monospace, monospace; font-size: 12px; color: #3A4256">{{r.link}}</td><td style="padding: 9px 6px; color: #3A4256">{{r.screen}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+    <div style="padding: 24px; border-radius: 24px; background: #FFFFFF; border: 1px solid #D4D8E3">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">What happens on tap</h2>
+      <ol style="margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: #3A4256">
+        <li><b style="color: #0B1020">App closed:</b> the app launches straight to the screen, with Home underneath so Back still works.</li>
+        <li><b style="color: #0B1020">App open in the background:</b> it jumps to the screen without restarting.</li>
+        <li><b style="color: #0B1020">Signed out:</b> sign in first, then continue to the same screen.</li>
+        <li><b style="color: #0B1020">Event cancelled or ended:</b> open the event with a clear "This event has ended" or "Cancelled" banner, plus similar events.</li>
+        <li><b style="color: #0B1020">App not installed (email or shared link):</b> the link opens the event's web page with a "Get the app" button.</li>
+        <li><b style="color: #0B1020">Tracked:</b> each tap logs push_opened with the notification type, so the team can see what people act on.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","ar"],"default":"en","section":"Language"},"$preview":{"width":1400,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const open = st.open || null;
+    const ar = this.props.lang === 'ar';
+    const card = (isAr) => 'display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 20px; border: 0; cursor: pointer; text-align: start; background: rgba(244,245,249,0.94); color: #0B1020; font-family: ' + (isAr ? "'IBM Plex Sans Arabic', sans-serif" : 'Inter, sans-serif');
+    const P = ar ? [
+      { k: 'event', title: '[صديق] و[عدد] أصدقاء ذاهبون', body: 'يفتتح MI Bright Lights يوم الجمعة في كامب ديربورن. اضغط لعرض الفعالية.', time: 'الآن', route: '[app link]/events/mi-bright-lights' },
+      { k: 'plan', title: 'خطتك تُغلق خلال [الوقت]', body: 'سهرة الأعياد: صوّت قبل إغلاق التصويت.', time: '[الوقت]', route: '[app link]/plans/[plan-id]' },
+      { k: 'circle', title: '[صديق] سجّل حضوره', body: 'في MI Bright Lights. شاهد منشوره وانضم.', time: '[الوقت]', route: '[app link]/posts/[post-id]' }
+    ] : [
+      { k: 'event', title: '[Friend] + [n] friends are going', body: 'MI Bright Lights opens Friday at Camp Dearborn. Tap to see the event.', time: 'now', route: '[app link]/events/mi-bright-lights' },
+      { k: 'plan', title: 'Your crew plan closes in [time]', body: 'Holiday night out: vote before it locks.', time: '[time]', route: '[app link]/plans/[plan-id]' },
+      { k: 'circle', title: '[Friend] checked in', body: 'At MI Bright Lights. See the post and join them.', time: '[time]', route: '[app link]/posts/[post-id]' }
+    ];
+    const pushes = P.map((p) => ({ title: p.title, body: p.body, time: p.time, dir: ar ? 'rtl' : 'ltr', card: card(ar), go: () => this.setState({ open: p.k }) }));
+    const cur = P.find((p) => p.k === open);
+    const R = [
+      ['Friends going', '[app link]/events/{id}', 'Event detail', 'event'],
+      ['Saved event reminder', '[app link]/events/{id}', 'Event detail', 'event'],
+      ['Event changed or cancelled', '[app link]/events/{id}?notice=changed', 'Event detail + notice', ''],
+      ['Crew plan invite or vote', '[app link]/plans/{id}', 'Crew Plan', 'plan'],
+      ['Friend check-in or post', '[app link]/posts/{id}', 'Circle, post open', 'circle'],
+      ['Season or holiday drop', '[app link]/collections/{key}', 'Collection list', '']
+    ];
+    const routes = R.map((r) => ({ type: r[0], link: r[1], screen: r[2], row: 'border-top: 1px solid #ECEEF4; ' + (open && r[3] === open ? 'background: #FFF4EC' : '') }));
+    return {
+      pushes, routes, lang: ar ? 'ar' : 'en',
+      onLock: !open, onEvent: open === 'event', onPlan: open === 'plan', onCircle: open === 'circle', opened: !!open,
+      route: cur ? cur.route : '', back: () => this.setState({ open: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

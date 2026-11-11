@@ -1,0 +1,132 @@
+{
+  "common": {
+    "going": "سأحضر",
+    "interested": "مهتم",
+    "save": "حفظ",
+    "share": "مشاركة",
+    "seeAll": "عرض الكل",
+    "back": "رجوع",
+    "retry": "حاول مجدداً",
+    "dateTba": "الموعد لاحقاً",
+    "notifyWhenSet": "نبّهني عند تحديد الموعد",
+    "detailsSoon": "التفاصيل قريباً",
+    "free": "مجاني",
+    "tickets": "تذاكر",
+    "live": "مباشر",
+    "changed": "تغيّر",
+    "cancelled": "أُلغيت",
+    "ended": "انتهت هذه الفعالية",
+    "offline": "أنت غير متصل. نعرض الفعاليات المحفوظة."
+  },
+  "tabs": {
+    "home": "الرئيسية",
+    "map": "الخريطة",
+    "plan": "خطة",
+    "circle": "الدائرة",
+    "me": "أنت"
+  },
+  "home": {
+    "greetingMorning": "صباح الخير يا {name}",
+    "liveNow": "مباشر الآن",
+    "trendingTitle": "الأكثر رواجاً في ديربورن",
+    "circleGoing": "دائرتك ذاهبة",
+    "picks": "اختيارات لك",
+    "exploreCollection": "استكشف المجموعة"
+  },
+  "event": {
+    "about": "عن الفعالية",
+    "organizer": "المنظّم",
+    "gettingThere": "الوصول",
+    "directions": "الاتجاهات",
+    "vibe": "أجواء المكان",
+    "vibeNotEnough": "لا توجد تقارير كافية بعد",
+    "crowd": "الازدحام",
+    "line": "طابور الدخول",
+    "energy": "الحماس",
+    "wall": "جدار الفعالية",
+    "wallLocked": "أكّد حضورك لرؤية الجدار",
+    "startPlan": "ابدأ خطة مع أصدقائك",
+    "noticeChanged": "تغيّر الموعد أو المكان. راجع التفاصيل الجديدة.",
+    "offMap": "خارج ديربورن · {city}"
+  },
+  "friends": {
+    "going": "{count, plural, zero {لا أصدقاء ذاهبون} one {صديق واحد ذاهب} two {صديقان ذاهبان} few {# أصدقاء ذاهبون} many {# صديقاً ذاهبون} other {# صديق ذاهبون}}",
+    "nameAndMore": "{name} و{count, plural, zero {لا أحد} one {صديق واحد} two {صديقان} few {# أصدقاء} many {# صديقاً} other {# صديق}}"
+  },
+  "plan": {
+    "vote": "صوّت",
+    "closesIn": "يغلق التصويت بعد {time}",
+    "locked": "تم تثبيت الخطة",
+    "meetup": "نقطة اللقاء",
+    "rides": "المشاوير",
+    "seatsLeft": "{count, plural, zero {لا مقاعد} one {مقعد واحد متبقٍ} two {مقعدان متبقيان} few {# مقاعد متبقية} many {# مقعداً متبقياً} other {# مقعد متبقٍ}}",
+    "invite": "ادعُ أصدقاءك"
+  },
+  "onboarding": {
+    "language": "اختر لغتك",
+    "signIn": "سجّل الدخول برقم هاتفك أو بريدك",
+    "age": "يجب أن يكون عمرك 13 عاماً أو أكثر",
+    "interests": "ما الذي يهمك؟",
+    "neighborhoods": "أين تقضي وقتك؟",
+    "friends": "ابحث عن أصدقائك من جهات الاتصال",
+    "notifications": "نرسل تنبيهين اجتماعيين يومياً كحد أقصى، ولا شيء في وقت متأخر من الليل.",
+    "skip": "تخطَّ",
+    "next": "التالي",
+    "done": "هيا بنا"
+  },
+  "interests": {
+    "family": "عائلة",
+    "arts": "فنون",
+    "sports": "رياضة",
+    "food": "طعام",
+    "community": "مجتمع",
+    "faithCulture": "دين وثقافة",
+    "nightlife": "سهرات",
+    "outdoors": "في الهواء الطلق"
+  },
+  "push": {
+    "friendsGoingTitle": "{name} و{count, plural, zero {لا أحد} one {صديق} two {صديقان} few {# أصدقاء} many {# صديقاً} other {# صديق}} ذاهبون",
+    "reminderTitle": "{event} تبدأ بعد ساعتين",
+    "changedTitle": "تغيّرت {event}",
+    "cancelledTitle": "أُلغيت {event}",
+    "planInvite": "دعاك {name} إلى خطة مع الأصدقاء",
+    "voteClosing": "يغلق التصويت بعد ساعة"
+  },
+  "email": {
+    "welcomeSubject": "أهلاً بك في Dearborn Pulse يا {name}",
+    "rsvpSubject": "أنت ذاهب إلى {event}",
+    "reminderSubject": "غداً: {event}",
+    "reminderSameDaySubject": "اليوم: {event}",
+    "changedSubject": "تحديث: تغيّرت {event}",
+    "cancelledSubject": "أُلغيت {event}",
+    "addToCalendar": "أضف إلى التقويم",
+    "viewInApp": "عرض في التطبيق",
+    "manage": "إدارة إعدادات البريد",
+    "unsubscribe": "إلغاء الاشتراك"
+  },
+  "settings": {
+    "theme": "المظهر",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "حسب الجهاز",
+    "language": "اللغة",
+    "notifications": "الإشعارات",
+    "privacy": "الخصوصية",
+    "deleteAccount": "حذف الحساب"
+  },
+  "seasons": {
+    "spring": "الربيع",
+    "summer": "الصيف",
+    "fall": "الخريف",
+    "winter": "الشتاء"
+  },
+  "banners": {
+    "fall": "آخر الخريف،\nوأول الأضواء.",
+    "winter": "بارد في الخارج.\nدافئ هنا.",
+    "spring": "الربيع هنا.\nوأنت أيضاً.",
+    "christmas": "أعياد مضيئة\nوقريبة منك.",
+    "nye": "الأيام الأخيرة\nمن العام.",
+    "eid": "عيد مبارك\nيا ديربورن.",
+    "halloween": "حلوى ومفاجآت\nوممرات مسكونة."
+  }
+}

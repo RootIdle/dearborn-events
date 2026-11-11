@@ -484,7 +484,6 @@ export const EVENT_OVERRIDES: { source: string; title: RegExp; patch: Record<str
         'MI Bright Lights returns to Camp Dearborn, bigger and brighter than ever: a two-mile drive through dazzling holiday displays with more than a million synchronized lights and festive music. It starts at the Canteen’s “Holiday House,” with a show every 15 minutes featuring lasers, lights and storytelling.\n\nNightly 6 – 10 PM, November 13 through December 30.',
     },
   },
-  { source: 'dearborn-magazine', title: /^Dearborn Specials (Swim|Gym) Night$/i, patch: { price_text: 'Residents $35 · Non-residents $40' } },
   { source: 'dearborn-city-calendar', title: /^Dearborn Specials Pizza/i, patch: { price_text: '$13' }, fill: { description: `Pizza & Bingo in the Wet Rooms at The Center.\n\n${SPECIALS_NOTE}` } },
   { source: 'dearborn-city-calendar', title: /^Dearborn Specials (Christmas |Holiday )?Craft Night/i, patch: { price_text: '$12, includes materials and snacks' }, fill: { description: `Holiday Craft Night in the Wet Rooms at The Center.\n\n${SPECIALS_NOTE}` } },
   { source: 'dearborn-city-calendar', title: /^Dearborn Specials Dance/i, patch: { price_text: '$5, caregivers included' }, fill: { description: `A dance in Studio A at The Center.\n\n${SPECIALS_NOTE}` } },

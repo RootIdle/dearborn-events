@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse Console – Admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4480E}a:hover{color:#8A3508}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F9; color: #0B1020; font-family: Inter, sans-serif">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 28px; background: #0B1020; color: #F2F4FA">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; background: #FF8A3D; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B1020" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Pulse Console</span>
+    </div>
+    <nav aria-label="Role" style="display: flex; padding: 4px; border-radius: 12px; background: #151B2E; gap: 4px">
+      <a href="Admin.dc.html" aria-current="page" style="text-decoration: none; height: 32px; padding: 0 14px; border-radius: 9px; background: #F2F4FA; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center">Admin</a>
+      <a href="Organizer.dc.html" style="text-decoration: none; height: 32px; padding: 0 14px; border-radius: 9px; color: #C9CFDD; font-size: 13px; font-weight: 600; display: flex; align-items: center">View as organizer</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="Sources.dc.html#add" style="text-decoration: none; height: 38px; padding: 0 14px; border-radius: 10px; background: #FF8A3D; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add event</a>
+      <span style="font-size: 13px; color: #9AA3B8">Super admin</span>
+      <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 20px; background: #FFC145; color: #0B1020; font-family: 'Space Grotesk', sans-serif; font-weight: 700; display: flex; align-items: center; justify-content: center">W</span>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start">
+    <aside style="flex: 1 1 220px; max-width: 260px; padding: 24px 16px; box-sizing: border-box">
+      <nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{menu}}" as="m" hint-placeholder-count="10">
+          <a href="{{m.href}}" style="{{m.style}}"><span>{{m.label}}</span><sc-if value="{{m.hasBadge}}" hint-placeholder-val="{{false}}"><span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FF8A3D; color: #0B1020; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{m.badge}}</span></sc-if></a>
+        </sc-for>
+      </nav>
+      <div style="margin: 22px 12px 0; font-size: 12px; line-height: 1.5; color: #586178"><b style="color: #3A4256">Roles:</b> Super admin, City staff, Moderator, Organizer, Attendee. Each sees only what their role allows.</div>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 28px 28px 48px; box-sizing: border-box">
+      <div style="max-width: 1180px; display: flex; flex-direction: column; gap: 22px">
+        <div>
+          <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">City overview</h1>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #586178">Fall season is live. Thanksgiving overlay starts Nov 20. <a href="#seasons">Preview the schedule</a></p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <div style="padding: 18px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+              <div style="font-size: 13px; color: #586178; font-weight: 600">{{k.label}}</div>
+              <div style="margin-top: 8px; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; line-height: 1">{{k.value}}</div>
+              <div style="margin-top: 8px; font-size: 13px; font-weight: 600; color: #3A4256">{{k.note}}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+          <!-- Approval queue -->
+          <section style="flex: 3 1 520px; min-width: 0; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap">
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Approval queue</h2>
+              <span style="font-size: 13px; color: #586178">{{queueCount}} waiting</span>
+            </div>
+            <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+              <sc-for list="{{queue}}" as="q" hint-placeholder-count="3">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid #ECEEF4">
+                  <span style="{{q.thumb}}"></span>
+                  <div style="flex: 1 1 220px; min-width: 0">
+                    <div style="font-size: 15px; font-weight: 600">{{q.title}}</div>
+                    <div style="margin-top: 2px; font-size: 12px; color: #586178">{{q.meta}}</div>
+                  </div>
+                  <span style="{{q.flagStyle}}">{{q.flag}}</span>
+                  <div style="display: flex; gap: 8px">
+                    <button onClick="{{q.reject}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 13px Inter, sans-serif; cursor: pointer">Decline</button>
+                    <button onClick="{{q.approve}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #0B1020; color: #FFFFFF; font: 600 13px Inter, sans-serif; cursor: pointer">Approve</button>
+                  </div>
+                </div>
+              </sc-for>
+              <sc-if value="{{queueEmpty}}" hint-placeholder-val="{{false}}">
+                <div style="padding: 24px; border-radius: 14px; background: #F4F5F9; text-align: center; font-size: 14px; color: #3A4256">All caught up. New submissions will show here.</div>
+              </sc-if>
+            </div>
+          </section>
+
+          <!-- Moderation -->
+          <section style="flex: 2 1 320px; min-width: 0; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Moderation</h2>
+            <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 10px">
+              <div style="padding: 12px; border-radius: 14px; background: #FFF4EC; border: 1px solid #F6C9A9">
+                <div style="font-size: 12px; font-weight: 700; color: #9A3C0B">Event wall · reported [#]x · spam</div>
+                <div style="margin-top: 4px; font-size: 14px; color: #3A4256">[Reported post] on the MI Bright Lights wall</div>
+                <a href="Admin.dc.html" style="display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600">Review</a>
+              </div>
+              <div style="padding: 12px; border-radius: 14px; background: #F4F5F9; border: 1px solid #E2E5EE">
+                <div style="font-size: 12px; font-weight: 700; color: #3A4256">Organizer verification</div>
+                <div style="margin-top: 4px; font-size: 14px; color: #3A4256">[Organization] requested a verified badge</div>
+                <a href="Admin.dc.html" style="display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600">Check documents</a>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Seasons & holidays -->
+        <section id="seasons" style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px">
+            <div style="max-width: 640px">
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Seasons &amp; holidays</h2>
+              <p style="margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #586178">Seasons switch by date. Holiday overlays take over the Home banner, trending art, accent color and Passport stamp for their window. Drag the date to preview exactly what the app shows that day.</p>
+            </div>
+            <button role="switch" aria-checked="{{auto}}" onClick="{{toggleAuto}}" style="{{autoStyle}}"><span style="{{autoKnob}}"></span>{{autoLabel}}</button>
+          </div>
+
+          <div style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+            <div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+
+              <!-- Date scrubber -->
+              <div style="padding: 18px; border-radius: 16px; background: #F4F5F9; border: 1px solid #E2E5EE">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+                  <label for="pdate" style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #586178">PREVIEW DATE</label>
+                  <span style="font-size: 12px; color: #586178">Nov 11, 2026 to Nov 10, 2027</span>
+                </div>
+                <div style="margin-top: 6px; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">{{dateLabel}}</div>
+                <input id="pdate" type="range" min="0" max="364" step="1" value="{{day}}" onChange="{{setDay}}" style="margin-top: 12px; width: 100%; accent-color: #0B1020; height: 28px; cursor: pointer">
+                <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{jumps}}" as="j" hint-placeholder-count="8">
+                    <button onClick="{{j.go}}" style="{{j.style}}">{{j.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+
+              <!-- Result -->
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: #3A4256">
+                <span style="font-weight: 600; color: #0B1020">On this date the app shows:</span>
+                <span style="{{seasonPill}}"><span style="{{seasonDot}}"></span>{{seasonName}} season</span>
+                <span style="font-weight: 700">+</span>
+                <span style="{{holidayPill}}">{{holidayName}}</span>
+                <sc-if value="{{isManual}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 700; color: #7A4A00; background: #FFF1D6; padding: 4px 8px; border-radius: 8px">MANUAL OVERRIDE</span></sc-if>
+              </div>
+
+              <!-- Manual override -->
+              <sc-if value="{{isManual}}" hint-placeholder-val="{{false}}">
+                <div style="padding: 16px; border-radius: 16px; border: 1px dashed #D4D8E3; display: flex; flex-direction: column; gap: 12px">
+                  <div style="font-size: 13px; font-weight: 700">Force a season</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                    <sc-for list="{{ovSeasons}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+                  </div>
+                  <div style="font-size: 13px; font-weight: 700">Force a holiday overlay</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                    <sc-for list="{{ovHolidays}}" as="o" hint-placeholder-count="9"><button onClick="{{o.go}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- Season cards -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+                <sc-for list="{{seasons}}" as="sn" hint-placeholder-count="4">
+                  <div style="{{sn.card}}">
+                    <span style="{{sn.dot}}"></span>
+                    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700">{{sn.name}}</div>
+                    <div style="font-size: 12px; color: #586178">{{sn.range}}</div>
+                    <div style="font-size: 12px; font-weight: 700; color: #3A4256">{{sn.status}}</div>
+                  </div>
+                </sc-for>
+              </div>
+
+              <!-- Holiday table -->
+              <div style="overflow-x: auto">
+                <table style="width: 100%; min-width: 700px; border-collapse: collapse; font-size: 14px">
+                  <thead>
+                    <tr style="text-align: left; color: #586178; font-size: 12px; letter-spacing: 0.04em">
+                      <th style="padding: 10px 8px; font-weight: 700">ON</th><th style="padding: 10px 8px; font-weight: 700">HOLIDAY OVERLAY</th><th style="padding: 10px 8px; font-weight: 700">WINDOW</th><th style="padding: 10px 8px; font-weight: 700">STATUS</th><th style="padding: 10px 8px"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{holidays}}" as="h" hint-placeholder-count="10">
+                      <tr style="{{h.row}}">
+                        <td style="padding: 10px 8px"><button role="switch" aria-checked="{{h.on}}" aria-label="{{h.toggleLabel}}" onClick="{{h.toggle}}" style="{{h.sw}}"><span style="{{h.knob}}"></span></button></td>
+                        <td style="padding: 10px 8px"><span style="display: flex; align-items: center; gap: 10px"><span style="{{h.chip}}"></span><span style="font-weight: 600">{{h.name}}</span></span></td>
+                        <td style="padding: 10px 8px; color: #3A4256">{{h.window}}</td>
+                        <td style="padding: 10px 8px"><span style="{{h.pill}}">{{h.status}}</span></td>
+                        <td style="padding: 10px 8px; text-align: right"><button onClick="{{h.go}}" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 13px Inter, sans-serif; cursor: pointer">Preview</button></td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin: 0; font-size: 12px; color: #586178">Ramadan and Eid windows are estimates. Confirm them once the dates are announced. Schedule changes go live in the app at midnight.</p>
+            </div>
+
+            <!-- Live phone preview -->
+            <aside style="flex: 1 1 320px; display: flex; flex-direction: column; align-items: center; gap: 12px">
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 330px">
+                <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #586178">LIVE APP PREVIEW</span>
+                <div role="group" aria-label="Preview mode" style="display: flex; padding: 3px; border-radius: 10px; background: #ECEEF4; gap: 3px">
+                  <sc-for list="{{modes}}" as="md" hint-placeholder-count="2"><button onClick="{{md.go}}" style="{{md.style}}">{{md.label}}</button></sc-for>
+                </div>
+              </div>
+              <div style="width: 330px; padding: 12px; border-radius: 44px; background: #0B1020; box-sizing: border-box">
+                <div style="width: 306px; height: 660px; border-radius: 34px; overflow: hidden; position: relative">
+                  <div style="width: 390px; height: 841px; transform: scale(0.7846); transform-origin: top left; overflow: hidden">
+                    <dc-import name="Main" mode="{{pvMode}}" season="{{pvSeason}}" holiday="{{pvHoliday}}" hint-size="390px,1900px"></dc-import>
+                  </div>
+                </div>
+              </div>
+              <p style="margin: 0; max-width: 320px; text-align: center; font-size: 12px; line-height: 1.5; color: #586178">This is the real Home screen, driven by the schedule on the left.</p>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const done = st.done || [];
+    const menuItems = [['Overview', '', 'Admin.dc.html'], ['Approval queue', '3', 'Admin.dc.html'], ['Event sources', '5', 'Sources.dc.html'], ['Organizers', '', 'Admin.dc.html'], ['Moderation', '2', 'Admin.dc.html'], ['Featured & trending', '', 'Admin.dc.html'], ['Seasons & holidays', '', 'Admin.dc.html'], ['Users', '', 'Admin.dc.html'], ['Partners & perks', '', 'Admin.dc.html'], ['Settings', '', 'Admin.dc.html']];
+    const menu = menuItems.map((m, i) => ({
+      label: m[0], badge: m[1], hasBadge: !!m[1], href: m[2],
+      style: 'text-decoration: none; height: 42px; padding: 0 12px; border-radius: 10px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; ' +
+        (i === 0 ? 'background: #FFFFFF; border: 1px solid #E2E5EE; color: #0B1020; font-weight: 600' : 'color: #3A4256; font-weight: 500; border: 1px solid transparent')
+    }));
+    const kpis = [
+      { label: 'Weekly active users', value: '[#]', note: 'Live after launch' },
+      { label: 'Events this week', value: '[#]', note: '12 magazine events to review' },
+      { label: 'Check-ins this week', value: '[#]', note: 'Across [#] venues' },
+      { label: 'Active organizers', value: '[#]', note: '[#] waiting on verification' }
+    ];
+    const th = (c) => 'width: 44px; height: 44px; border-radius: 12px; background: ' + c + '; flex: 0 0 auto';
+    const flag = (bg, fg) => 'height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 700; display: flex; align-items: center; background: ' + bg + '; color: ' + fg;
+    const raw = [
+      { id: 'a', title: 'Dearborn Civic Theatre Youth Musical', meta: 'Dearborn Civic Theatre · Jan 22 – 24 · needs show title and ticket price', color: '#B8A4FF', flag: 'Needs details', fs: flag('#FFF1D6', '#7A4A00') },
+      { id: 'b', title: 'Magical Mystic', meta: 'Camp Dearborn · Sat, Dec 5 & 19 · needs times and price', color: '#4D7CFE', flag: 'Needs details', fs: flag('#FFF1D6', '#7A4A00') },
+      { id: 'c', title: 'Holiday Craft Night', meta: 'Dearborn Specials · Tue, Dec 15 · tagged Winter Holidays', color: '#FF7AB6', flag: 'Verified', fs: flag('#DDF5F1', '#0E5E56') }
+    ];
+    const queue = raw.filter((q) => done.indexOf(q.id) < 0).map((q) => ({
+      title: q.title, meta: q.meta, thumb: th(q.color), flag: q.flag, flagStyle: q.fs,
+      approve: () => this.setState({ done: done.concat([q.id]) }),
+      reject: () => this.setState({ done: done.concat([q.id]) })
+    }));
+
+    // ---- Seasons & holidays engine ----
+    const DAY = 86400000;
+    const D = (y, m, d) => new Date(y, m - 1, d);
+    const base = D(2026, 11, 11);
+    const day = st.day ?? 0;
+    const date = new Date(base.getTime() + day * DAY);
+    const fmt = (x) => x.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+    const md = (date.getMonth() + 1) * 100 + date.getDate();
+    const autoSeason = md >= 320 && md <= 620 ? 'spring' : md >= 621 && md <= 922 ? 'summer' : md >= 923 && md <= 1220 ? 'fall' : 'winter';
+    const off = st.off || [];
+    const HOL = [
+      { id: 'thanksgiving', name: 'Thanksgiving', theme: 'thanksgiving', from: D(2026, 11, 20), to: D(2026, 11, 27), window: 'Nov 20 – Nov 27', color: '#C8553D' },
+      { id: 'sbs', name: 'Small Business Saturday', theme: null, from: D(2026, 11, 28), to: D(2026, 11, 28), window: 'Nov 28 · collection only', color: '#FFC145' },
+      { id: 'christmas', name: 'Christmas & winter holidays', theme: 'christmas', from: D(2026, 12, 1), to: D(2026, 12, 26), window: 'Dec 1 – Dec 26', color: '#2E8B57' },
+      { id: 'nye', name: "New Year's Eve", theme: 'nye', from: D(2026, 12, 30), to: D(2027, 1, 1), window: 'Dec 30 – Jan 1', color: '#B8A4FF' },
+      { id: 'ramadan', name: 'Ramadan Nights', theme: 'ramadan', from: D(2027, 2, 8), to: D(2027, 3, 9), window: 'Feb 8 – Mar 9, 2027 (est.)', color: '#1F2A5C' },
+      { id: 'eid', name: 'Eid al-Fitr', theme: 'eid', from: D(2027, 3, 10), to: D(2027, 3, 12), window: 'Mar 10 – Mar 12, 2027 (est.)', color: '#2EC4B6' },
+      { id: 'heritage', name: 'Arab American Heritage Month', theme: 'heritage', from: D(2027, 4, 1), to: D(2027, 4, 30), window: 'Apr 1 – Apr 30', color: '#7BD389' },
+      { id: 'adha', name: 'Eid al-Adha', theme: 'eid', from: D(2027, 5, 16), to: D(2027, 5, 19), window: 'May 16 – May 19, 2027 (est.)', color: '#2EC4B6' },
+      { id: 'july4', name: 'July 4th', theme: 'july4', from: D(2027, 7, 1), to: D(2027, 7, 4), window: 'Jul 1 – Jul 4', color: '#4D7CFE' },
+      { id: 'halloween', name: 'Halloween', theme: 'halloween', from: D(2027, 10, 1), to: D(2027, 10, 31), window: 'Oct 1 – Oct 31', color: '#FF8A3D' }
+    ];
+    const live = HOL.find((h) => off.indexOf(h.id) < 0 && h.theme && date >= h.from && date <= h.to);
+    const auto = st.auto !== false;
+    const pvSeason = auto ? autoSeason : (st.ovSeason || autoSeason);
+    const pvHoliday = auto ? (live ? live.theme : 'none') : (st.ovHoliday || 'none');
+    const pvMode = st.pmode || 'light';
+    const SN = { spring: ['Spring', '#7BD389', 'Mar 20 – Jun 20'], summer: ['Summer', '#FFC145', 'Jun 21 – Sep 22'], fall: ['Fall', '#FF8A3D', 'Sep 23 – Dec 20'], winter: ['Winter', '#8CC8FF', 'Dec 21 – Mar 19'] };
+    const HN = { none: 'No holiday overlay', halloween: 'Halloween', thanksgiving: 'Thanksgiving', christmas: 'Christmas & winter holidays', nye: "New Year's Eve", ramadan: 'Ramadan Nights', eid: 'Eid', july4: 'July 4th', heritage: 'Heritage Month' };
+    const dayOf = (x) => Math.max(0, Math.min(364, Math.round((x.getTime() - base.getTime()) / DAY)));
+    const chipBtn = (on) => 'height: 32px; padding: 0 12px; border-radius: 99px; font: 600 12px Inter, sans-serif; cursor: pointer; ' +
+      (on ? 'background: #0B1020; color: #FFFFFF; border: 1px solid #0B1020' : 'background: #FFFFFF; color: #3A4256; border: 1px solid #D4D8E3');
+    const jumpList = [['Today', 0]].concat(HOL.filter((h) => h.theme).map((h) => [h.name.replace(' & winter holidays', '').replace('Arab American ', ''), dayOf(h.from)]));
+    const jumps = jumpList.map((j) => ({ label: j[0], go: () => this.setState({ day: j[1] }), style: chipBtn(day === j[1]) }));
+    const pill = (bg, fg) => 'display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 99px; font-size: 13px; font-weight: 700; background: ' + bg + '; color: ' + fg;
+    const seasons = Object.keys(SN).map((k) => {
+      const on = k === pvSeason;
+      return { name: SN[k][0], range: SN[k][2], status: on ? 'Showing on this date' : (k === autoSeason ? 'By date' : ''),
+        card: 'padding: 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 4px; ' + (on ? 'background: #FFF8F0; border: 2px solid #0B1020' : 'background: #F9FAFC; border: 2px solid #ECEEF4'),
+        dot: 'width: 14px; height: 14px; border-radius: 7px; background: ' + SN[k][1] };
+    });
+    const sw = (on) => 'width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 3px; cursor: pointer; display: flex; box-sizing: border-box; justify-content: ' + (on ? 'flex-end' : 'flex-start') + '; background: ' + (on ? '#0B1020' : '#C3C8D4');
+    const knob = 'width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; display: block';
+    const holidays = HOL.map((h) => {
+      const on = off.indexOf(h.id) < 0;
+      const isLive = on && h.theme && live === h && auto;
+      let status, ps;
+      if (!on) { status = 'Off'; ps = pill('#ECEEF4', '#586178'); }
+      else if (isLive) { status = 'Live on this date'; ps = pill('#DDF5F1', '#0E5E56'); }
+      else if (date > h.to) { status = 'Ended'; ps = pill('#ECEEF4', '#586178'); }
+      else { status = 'Scheduled'; ps = pill('#E4ECFF', '#1F4FA8'); }
+      return {
+        name: h.name, window: h.window, status, pill: ps, on,
+        toggleLabel: 'Turn ' + h.name + (on ? ' off' : ' on'),
+        toggle: () => this.setState({ off: on ? off.concat([h.id]) : off.filter((x) => x !== h.id) }),
+        sw: sw(on), knob,
+        chip: 'width: 22px; height: 22px; border-radius: 6px; background: ' + h.color + '; flex: 0 0 auto',
+        go: () => this.setState({ day: dayOf(h.from), auto: true }),
+        row: 'border-top: 1px solid #ECEEF4; ' + (isLive ? 'background: #F2FBF9' : '')
+      };
+    });
+    const ovSeasons = Object.keys(SN).map((k) => ({ label: SN[k][0], go: () => this.setState({ ovSeason: k }), style: chipBtn(k === pvSeason) }));
+    const ovHolidays = Object.keys(HN).map((k) => ({ label: k === 'none' ? 'None' : HN[k], go: () => this.setState({ ovHoliday: k }), style: chipBtn(k === pvHoliday) }));
+    const modes = [['light', 'Light'], ['dark', 'Dark']].map((m) => ({ label: m[1], go: () => this.setState({ pmode: m[0] }),
+      style: 'height: 28px; padding: 0 12px; border-radius: 8px; border: 0; font: 600 12px Inter, sans-serif; cursor: pointer; ' + (pvMode === m[0] ? 'background: #FFFFFF; color: #0B1020; box-shadow: 0 1px 2px rgba(11,16,32,0.15)' : 'background: transparent; color: #3A4256') }));
+
+    return {
+      menu, kpis, queue, queueCount: queue.length, queueEmpty: queue.length === 0,
+      day, setDay: (e) => this.setState({ day: Number(e.target.value) }),
+      dateLabel: fmt(date) + (day === 0 ? ' · today' : ''), jumps,
+      seasonName: SN[pvSeason][0], seasonPill: pill('#F4F5F9', '#0B1020'), seasonDot: 'width: 12px; height: 12px; border-radius: 6px; background: ' + SN[pvSeason][1],
+      holidayName: HN[pvHoliday], holidayPill: pvHoliday === 'none' ? pill('#ECEEF4', '#586178') : pill('#0B1020', '#FFFFFF'),
+      seasons, holidays, ovSeasons, ovHolidays, modes,
+      isManual: !auto, auto,
+      toggleAuto: () => this.setState({ auto: !auto, ovSeason: pvSeason, ovHoliday: pvHoliday }),
+      autoLabel: auto ? 'Auto by date' : 'Manual override',
+      autoStyle: 'height: 40px; padding: 0 14px 0 6px; border-radius: 20px; font: 600 13px Inter, sans-serif; cursor: pointer; display: flex; align-items: center; gap: 10px; ' + (auto ? 'background: #0B1020; color: #FFFFFF; border: 0' : 'background: #FFF1D6; color: #7A4A00; border: 1px solid #F0C978'),
+      autoKnob: 'width: 28px; height: 28px; border-radius: 14px; background: ' + (auto ? '#7BD389' : '#FFC145'),
+      pvMode, pvSeason, pvHoliday
+    };
+  }
+}
+</script>
+</body>
+</html>

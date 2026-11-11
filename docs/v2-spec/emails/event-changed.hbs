@@ -1,0 +1,7 @@
+{{#*inline "body"}}
+<tr><td style="padding:20px 28px 0;">
+  <div style="padding:14px 16px;border-radius:14px;background:#FFF4E5;color:#8A3508;font-size:15px;"><strong>{{change.label}}</strong><br>{{change.summary}}</div>
+</td></tr>
+{{#unless cancelled}}{{> event-block}}{{/unless}}
+{{/inline}}
+{{> layout}}

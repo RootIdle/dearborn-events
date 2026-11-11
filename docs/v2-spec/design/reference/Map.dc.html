@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Live Map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: {{t.map}}; color: {{t.text}}; font-family: Inter, sans-serif; position: relative; overflow: hidden; box-sizing: border-box">
+
+  <!-- Stylized map -->
+  <svg role="img" aria-label="Map of Dearborn with live event pins" width="390" height="844" viewBox="0 0 390 844" fill="none" style="position: absolute; inset: 0">
+    <rect width="390" height="844" fill="{{t.map}}"/>
+    <path d="M-20 620 C 60 560, 120 640, 190 580 S 300 520, 420 560" stroke="{{t.river}}" stroke-width="22" stroke-linecap="round"/>
+    <path d="M40 300 h90 v70 h-90z" fill="{{t.park}}" opacity="0.9"/>
+    <path d="M250 640 h110 v80 h-110z" fill="{{t.park}}" opacity="0.9"/>
+    <g stroke="{{t.minor}}" stroke-width="2">
+      <path d="M0 160 H390"/><path d="M0 230 H390"/><path d="M0 400 H390"/><path d="M0 470 H390"/><path d="M0 700 H390"/>
+      <path d="M60 0 V844"/><path d="M150 0 V844"/><path d="M240 0 V844"/><path d="M320 0 V844"/>
+    </g>
+    <g stroke="{{t.road}}" stroke-width="7" stroke-linecap="round">
+      <path d="M0 190 H390"/>
+      <path d="M0 330 C 120 330, 260 320, 390 345"/>
+      <path d="M0 540 H390"/>
+      <path d="M200 0 V844"/>
+    </g>
+    <g fill="{{t.label}}" font-family="Inter, sans-serif" font-size="11" font-weight="600" letter-spacing="0.08em">
+      <text x="248" y="182">WARREN AVE</text>
+      <text x="16" y="322">FORD RD</text>
+      <text x="16" y="532">MICHIGAN AVE</text>
+      <text x="40" y="640" fill="#4B6E9E">ROUGE RIVER</text>
+    </g>
+    <g fill="{{t.hood}}" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700">
+      <text x="268" y="250">EAST DEARBORN</text>
+      <text x="20" y="440">WEST DOWNTOWN</text>
+      <text x="230" y="390">FAIRLANE</text>
+    </g>
+  </svg>
+
+  <!-- Heat glows -->
+  <span aria-hidden="true" style="position: absolute; left: -10px; top: 400px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(255,90,60,0.45), rgba(255,90,60,0) 70%)"></span>
+  <span aria-hidden="true" style="position: absolute; left: 40px; top: 470px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, rgba(61,217,196,0.35), rgba(61,217,196,0) 70%)"></span>
+
+  <!-- Pins -->
+  <a href="Event.dc.html" style="text-decoration: none; position: absolute; left: 24px; top: 446px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.text}}">
+    <span style="padding: 6px 10px; border-radius: 12px; background: {{s.accent}}; color: #0B1020; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 6px rgba(255,90,60,0.22)">Ford Community &amp; PAC · [#] this week</span>
+    <span style="width: 10px; height: 10px; border-radius: 5px; background: {{s.accent}}; border: 2px solid {{t.bg}}"></span>
+  </a>
+  <a href="Event.dc.html" aria-label="MI Bright Lights at Camp Dearborn in Milford" style="text-decoration: none; position: absolute; right: 16px; top: 172px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; box-shadow: 0 6px 18px rgba(11,16,32,0.18)">
+    <span style="width: 10px; height: 10px; border-radius: 5px; background: {{s.accent}}"></span>
+    <span style="font-size: 12px; font-weight: 700">Camp Dearborn · Milford</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+  </a>
+  <a href="Event.dc.html" aria-label="Henry Ford Centennial Library" style="text-decoration: none; position: absolute; left: 238px; top: 300px; width: 30px; height: 30px; border-radius: 15px; background: #FFC145; border: 3px solid {{t.bg}}; color: {{s.accentText}}"></a>
+  <a href="Event.dc.html" aria-label="Dearborn Hills Golf Course" style="text-decoration: none; position: absolute; left: 100px; top: 250px; width: 30px; height: 30px; border-radius: 15px; background: #4D7CFE; border: 3px solid {{t.bg}}; color: {{s.accentText}}"></a>
+  <a href="Event.dc.html" aria-label="Dearborn Ice Skating Center" style="text-decoration: none; position: absolute; left: 290px; top: 660px; width: 30px; height: 30px; border-radius: 15px; background: #7BD389; border: 3px solid {{t.bg}}; color: {{s.accentText}}"></a>
+  <!-- Friend on map -->
+  <span aria-label="[Friend] is here" role="img" style="position: absolute; left: 318px; top: 222px; width: 30px; height: 30px; border-radius: 15px; background: #FF7AB6; border: 3px solid #F2F4FA; color: #0B1020; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-sizing: border-box">M</span>
+  <!-- You -->
+  <span aria-label="You are here" role="img" style="position: absolute; left: 186px; top: 420px; width: 22px; height: 22px; border-radius: 11px; background: #F2F4FA; border: 5px solid #4D7CFE; box-shadow: 0 0 0 10px rgba(77,124,254,0.2); box-sizing: border-box"></span>
+
+  <!-- Top controls -->
+  <div style="position: absolute; top: 52px; left: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px">
+    <div style="height: 50px; border-radius: 16px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; align-items: center; gap: 10px; padding: 0 16px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <label for="mq" style="position: absolute; left: -9999px">Search the map</label>
+      <input id="mq" placeholder="Search this area" style="flex: 1; background: transparent; border: 0; outline: none; color: {{t.text}}; font: 500 15px Inter, sans-serif">
+    </div>
+    <div style="display: flex; gap: 8px">
+      <button onClick="{{togglePulse}}" style="{{pulseStyle}}">
+        <span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span>Pulse</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 99px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.soft}}; font: 600 13px Inter, sans-serif; cursor: pointer">Friends</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 99px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.soft}}; font: 600 13px Inter, sans-serif; cursor: pointer">Tonight</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 99px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.soft}}; font: 600 13px Inter, sans-serif; cursor: pointer">Free</button>
+    </div>
+  </div>
+
+  <!-- Bottom sheet -->
+  <div style="position: absolute; left: 0; right: 0; bottom: 88px; padding: 10px 20px 16px; border-radius: 28px 28px 0 0; background: {{t.bg}}; border-top: 1px solid {{t.line}}; box-sizing: border-box">
+    <span aria-hidden="true" style="display: block; width: 40px; height: 5px; border-radius: 3px; background: {{t.line2}}; margin: 0 auto"></span>
+    <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">This week near you</h2>
+      <span style="font-size: 12px; color: {{t.muted}}">plus Camp Dearborn</span>
+    </div>
+    <a href="Event.dc.html" style="text-decoration: none; margin-top: 12px; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 18px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}">
+      <span style="width: 56px; height: 56px; border-radius: 14px; background: {{s.accent}}; flex: 0 0 auto"></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-size: 15px; font-weight: 600">MI Bright Lights</span>
+        <span style="font-size: 12px; color: {{t.muted}}">Milford · Opens Fri, Nov 13</span>
+        <span style="font-size: 12px; color: {{t.teal}}; font-weight: 600">[Friend] + [n] friends going</span>
+      </span>
+      <span style="height: 40px; padding: 0 14px; border-radius: 12px; background: {{t.activeBg}}; color: {{t.activeText}}; font-size: 13px; font-weight: 700; display: flex; align-items: center">Plan</span>
+    </a>
+  </div>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: {{t.bg}}; border-top: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px 6px 28px; box-sizing: border-box">
+    <a href="Main.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <a href="Trending.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>Trending</a>
+    <a href="Map.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{s.accentText}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</a>
+    <a href="Circle.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600; position: relative">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Circle
+      <span style="position: absolute; top: -2px; right: 18px; min-width: 16px; height: 16px; border-radius: 8px; background: {{s.accent}}; color: #0B1020; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="Profile.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>You</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Theme"},"season":{"editor":"enum","options":["spring","summer","fall","winter"],"default":"fall","section":"Theme"},"holiday":{"editor":"enum","options":["none","halloween","thanksgiving","christmas","nye","ramadan","eid","july4","heritage"],"default":"none","section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  theme() {
+    const p = this.props || {};
+    const light = (p.mode ?? 'dark') === 'light';
+    const season = p.season ?? 'fall';
+    const holiday = p.holiday ?? 'none';
+    const t = light
+      ? { bg: '#F4F5F9', card: '#FFFFFF', chip: '#ECEEF4', line: '#E2E5EE', line2: '#D4D8E3', text: '#0B1020', muted: '#586178', soft: '#3A4256', nav: '#5E677C', teal: '#137A70', pink: '#B0306E', activeBg: '#0B1020', activeText: '#FFFFFF', photo: '#E3E7F0', overlay: 'rgba(255,255,255,0.86)', map: '#E9ECF2', road: '#FFFFFF', minor: '#D9DEE8', river: '#B9D4F0', park: '#CFE8D5', label: '#586178', hood: '#3A4256' }
+      : { bg: '#0B1020', card: '#151B2E', chip: '#222B47', line: '#222B47', line2: '#2E3858', text: '#F2F4FA', muted: '#9AA3B8', soft: '#C9CFDD', nav: '#8790A8', teal: '#3DD9C4', pink: '#FF9CC8', activeBg: '#F2F4FA', activeText: '#0B1020', photo: '#1B2340', overlay: 'rgba(21,27,46,0.82)', map: '#0E1426', road: '#2A3558', minor: '#1D2644', river: '#16325A', park: '#13261F', label: '#6E7894', hood: '#8790A8' };
+    const A = {
+      spring: ['#7BD389', '#2E7D43', '#7BD389'], summer: ['#FFC145', '#8A5300', '#FFC145'],
+      fall: ['#FF8A3D', '#B4480E', '#FF8A3D'], winter: ['#8CC8FF', '#1F5FA8', '#8CC8FF'],
+      halloween: ['#FF8A3D', '#B4480E', '#FF8A3D'], thanksgiving: ['#F2B279', '#8A3508', '#F2B279'],
+      christmas: ['#4FBF7F', '#1E6B43', '#4FBF7F'], nye: ['#B8A4FF', '#5B3FC4', '#B8A4FF'],
+      ramadan: ['#FFC145', '#8A5300', '#FFC145'], eid: ['#2EC4B6', '#137A70', '#2EC4B6'],
+      july4: ['#4D7CFE', '#2A55C9', '#8AA8FF'], heritage: ['#7BD389', '#2E7D43', '#7BD389']
+    };
+    const a = A[holiday] || A[season] || A.fall;
+    return { t, s: { accent: a[0], accentText: light ? a[1] : a[2] }, light, season, holiday };
+  }
+  renderVals() {
+    const { t, s } = this.theme();
+    const on = !(this.state && this.state.pulseOff);
+    return {
+      t, s,
+      togglePulse: () => this.setState({ pulseOff: on }),
+      pulseStyle: 'height: 36px; padding: 0 14px; border-radius: 99px; font: 700 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px; cursor: pointer; ' +
+        (on ? 'background: ' + s.accent + '; color: #0B1020; border: 1px solid ' + s.accent : 'background: ' + t.card + '; color: ' + t.soft + '; border: 1px solid ' + t.line)
+    };
+  }
+}
+</script>
+</body>
+</html>

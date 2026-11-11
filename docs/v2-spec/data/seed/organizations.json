@@ -1,0 +1,62 @@
+[
+  {
+    "key": "camp-dearborn",
+    "name": {
+      "en": "Camp Dearborn (City of Dearborn)",
+      "ar": "كامب ديربورن (مدينة ديربورن)"
+    },
+    "phone": "248-684-6000",
+    "website": "https://campdearborn.com",
+    "verified": true
+  },
+  {
+    "key": "dearborn-civic-theatre",
+    "name": {
+      "en": "Dearborn Civic Theatre",
+      "ar": "مسرح ديربورن المدني"
+    },
+    "phone": "313-943-2354",
+    "website": "https://dearborntheater.com",
+    "verified": true
+  },
+  {
+    "key": "dearborn-specials",
+    "name": {
+      "en": "Dearborn Parks & Recreation (Dearborn Specials)",
+      "ar": "حدائق وترفيه ديربورن (Dearborn Specials)"
+    },
+    "phone": "313-943-2356",
+    "website": "https://dearborn.gov/Specials",
+    "verified": true
+  },
+  {
+    "key": "dearborn-senior-services",
+    "name": {
+      "en": "City of Dearborn Senior Services",
+      "ar": "خدمات كبار السن في مدينة ديربورن"
+    },
+    "phone": "313-943-2412",
+    "website": "https://dearborn.gov/Seniors",
+    "verified": true
+  },
+  {
+    "key": "city-of-dearborn",
+    "name": {
+      "en": "City of Dearborn",
+      "ar": "مدينة ديربورن"
+    },
+    "phone": null,
+    "website": "https://dearborn.gov",
+    "verified": true
+  },
+  {
+    "key": "aanm",
+    "name": {
+      "en": "Arab American National Museum",
+      "ar": "المتحف العربي الأمريكي الوطني"
+    },
+    "phone": null,
+    "website": null,
+    "verified": false
+  }
+]

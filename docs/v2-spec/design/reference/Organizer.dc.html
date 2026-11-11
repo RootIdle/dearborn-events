@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse Console – Organizer dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4480E}a:hover{color:#8A3508}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F9; color: #0B1020; font-family: Inter, sans-serif">
+
+  <!-- Top bar -->
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 28px; background: #FFFFFF; border-bottom: 1px solid #E2E5EE">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; background: #0B1020; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Pulse Console</span>
+    </div>
+    <nav aria-label="Role" style="display: flex; padding: 4px; border-radius: 12px; background: #ECEEF4; gap: 4px">
+      <a href="Admin.dc.html" style="text-decoration: none; height: 32px; padding: 0 14px; border-radius: 9px; color: #3A4256; font-size: 13px; font-weight: 600; display: flex; align-items: center">Admin</a>
+      <a href="Organizer.dc.html" aria-current="page" style="text-decoration: none; height: 32px; padding: 0 14px; border-radius: 9px; background: #FFFFFF; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center; box-shadow: 0 1px 2px rgba(11,16,32,0.12)">Organizer</a>
+    </nav>
+    <div style="flex: 1 1 220px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 12px; background: #F4F5F9; border: 1px solid #E2E5EE; max-width: 420px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#586178" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <label for="s" style="position: absolute; left: -9999px">Search</label>
+      <input id="s" placeholder="Search events, attendees" style="flex: 1; border: 0; background: transparent; outline: none; font: 500 14px Inter, sans-serif; color: #0B1020">
+    </div>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <a href="CreateEvent.dc.html" style="text-decoration: none; height: 40px; padding: 0 16px; border-radius: 12px; background: #0B1020; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create event</a>
+      <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 20px; background: #4D7CFE; color: #0B1020; font-family: 'Space Grotesk', sans-serif; font-weight: 700; display: flex; align-items: center; justify-content: center">CD</span>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start">
+    <!-- Side menu -->
+    <aside style="flex: 1 1 220px; max-width: 260px; padding: 24px 16px; box-sizing: border-box">
+      <div style="padding: 0 12px 14px; font-size: 12px; font-weight: 700; color: #586178; letter-spacing: 0.06em">CAMP DEARBORN</div>
+      <nav aria-label="Organizer" style="display: flex; flex-direction: column; gap: 2px">
+        <a href="Organizer.dc.html" aria-current="page" style="text-decoration: none; height: 42px; padding: 0 12px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E2E5EE; color: #0B1020; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+        <sc-for list="{{menu}}" as="m" hint-placeholder-count="6">
+          <a href="{{m.href}}" style="text-decoration: none; height: 42px; padding: 0 12px; border-radius: 10px; color: #3A4256; font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: space-between">
+            <span>{{m.label}}</span><span style="font-size: 12px; color: #586178">{{m.count}}</span></a>
+        </sc-for>
+      </nav>
+      <div style="margin: 20px 12px 0; padding: 14px; border-radius: 14px; background: #FFF4EC; border: 1px solid #F6C9A9">
+        <div style="font-size: 13px; font-weight: 700; color: #9A3C0B">Winter Holidays collection</div>
+        <p style="margin: 4px 0 10px; font-size: 12px; line-height: 1.45; color: #3A4256">Tag holiday events to appear in the Christmas overlay on Home.</p>
+        <a href="CreateEvent.dc.html" style="font-size: 12px; font-weight: 700">Tag an event</a>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <main style="flex: 999 1 560px; min-width: 0; padding: 28px 28px 48px; box-sizing: border-box">
+      <div style="max-width: 1180px; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+          <div>
+            <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Good afternoon, [Name]</h1>
+            <p style="margin: 4px 0 0; font-size: 14px; color: #586178">MI Bright Lights opens Friday and is #1 trending in Dearborn.</p>
+          </div>
+          <div role="tablist" aria-label="Range" style="display: flex; padding: 4px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E2E5EE; gap: 4px">
+            <sc-for list="{{ranges}}" as="r" hint-placeholder-count="3">
+              <button role="tab" onClick="{{r.pick}}" style="{{r.style}}">{{r.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <!-- KPI tiles -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <div style="padding: 18px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+              <div style="font-size: 13px; color: #586178; font-weight: 600">{{k.label}}</div>
+              <div style="margin-top: 8px; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; line-height: 1">{{k.value}}</div>
+              <div style="margin-top: 8px; font-size: 13px; font-weight: 600; color: #137A70">{{k.delta}}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 14px">
+          <!-- RSVP chart -->
+          <section style="flex: 2 1 460px; min-width: 0; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">New ticket RSVPs per day · MI Bright Lights</h2>
+              <span style="font-size: 13px; color: #586178">Last 14 days · hover a bar</span>
+            </div>
+            <div style="margin-top: 18px; position: relative; height: 220px; border-bottom: 1px solid #D4D8E3; display: flex; align-items: flex-end; gap: 8px; padding: 0 4px">
+              <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #E2E5EE"></div>
+              <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 110px; border-top: 1px dashed #E2E5EE"></div>
+              <span style="position: absolute; left: 0; top: -18px; font-size: 11px; color: #586178">[max]</span>
+              
+              <sc-for list="{{bars}}" as="b" hint-placeholder-count="14">
+                <div title="{{b.tip}}" style="flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; cursor: default">
+                  <span style="{{b.style}}"></span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 11px; color: #586178; padding: 0 4px"><span>Oct 31</span><span>Nov 6</span><span>Nov 13</span></div>
+            <p style="margin: 12px 0 0; font-size: 13px; color: #3A4256">Placeholder shape. Real daily RSVPs appear once the event is live.</p>
+          </section>
+
+          <!-- Discovery sources -->
+          <section style="flex: 1 1 300px; min-width: 0; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">How people found you</h2>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #586178">Share of RSVPs by source</p>
+            <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 14px">
+              <sc-for list="{{sources}}" as="x" hint-placeholder-count="5">
+                <div title="{{x.tip}}">
+                  <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">{{x.label}}</span><span style="color: #3A4256">{{x.pct}}</span></div>
+                  <div style="margin-top: 6px; height: 8px; border-radius: 4px; background: #ECEEF4"><span style="{{x.bar}}"></span></div>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </div>
+
+        <!-- Events table -->
+        <section style="padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px">
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Your events</h2>
+            <a href="CreateEvent.dc.html" style="font-size: 14px; font-weight: 600">+ New event</a>
+          </div>
+          <div style="margin-top: 12px; overflow-x: auto">
+            <table style="width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px">
+              <thead>
+                <tr style="text-align: left; color: #586178; font-size: 12px; letter-spacing: 0.04em">
+                  <th style="padding: 10px 8px; font-weight: 700">EVENT</th><th style="padding: 10px 8px; font-weight: 700">DATE</th><th style="padding: 10px 8px; font-weight: 700">STATUS</th><th style="padding: 10px 8px; font-weight: 700; text-align: right">RSVPS</th><th style="padding: 10px 8px; font-weight: 700; text-align: right">SAVES</th><th style="padding: 10px 8px; font-weight: 700"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{events}}" as="e" hint-placeholder-count="5">
+                  <tr style="border-top: 1px solid #ECEEF4">
+                    <td style="padding: 12px 8px"><span style="display: flex; align-items: center; gap: 10px"><span style="{{e.thumb}}"></span><span style="font-weight: 600">{{e.title}}</span></span></td>
+                    <td style="padding: 12px 8px; color: #3A4256">{{e.date}}</td>
+                    <td style="padding: 12px 8px"><span style="{{e.pill}}">{{e.status}}</span></td>
+                    <td style="padding: 12px 8px; text-align: right; font-variant-numeric: tabular-nums">{{e.rsvps}}</td>
+                    <td style="padding: 12px 8px; text-align: right; font-variant-numeric: tabular-nums">{{e.saves}}</td>
+                    <td style="padding: 12px 8px; text-align: right"><a href="CreateEvent.dc.html" style="font-weight: 600">Edit</a></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = (this.state && this.state.range) || '30 days';
+    const ranges = ['7 days', '30 days', 'Season'].map((l) => ({
+      label: l,
+      pick: () => this.setState({ range: l }),
+      style: 'height: 32px; padding: 0 14px; border-radius: 9px; border: 0; font: 600 13px Inter, sans-serif; cursor: pointer; ' +
+        (l === sel ? 'background: #0B1020; color: #FFFFFF' : 'background: transparent; color: #3A4256')
+    }));
+    const menu = [
+      { label: 'Events', count: '4', href: 'Organizer.dc.html' },
+      { label: 'Create event', count: '', href: 'CreateEvent.dc.html' },
+      { label: 'Attendees', count: '[#]', href: 'Organizer.dc.html' },
+      { label: 'Check-in & staff', count: '', href: 'HostMode.dc.html' },
+      { label: 'Promotions', count: '', href: 'Organizer.dc.html' },
+      { label: 'Event walls', count: '1', href: 'Organizer.dc.html' },
+      { label: 'Settings', count: '', href: 'Organizer.dc.html' }
+    ];
+    const kpis = [
+      { label: 'RSVPs', value: '[#]', delta: '[change] vs last period' },
+      { label: 'Check-ins', value: '[#]', delta: '[%] show-up rate' },
+      { label: 'Followers', value: '[#]', delta: '[#] new' },
+      { label: 'Brought by friends', value: '[%]', delta: 'Crew Plans + invites' }
+    ];
+    const vals = [42, 38, 55, 61, 48, 70, 66, 74, 92, 188, 160, 134, 121, 140];
+    const days = ['Oct 31','Nov 1','Nov 2','Nov 3','Nov 4','Nov 5','Nov 6','Nov 7','Nov 8','Nov 9','Nov 10','Nov 11','Nov 12','Nov 13'];
+    const bars = vals.map((v, i) => ({
+      tip: days[i] + ': [RSVPs]',
+      style: 'display: block; width: 100%; max-width: 28px; margin: 0 auto; height: ' + Math.round((v / 200) * 100) + '%; background: #C9CED9; border-radius: 4px 4px 0 0'
+    }));
+    const src = [['Trending', 31], ['Friends & Crew Plans', 38], ['Map / nearby', 14], ['Followers', 11], ['Search', 6]];
+    const sources = src.map((r) => ({ label: r[0], pct: '[%]', tip: r[0] + ': [%] of RSVPs', bar: 'display: block; height: 8px; border-radius: 4px; background: #C9CED9; width: ' + Math.round(r[1] / 40 * 100) + '%' }));
+    const pill = (bg, fg) => 'display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: ' + bg + '; color: ' + fg;
+    const th = (c) => 'width: 34px; height: 34px; border-radius: 9px; background: ' + c + '; flex: 0 0 auto';
+    const events = [
+      { title: 'MI Bright Lights', date: 'Nightly, Nov 13 – Dec 30', status: 'Live soon', pill: pill('#DDF5F1', '#0E5E56'), rsvps: '[#]', saves: '[#]', thumb: th('#FF8A3D') },
+      { title: 'MI Bright Lights 5K Run/Walk', date: 'Thu, Nov 12', status: 'Scheduled', pill: pill('#E4ECFF', '#1F4FA8'), rsvps: '[#]', saves: '[#]', thumb: th('#7BD389') },
+      { title: 'Santa Under the Stars', date: 'Sat, Dec 12', status: 'Scheduled', pill: pill('#E4ECFF', '#1F4FA8'), rsvps: '[#]', saves: '[#]', thumb: th('#FFC145') },
+      { title: 'Magical Mystic', date: 'Sat, Dec 5 & 19', status: 'Needs details', pill: pill('#FFF1D6', '#7A4A00'), rsvps: '[#]', saves: '[#]', thumb: th('#4D7CFE') }
+    ];
+    return { ranges, menu, kpis, bars, sources, events };
+  }
+}
+</script>
+</body>
+</html>

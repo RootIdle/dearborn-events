@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Automated emails</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2040px; height: 1640px; background: #E6E8EF; color: #0B1020; font-family: Inter, sans-serif; box-sizing: border-box; padding: 40px 60px">
+  <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -0.02em">Automated emails, personalized to each user</h1>
+  <p style="margin: 6px 0 0; font-size: 15px; color: #3A4256; max-width: 1200px">Sent in the user's language, with their name, interests, saved events and friends filled in. Bracketed fields are placeholders. Every link opens the right screen in the app, or the event's web page if the app isn't installed.</p>
+
+  <div style="margin-top: 28px; display: flex; gap: 48px; align-items: flex-start">
+    <sc-for list="{{emails}}" as="e" hint-placeholder-count="3">
+      <div style="width: 600px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="height: 28px; padding: 0 12px; border-radius: 99px; background: #0B1020; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center">{{e.tag}}</span>
+          <span style="font-size: 13px; color: #3A4256">{{e.trigger}}</span>
+        </div>
+        <div dir="{{dir}}" style="border-radius: 16px; overflow: hidden; background: #FFFFFF; box-shadow: 0 0 0 1px #D4D8E3; font-family: {{fontBody}}">
+          <!-- inbox preview -->
+          <div style="padding: 14px 20px; background: #F7F8FB; border-bottom: 1px solid #E2E5EE">
+            <div style="font-size: 12px; color: #586178">{{L.from}}</div>
+            <div style="margin-top: 4px; font-size: 16px; font-weight: 700">{{e.subject}}</div>
+            <div style="margin-top: 2px; font-size: 13px; color: #586178">{{e.preheader}}</div>
+          </div>
+          <!-- header band -->
+          <div style="padding: 22px 28px; background: #0B1020; color: #F2F4FA; display: flex; align-items: center; gap: 10px">
+            <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 9px; background: #FF8A3D; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B1020" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+            <span style="font-family: {{fontHead}}; font-size: 18px; font-weight: 700">Dearborn Pulse</span>
+          </div>
+          <div style="padding: 28px">
+            <h2 style="margin: 0; font-family: {{fontHead}}; font-size: 28px; line-height: 1.1; font-weight: 700">{{e.headline}}</h2>
+            <p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #3A4256">{{e.intro}}</p>
+
+            <!-- event block -->
+            <sc-if value="{{e.hasEvent}}" hint-placeholder-val="{{true}}">
+              <div style="margin-top: 20px; border-radius: 16px; overflow: hidden; border: 1px solid #E2E5EE">
+                <div style="{{e.poster}}">
+                  <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em">{{e.evWhenShort}}</div>
+                  <div style="margin-top: 4px; font-family: {{fontHead}}; font-size: 26px; line-height: 1.05; font-weight: 700">{{e.evTitle}}</div>
+                </div>
+                <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+                  <sc-for list="{{e.details}}" as="d" hint-placeholder-count="4">
+                    <div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.45"><span style="width: 76px; flex: 0 0 auto; font-weight: 700; color: #586178">{{d.k}}</span><span>{{d.v}}</span></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px">
+                <a href="Event.dc.html" style="text-decoration: none; height: 44px; padding: 0 18px; border-radius: 12px; background: #0B1020; color: #FFFFFF; font-size: 14px; font-weight: 700; display: flex; align-items: center">{{L.viewInApp}}</a>
+                <span style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; font-size: 14px; font-weight: 600; display: flex; align-items: center">{{L.addCal}}</span>
+                <span style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; font-size: 14px; font-weight: 600; display: flex; align-items: center">{{L.directions}}</span>
+              </div>
+            </sc-if>
+
+            <!-- personal block -->
+            <div style="margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #FFF4EC; border: 1px solid #F6C9A9">
+              <div style="font-size: 13px; font-weight: 700; color: #8A3508">{{e.personalTitle}}</div>
+              <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px">
+                <sc-for list="{{e.personal}}" as="x" hint-placeholder-count="3">
+                  <div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span style="{{x.dot}}"></span><span style="flex: 1"><b>{{x.title}}</b> <span style="color: #3A4256">{{x.meta}}</span></span></div>
+                </sc-for>
+              </div>
+            </div>
+
+            <a href="{{e.ctaHref}}" style="text-decoration: none; margin-top: 22px; height: 50px; border-radius: 14px; background: #FF8A3D; color: #0B1020; font-family: {{fontHead}}; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{e.cta}}</a>
+          </div>
+          <!-- footer -->
+          <div style="padding: 18px 28px 24px; border-top: 1px solid #E2E5EE; font-size: 12px; line-height: 1.6; color: #586178">
+            <div>{{e.why}}</div>
+            <div style="margin-top: 6px"><span style="text-decoration: underline">{{L.manage}}</span> · <span style="text-decoration: underline">{{L.unsub}}</span> · {{L.lang}}</div>
+            <div style="margin-top: 6px">Dearborn Pulse · [Mailing address]</div>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","ar"],"default":"en","section":"Language"},"$preview":{"width":2040,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ar = this.props.lang === 'ar';
+    const fontBody = ar ? "'IBM Plex Sans Arabic', Inter, sans-serif" : 'Inter, sans-serif';
+    const fontHead = ar ? "'IBM Plex Sans Arabic', sans-serif" : "'Space Grotesk', sans-serif";
+    const dot = (c) => 'width: 10px; height: 10px; border-radius: 5px; flex: 0 0 auto; background: ' + c;
+    const poster = (c) => 'padding: 18px; background: ' + c + '; color: #0B1020';
+    const L = ar ? {
+      from: 'من: Dearborn Pulse · إلى: [البريد الإلكتروني]', viewInApp: 'عرض في التطبيق', addCal: 'أضف إلى التقويم', directions: 'الاتجاهات',
+      manage: 'إدارة تفضيلات البريد', unsub: 'إلغاء الاشتراك', lang: 'English'
+    } : {
+      from: 'From: Dearborn Pulse · To: [email]', viewInApp: 'View in app', addCal: 'Add to calendar', directions: 'Get directions',
+      manage: 'Manage email preferences', unsub: 'Unsubscribe', lang: 'العربية'
+    };
+    const emails = ar ? [
+      { tag: 'مرحباً', trigger: 'يُرسل فور إكمال التسجيل', subject: 'أهلاً بك في Dearborn Pulse يا [الاسم]', preheader: 'إليك ما يحدث قريباً، مختاراً لك.',
+        headline: 'أهلاً بك يا [الاسم].', intro: 'بناءً على اهتماماتك ([اهتمام 1]، [اهتمام 2]، [اهتمام 3])، هذه أبرز الفعاليات القادمة في ديربورن.',
+        hasEvent: false, poster: '', evWhenShort: '', evTitle: '', details: [],
+        personalTitle: 'مختارة لك', personal: [
+          { title: 'MI Bright Lights', meta: '· يفتتح الجمعة 13 نوفمبر · كامب ديربورن', dot: dot('#FF8A3D') },
+          { title: 'سانتا تحت النجوم', meta: '· السبت 12 ديسمبر · 5–8:30 مساءً', dot: dot('#FFC145') },
+          { title: 'المسرحية الموسيقية للشباب', meta: '· 22–24 يناير · مسرح غيدو', dot: dot('#B8A4FF') }],
+        cta: 'افتح Dearborn Pulse', ctaHref: 'Main.dc.html', why: 'وصلتك هذه الرسالة لأنك أنشأت حساباً في Dearborn Pulse.' },
+      { tag: 'تأكيد الحضور', trigger: 'يُرسل عند الضغط على "سأحضر"', subject: 'ستحضر: MI Bright Lights', preheader: 'كل التفاصيل في مكان واحد، وأصدقاؤك ذاهبون أيضاً.',
+        headline: 'أنت مسجّل يا [الاسم].', intro: 'هذه تفاصيل فعاليتك. نرسل لك تذكيراً قبل الموعد.',
+        hasEvent: true, poster: poster('#FF8A3D'), evWhenShort: 'كل ليلة · 13 نوفمبر – 30 ديسمبر', evTitle: 'MI Bright Lights',
+        details: [{ k: 'متى', v: 'كل ليلة من 6 إلى 10 مساءً، 13 نوفمبر حتى 30 ديسمبر' }, { k: 'أين', v: 'كامب ديربورن، ميلفورد، ميشيغان' }, { k: 'التذاكر', v: 'عبر mibrightlights.com أو عند البوابة حتى نفاد الكمية' }, { k: 'الاستفسار', v: 'كامب ديربورن · 248-684-6000' }],
+        personalTitle: 'أصدقاؤك ذاهبون', personal: [
+          { title: '[صديق 1] و[صديق 2]', meta: 'و[عدد] آخرون ذاهبون', dot: dot('#FF7AB6') },
+          { title: 'على قائمتك أيضاً:', meta: 'سانتا تحت النجوم، السبت 12 ديسمبر', dot: dot('#FFC145') }],
+        cta: 'ابدأ خطة مع أصدقائك', ctaHref: 'Plan.dc.html', why: 'وصلتك هذه الرسالة لأنك سجّلت حضورك في هذه الفعالية.' },
+      { tag: 'تذكير', trigger: 'يُرسل قبل الفعالية بـ 24 ساعة', subject: 'غداً: سانتا تحت النجوم الساعة 5 مساءً', preheader: 'الحليب والبسكويت مجاناً. إليك ما تحتاج معرفته.',
+        headline: 'غداً موعدك يا [الاسم].', intro: 'قم بزيارة سانتا أثناء جولتك في MI Bright Lights مع حليب وبسكويت مجاني.',
+        hasEvent: true, poster: poster('#FFC145'), evWhenShort: 'السبت 12 ديسمبر · 5–8:30 مساءً', evTitle: 'سانتا تحت النجوم',
+        details: [{ k: 'متى', v: 'السبت 12 ديسمبر، من 5 إلى 8:30 مساءً' }, { k: 'أين', v: 'كامب ديربورن، أثناء جولة MI Bright Lights' }, { k: 'مجاناً', v: 'حليب وبسكويت' }, { k: 'صور', v: 'صور مع سانتا متاحة للشراء' }],
+        personalTitle: 'قبل أن تذهب', personal: [
+          { title: 'تحقق من أجواء المكان', meta: 'تقارير مباشرة من الحضور في التطبيق', dot: dot('#2EC4B6') },
+          { title: 'لا تستطيع الحضور؟', meta: 'حدّث حالة حضورك ليعرف أصدقاؤك', dot: dot('#B8A4FF') }],
+        cta: 'افتح الفعالية', ctaHref: 'Event.dc.html', why: 'وصلتك هذه الرسالة لأنك ستحضر هذه الفعالية.' }
+    ] : [
+      { tag: 'Welcome', trigger: 'Sent right after sign-up', subject: 'Welcome to Dearborn Pulse, [Name]', preheader: "Here's what is coming up, picked for you.",
+        headline: "You're in, [Name].", intro: 'Based on what you picked ([Interest 1], [Interest 2], [Interest 3]), here is what is coming up in Dearborn.',
+        hasEvent: false, poster: '', evWhenShort: '', evTitle: '', details: [],
+        personalTitle: 'Picked for you', personal: [
+          { title: 'MI Bright Lights', meta: '· Opens Fri, Nov 13 · Camp Dearborn', dot: dot('#FF8A3D') },
+          { title: 'Santa Under the Stars', meta: '· Sat, Dec 12 · 5–8:30 PM', dot: dot('#FFC145') },
+          { title: 'Civic Theatre Youth Musical', meta: '· Jan 22–24 · Guido Theater', dot: dot('#B8A4FF') }],
+        cta: 'Open Dearborn Pulse', ctaHref: 'Main.dc.html', why: 'You are getting this because you created a Dearborn Pulse account.' },
+      { tag: 'RSVP confirmation', trigger: "Sent when someone taps I'm going", subject: "You're going: MI Bright Lights", preheader: 'All the details in one place, and your friends are going too.',
+        headline: "You're on the list, [Name].", intro: "Here are your event details. We'll send a reminder before you go.",
+        hasEvent: true, poster: poster('#FF8A3D'), evWhenShort: 'NIGHTLY · NOV 13 – DEC 30', evTitle: 'MI Bright Lights',
+        details: [{ k: 'When', v: 'Nightly, 6–10 PM, Nov 13 to Dec 30' }, { k: 'Where', v: 'Camp Dearborn, Milford, MI' }, { k: 'Tickets', v: 'Online at mibrightlights.com, or at the gate while supplies last' }, { k: 'Questions', v: 'Camp Dearborn · 248-684-6000' }],
+        personalTitle: 'Your friends are going', personal: [
+          { title: '[Friend 1] and [Friend 2]', meta: '+ [n] more friends going', dot: dot('#FF7AB6') },
+          { title: 'Also on your list:', meta: 'Santa Under the Stars, Sat, Dec 12', dot: dot('#FFC145') }],
+        cta: 'Start a crew plan', ctaHref: 'Plan.dc.html', why: "You are getting this because you RSVP'd to this event." },
+      { tag: 'Reminder', trigger: 'Sent 24 hours before the event', subject: 'Tomorrow: Santa Under the Stars at 5 PM', preheader: 'Milk and cookies are on the house. Here is what to know.',
+        headline: "Tomorrow's the night, [Name].", intro: 'Stop by and see Santa during your MI Bright Lights visit, with complimentary milk and cookies.',
+        hasEvent: true, poster: poster('#FFC145'), evWhenShort: 'SAT, DEC 12 · 5–8:30 PM', evTitle: 'Santa Under the Stars',
+        details: [{ k: 'When', v: 'Saturday, Dec 12, 5–8:30 PM' }, { k: 'Where', v: 'Camp Dearborn, during your MI Bright Lights visit' }, { k: 'Free', v: 'Milk and cookies' }, { k: 'Photos', v: 'Photos with Santa available to buy' }],
+        personalTitle: 'Before you go', personal: [
+          { title: 'Check the vibe', meta: 'live crowd reports from people there, in the app', dot: dot('#2EC4B6') },
+          { title: "Can't make it?", meta: 'update your RSVP so your friends know', dot: dot('#B8A4FF') }],
+        cta: 'Open the event', ctaHref: 'Event.dc.html', why: "You are getting this because you're going to this event." }
+    ];
+    return { emails, L, dir: ar ? 'rtl' : 'ltr', fontBody, fontHead };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1000px; background: #E6E8EF; color: #0B1020; font-family: Inter, sans-serif; box-sizing: border-box; padding: 40px 60px; display: flex; gap: 60px; align-items: flex-start">
+
+  <!-- Lock screen -->
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Push notifications</div>
+    <div style="width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #0B1020; position: relative; color: #F2F4FA; box-sizing: border-box; padding: 70px 14px 0">
+      <svg width="390" height="844" viewBox="0 0 390 844" fill="none" aria-hidden="true" style="position: absolute; inset: 0">
+        <circle cx="300" cy="700" r="240" fill="#FF8A3D" fill-opacity="0.18"/><circle cx="60" cy="760" r="160" fill="#3DD9C4" fill-opacity="0.12"/><circle cx="330" cy="120" r="90" fill="#FFC145" fill-opacity="0.1"/>
+      </svg>
+      <div style="position: relative; text-align: center">
+        <div style="font-size: 15px; font-weight: 600; color: #C9CFDD">Wednesday, November 11</div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 84px; font-weight: 600; line-height: 1; margin-top: 4px">6:42</div>
+      </div>
+      <div style="position: relative; margin-top: 36px; display: flex; flex-direction: column; gap: 10px">
+        <sc-for list="{{pushes}}" as="p" hint-placeholder-count="5">
+          <div dir="{{p.dir}}" style="{{p.card}}">
+            <span aria-hidden="true" style="width: 38px; height: 38px; border-radius: 10px; background: #0B1020; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+            <div style="flex: 1; min-width: 0">
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 700">{{p.title}}</span><span style="font-size: 12px; color: #586178; white-space: nowrap">{{p.time}}</span></div>
+              <div style="margin-top: 2px; font-size: 14px; line-height: 1.35; color: #2A3145">{{p.body}}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-app activity -->
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">In-app activity</div>
+    <div style="width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #F4F5F9; position: relative; box-sizing: border-box; box-shadow: 0 0 0 1px #D4D8E3">
+      <div style="padding: 56px 20px 0; display: flex; align-items: center; justify-content: space-between">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700">Activity</h1>
+        <a href="Profile.dc.html" style="text-decoration: none; font-size: 14px; font-weight: 600; color: #B4480E">Settings</a>
+      </div>
+      <div role="tablist" aria-label="Filter" style="margin: 14px 20px 0; padding: 4px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E2E5EE; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button role="tab" onClick="{{t.go}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+      </div>
+      <div style="padding: 14px 20px 0; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-if value="{{i.hasHead}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 700; color: #586178; letter-spacing: 0.06em; margin-top: 6px">{{i.head}}</div></sc-if>
+            <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E2E5EE">
+              <span style="{{i.av}}">{{i.ini}}</span>
+              <div style="flex: 1; min-width: 0"><div style="font-size: 14px; line-height: 1.35">{{i.text}}</div><div style="margin-top: 2px; font-size: 12px; color: #586178">{{i.time}}</div></div>
+              <sc-if value="{{i.hasAction}}" hint-placeholder-val="{{true}}"><a href="{{i.href}}" style="text-decoration: none; height: 34px; padding: 0 12px; border-radius: 10px; background: #0B1020; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center">{{i.action}}</a></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules -->
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 16px">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Rules that keep it from getting spammy</div>
+    <div style="padding: 24px; border-radius: 24px; background: #FFFFFF; border: 1px solid #D4D8E3; display: flex; flex-direction: column; gap: 16px">
+      <sc-for list="{{rules}}" as="r" hint-placeholder-count="7">
+        <div style="display: flex; gap: 14px; align-items: flex-start">
+          <span style="{{r.dot}}"></span>
+          <div><div style="font-size: 15px; font-weight: 700">{{r.title}}</div><div style="margin-top: 2px; font-size: 14px; line-height: 1.5; color: #3A4256">{{r.body}}</div></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const card = (ar) => 'display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 20px; background: rgba(244,245,249,0.94); color: #0B1020; ' + (ar ? "font-family: 'IBM Plex Sans Arabic', sans-serif" : '');
+    const P = [
+      ['[Friend] + [n] friends are going', 'MI Bright Lights opens Friday at Camp Dearborn. Tap to see the event.', 'now', false],
+      ['Your crew plan closes in [time]', 'Holiday night out: Santa night is winning, [n] votes to [n].', '[time]', false],
+      ['[صديق] و[عدد] أصدقاء ذاهبون', 'يفتتح MI Bright Lights يوم الجمعة في كامب ديربورن. اضغط لعرض الفعالية.', 'الآن', true],
+      ['Starts in 2 hours: Art Daze', '6 PM at the Ford Community & Performing Arts Center. You saved this.', '4:00 PM', false],
+      ['Winter Holidays are here', 'New stamps, new lights. See what is on this week.', 'Dec 1', false]
+    ];
+    const pushes = P.map((p) => ({ title: p[0], body: p[1], time: p[2], dir: p[3] ? 'rtl' : 'ltr', card: card(p[3]) }));
+    const sel = (this.state && this.state.tab) || 'All';
+    const tabs = ['All', 'Friends', 'Events'].map((l) => ({ label: l, go: () => this.setState({ tab: l }),
+      style: 'height: 36px; border-radius: 9px; border: 0; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (l === sel ? 'background: #0B1020; color: #FFFFFF' : 'background: transparent; color: #3A4256') }));
+    const av = (c) => 'width: 40px; height: 40px; border-radius: 20px; background: ' + c + '; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto';
+    const sq = (c) => 'width: 40px; height: 40px; border-radius: 12px; background: ' + c + '; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto';
+    const ALL = [
+      { kind: 'Friends', head: 'TODAY', ini: '2', av: av('#3DD9C4'), text: '[Friend 2] invited you to Holiday night out. Voting closes at [time].', time: '[time]', action: 'Vote', href: 'Plan.dc.html' },
+      { kind: 'Friends', ini: '1', av: av('#FF7AB6'), text: '[Friend 1] and [n] friends are going to MI Bright Lights.', time: '[time]', action: 'Join', href: 'Event.dc.html' },
+      { kind: 'Events', ini: 'CD', av: sq('#FF8A3D'), text: 'Camp Dearborn posted: Santa Under the Stars is Dec 12, 5 to 8:30 PM.', time: '[time]', action: 'See', href: 'Event.dc.html' },
+      { kind: 'Events', head: 'THIS WEEK', ini: '★', av: sq('#FFC145'), text: 'You earned the Harvest Moon stamp. [n] neighborhoods left this season.', time: '[time]', action: '', href: '' },
+      { kind: 'Friends', ini: '3', av: av('#FFC145'), text: '[Friend 3] started following you.', time: '[time]', action: 'Follow', href: 'Circle.dc.html' },
+      { kind: 'Events', ini: 'DS', av: sq('#2EC4B6'), text: 'Art Daze on Nov 17 needs registration 48 hours ahead.', time: '[time]', action: 'Register', href: 'Event.dc.html' }
+    ];
+    const list = ALL.filter((x) => sel === 'All' || x.kind === sel);
+    const items = list.map((x, k) => Object.assign({}, x, { hasHead: sel === 'All' && !!x.head, hasAction: !!x.action }));
+    const dot = (c) => 'width: 12px; height: 12px; border-radius: 6px; margin-top: 5px; flex: 0 0 auto; background: ' + c;
+    const rules = [
+      { title: 'Friends first', body: 'The pushes that bring people back are about friends: invites, votes, who is going. Those get the highest priority.', dot: dot('#FF7AB6') },
+      { title: 'Daily cap', body: 'No more than 2 social pushes a day and 1 promotional push a week. Extras wait in Activity.', dot: dot('#FF8A3D') },
+      { title: 'Bundle, don’t spam', body: '"[Friend] + [n] friends are going" is one push, not one per friend.', dot: dot('#FFC145') },
+      { title: 'Quiet hours', body: 'Nothing between 10 PM and 8 AM except a crew plan you are in. During Ramadan, quiet hours shift later so Ramadan Nights events can still reach people after iftar.', dot: dot('#4D7CFE') },
+      { title: 'In their language', body: 'Every push is sent in the language the person chose in onboarding, English or Arabic.', dot: dot('#2EC4B6') },
+      { title: 'Easy to tune', body: 'Each type has its own switch in Settings, and every push links to the exact screen it mentions.', dot: dot('#7BD389') },
+      { title: 'Organizers can’t blast', body: 'Organizer updates only reach people who RSVP’d or follow them, and count against the daily cap.', dot: dot('#B8A4FF') }
+    ];
+    return { pushes, tabs, items, rules };
+  }
+}
+</script>
+</body>
+</html>

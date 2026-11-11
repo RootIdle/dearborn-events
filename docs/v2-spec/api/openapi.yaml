@@ -1,0 +1,694 @@
+openapi: 3.1.0
+info:
+  title: Dearborn Pulse API
+  version: 0.1.0
+  description: |
+    REST API for the Dearborn Pulse app and web console. All responses honor
+    Accept-Language (en | ar). Times are ISO 8601 with offset; event logic uses
+    America/Detroit. Roles are enforced on the server for every request.
+servers:
+  - url: https://api.[app domain]/v1
+  - url: http://localhost:3000/v1
+security:
+  - bearer: []
+tags:
+  - name: auth
+  - name: app
+  - name: social
+  - name: console
+
+paths:
+  /auth/otp/request:
+    post:
+      tags: [auth]
+      security: []
+      summary: Send a one-time code by SMS or email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone: { type: string }
+                email: { type: string, format: email }
+      responses:
+        '204': { description: Code sent }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/otp/verify:
+    post:
+      tags: [auth]
+      security: []
+      summary: Exchange the code for tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                phone: { type: string }
+                email: { type: string, format: email }
+                code: { type: string }
+      responses:
+        '200': { description: Signed in, content: { application/json: { schema: { $ref: '#/components/schemas/Tokens' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses:
+        '200': { description: New tokens, content: { application/json: { schema: { $ref: '#/components/schemas/Tokens' } } } }
+
+  /feed/home:
+    get:
+      tags: [app]
+      summary: Home sections plus the active theme
+      responses:
+        '200':
+          description: Home feed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  theme: { $ref: '#/components/schemas/Theme' }
+                  live_now: { type: array, items: { $ref: '#/components/schemas/EventCard' } }
+                  trending: { type: array, items: { $ref: '#/components/schemas/EventCard' } }
+                  circle_going: { type: array, items: { $ref: '#/components/schemas/EventCard' } }
+                  picks: { type: array, items: { $ref: '#/components/schemas/EventCard' } }
+                  date_tba: { type: array, items: { $ref: '#/components/schemas/EventCard' } }
+  /theme/active:
+    get:
+      tags: [app]
+      security: []
+      summary: Resolved season and holiday overlay for a date
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: Defaults to today in America/Detroit }
+      responses:
+        '200': { description: Theme, content: { application/json: { schema: { $ref: '#/components/schemas/Theme' } } } }
+  /events:
+    get:
+      tags: [app]
+      summary: Search published events
+      parameters:
+        - { name: near, in: query, schema: { type: string }, description: 'lat,lng' }
+        - { name: radius_km, in: query, schema: { type: number, default: 10 } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: collection, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/cursor' }
+        - { $ref: '#/components/parameters/limit' }
+      responses:
+        '200': { description: Page of events, content: { application/json: { schema: { $ref: '#/components/schemas/EventPage' } } } }
+  /events/{id}:
+    get:
+      tags: [app]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Event detail, content: { application/json: { schema: { $ref: '#/components/schemas/EventDetail' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /events/{id}/rsvp:
+    put:
+      tags: [app]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [occurrence_id, state]
+              properties:
+                occurrence_id: { type: string, format: uuid }
+                state: { type: string, enum: [going, interested] }
+                visibility: { type: string, enum: [friends, private], default: friends }
+      responses:
+        '200': { description: RSVP saved; RSVP confirmation email queued when state is going }
+    delete:
+      tags: [app]
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+        - { name: occurrence_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: RSVP removed; pending reminder cancelled }
+  /trending:
+    get:
+      tags: [app]
+      parameters:
+        - { name: range, in: query, schema: { type: string, enum: [today, weekend, month], default: today } }
+      responses:
+        '200':
+          description: Ranked list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/EventCard'
+                    - type: object
+                      properties:
+                        rank: { type: integer }
+                        rank_change: { type: ['integer', 'null'], description: 'Null means new' }
+  /occurrences/{id}/checkins:
+    post:
+      tags: [app]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [geofence, ticket_scan, manual] }
+                lat: { type: number }
+                lng: { type: number }
+                ticket_code: { type: string, description: Host mode scan }
+                user_id: { type: string, format: uuid, description: Host mode scan target }
+      responses:
+        '201': { description: Checked in; returns stamps earned }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Already checked in }
+  /plans:
+    get:
+      tags: [social]
+      responses:
+        '200': { description: My plans, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Plan' } } } } }
+    post:
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, occurrence_ids, closes_at]
+              properties:
+                title: { type: string }
+                occurrence_ids: { type: array, minItems: 2, maxItems: 3, items: { type: string, format: uuid } }
+                closes_at: { type: string, format: date-time }
+                invite_user_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }
+  /plans/{id}:
+    get:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Plan, content: { application/json: { schema: { $ref: '#/components/schemas/Plan' } } } }
+  /plans/{id}/votes:
+    put:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [option_id], properties: { option_id: { type: string, format: uuid } } }
+      responses:
+        '200': { description: Vote saved }
+  /plans/{id}/lock:
+    post:
+      tags: [social]
+      summary: Owner locks early
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Locked }
+  /plans/{id}/rides:
+    get:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Ride offers }
+    post:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                offer_seats: { type: integer, minimum: 1, maximum: 8 }
+                claim_ride_id: { type: string, format: uuid }
+      responses:
+        '200': { description: Offer or claim saved }
+        '403': { description: Teens cannot use rides }
+  /posts:
+    get:
+      tags: [social]
+      parameters:
+        - { name: scope, in: query, required: true, schema: { type: string, enum: [circle] } }
+        - { $ref: '#/components/parameters/cursor' }
+      responses:
+        '200': { description: Feed, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Post' } } } } }
+    post:
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope]
+              properties:
+                scope: { type: string, enum: [circle, event_wall, moment] }
+                event_id: { type: string, format: uuid }
+                body: { type: string, maxLength: 1000 }
+                media_asset_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '201': { description: Created }
+  /posts/{id}:
+    get:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Post, content: { application/json: { schema: { $ref: '#/components/schemas/Post' } } } }
+  /events/{id}/wall:
+    get:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Wall posts }
+        '403': { description: RSVP required }
+  /posts/{id}/reports:
+    post:
+      tags: [social]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string } } }
+      responses:
+        '201': { description: Reported; post auto-hidden at 3 reports }
+  /me/passport:
+    get:
+      tags: [app]
+      responses:
+        '200': { description: 'Stamps, streak and friends leaderboard' }
+  /me/preferences:
+    get:
+      tags: [app]
+      responses:
+        '200': { description: Preferences, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } }
+    put:
+      tags: [app]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Preferences' }
+      responses:
+        '200': { description: Saved }
+  /me/activity:
+    get:
+      tags: [app]
+      parameters: [ { $ref: '#/components/parameters/cursor' } ]
+      responses:
+        '200': { description: Activity list, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Notification' } } } } }
+  /me/push-tokens:
+    post:
+      tags: [app]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string }
+                platform: { type: string, enum: [ios, android] }
+      responses:
+        '204': { description: Registered }
+    delete:
+      tags: [app]
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed }
+  /me:
+    delete:
+      tags: [app]
+      summary: Delete account (personal data removed within 30 days)
+      responses:
+        '202': { description: Scheduled }
+
+  /console/events:
+    post:
+      tags: [console]
+      summary: Create an event. Server decides publish or review from the caller's role and org verification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventInput' }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/EventDetail' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /console/events/{id}:
+    patch:
+      tags: [console]
+      summary: Edit or cancel. A time or place change on an event with RSVPs triggers the changed push and email.
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventInput' }
+      responses:
+        '200': { description: Updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /console/review-queue:
+    get:
+      tags: [console]
+      responses:
+        '200': { description: Pending events and flagged duplicates, content: { application/json: { schema: { $ref: '#/components/schemas/EventPage' } } } }
+  /console/review-queue/{id}/approve:
+    post:
+      tags: [console]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Published; AuditLog written }
+  /console/review-queue/{id}/decline:
+    post:
+      tags: [console]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string } } }
+      responses:
+        '200': { description: Declined; organizer notified; AuditLog written }
+  /console/sources:
+    get:
+      tags: [console]
+      responses:
+        '200': { description: Sources with status and last sync }
+    post:
+      tags: [console]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, name]
+              properties:
+                type: { type: string, enum: [city_ics, ticketmaster, eventbrite] }
+                name: { type: string }
+                config: { type: object }
+      responses:
+        '201': { description: Created }
+  /console/sources/{id}/sync:
+    post:
+      tags: [console]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '202': { description: Sync job queued }
+  /console/imports:
+    post:
+      tags: [console]
+      summary: Upload a PDF, CSV or ICS file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '202': { description: ImportJob created, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
+  /console/imports/{id}:
+    get:
+      tags: [console]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses:
+        '200': { description: Parsed rows, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
+  /console/imports/{id}/publish:
+    post:
+      tags: [console]
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [row_ids], properties: { row_ids: { type: array, items: { type: string, format: uuid } } } }
+      responses:
+        '200': { description: Rows published; duplicates skipped and reported }
+  /console/seasons:
+    get:
+      tags: [console]
+      responses: { '200': { description: Season rows } }
+    put:
+      tags: [console]
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+      responses: { '200': { description: Saved } }
+  /console/holidays:
+    get:
+      tags: [console]
+      responses: { '200': { description: Holiday overlay rows } }
+    put:
+      tags: [console]
+      requestBody: { required: true, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/HolidayOverlay' } } } } }
+      responses: { '200': { description: Saved } }
+  /console/theme-override:
+    get:
+      tags: [console]
+      responses: { '200': { description: Current override } }
+    put:
+      tags: [console]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                active: { type: boolean }
+                season_key: { type: string, enum: [spring, summer, fall, winter] }
+                holiday_key: { type: ['string', 'null'] }
+      responses: { '200': { description: Saved } }
+  /console/analytics/{metric}:
+    get:
+      tags: [console]
+      parameters:
+        - { name: metric, in: path, required: true, schema: { type: string, enum: [overview, rsvps, checkins, sources, notifications] } }
+        - { name: org_id, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses: { '200': { description: Metric series } }
+
+webhooks:
+  event.published:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventDetail' }
+      responses: { '200': { description: Received } }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string } }
+    cursor: { name: cursor, in: query, schema: { type: string } }
+    limit: { name: limit, in: query, schema: { type: integer, maximum: 50, default: 20 } }
+  responses:
+    Unauthorized: { description: Not signed in }
+    Forbidden: { description: Role does not allow this }
+    NotFound: { description: Not found }
+    RateLimited: { description: Too many requests }
+  schemas:
+    Localized:
+      type: object
+      properties:
+        en: { type: ['string', 'null'] }
+        ar: { type: ['string', 'null'] }
+    Tokens:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_in: { type: integer }
+    Theme:
+      type: object
+      required: [season, accent, accent_text_light, accent_text_dark, source]
+      properties:
+        date: { type: string, format: date }
+        season: { type: string, enum: [spring, summer, fall, winter] }
+        holiday: { type: ['string', 'null'], description: theme key of the active overlay }
+        holiday_key: { type: ['string', 'null'] }
+        source: { type: string, enum: [override, holiday, season] }
+        accent: { type: string }
+        accent_text_light: { type: string }
+        accent_text_dark: { type: string }
+        banner: { $ref: '#/components/schemas/Localized' }
+        collection_key: { type: ['string', 'null'] }
+        refresh_at: { type: string, format: date-time, description: Next local midnight }
+    Occurrence:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        start_at: { type: string, format: date-time }
+        end_at: { type: ['string', 'null'], format: date-time }
+        time_known: { type: boolean }
+        cancelled: { type: boolean }
+    Venue:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { $ref: '#/components/schemas/Localized' }
+        address: { type: ['string', 'null'] }
+        city: { type: string }
+        lat: { type: ['number', 'null'] }
+        lng: { type: ['number', 'null'] }
+        off_map: { type: boolean }
+    EventCard:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string, description: Already localized by Accept-Language }
+        title_fallback: { type: boolean, description: true when Arabic was missing and English is shown }
+        category: { type: string }
+        next_occurrence: { $ref: '#/components/schemas/Occurrence' }
+        venue_name: { type: string }
+        date_status: { type: string, enum: [confirmed, tba] }
+        poster_color: { type: ['string', 'null'] }
+        cover_url: { type: ['string', 'null'] }
+        friends_going: { type: integer }
+        friend_avatars: { type: array, maxItems: 3, items: { type: string } }
+        my_rsvp: { type: ['string', 'null'], enum: [going, interested, null] }
+    EventDetail:
+      allOf:
+        - $ref: '#/components/schemas/EventCard'
+        - type: object
+          properties:
+            description: { type: ['string', 'null'] }
+            occurrences: { type: array, items: { $ref: '#/components/schemas/Occurrence' } }
+            venue: { $ref: '#/components/schemas/Venue' }
+            organization: { type: object, properties: { id: { type: string }, name: { type: string }, verified: { type: boolean }, phone: { type: ['string', 'null'] }, website: { type: ['string', 'null'] } } }
+            price_text: { type: ['string', 'null'] }
+            ticket_url: { type: ['string', 'null'] }
+            registration_text: { type: ['string', 'null'] }
+            needs: { type: array, items: { type: string } }
+            status: { type: string, enum: [draft, pending_review, published, declined, cancelled, ended] }
+            vibe: { type: ['object', 'null'], description: 'Null until 10 reports in 30 minutes', properties: { crowd: { type: number }, line: { type: number }, energy: { type: number }, reports: { type: integer } } }
+            collections: { type: array, items: { type: string } }
+    EventPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/EventCard' } }
+        next_cursor: { type: ['string', 'null'] }
+    EventInput:
+      type: object
+      properties:
+        title: { $ref: '#/components/schemas/Localized' }
+        description: { $ref: '#/components/schemas/Localized' }
+        category: { type: string }
+        organization_id: { type: string, format: uuid }
+        venue_id: { type: string, format: uuid }
+        occurrences: { type: array, items: { type: object, properties: { start_local: { type: string }, end_local: { type: ['string', 'null'] } } } }
+        recurrence: { type: ['object', 'null'], properties: { rrule: { type: string }, dtstart_local: { type: string }, exdates: { type: array, items: { type: string, format: date } } } }
+        price_text: { $ref: '#/components/schemas/Localized' }
+        price_min: { type: ['number', 'null'] }
+        price_max: { type: ['number', 'null'] }
+        ticket_url: { type: ['string', 'null'] }
+        registration_text: { $ref: '#/components/schemas/Localized' }
+        collections: { type: array, items: { type: string } }
+        cover_asset_id: { type: ['string', 'null'] }
+        date_status: { type: string, enum: [confirmed, tba] }
+        status: { type: string, enum: [draft, cancelled], description: Only draft or cancelled may be set directly }
+    Plan:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        owner_id: { type: string, format: uuid }
+        closes_at: { type: string, format: date-time }
+        options: { type: array, items: { type: object, properties: { id: { type: string }, event: { $ref: '#/components/schemas/EventCard' }, votes: { type: integer } } } }
+        my_vote: { type: ['string', 'null'] }
+        locked_option_id: { type: ['string', 'null'] }
+        meetup_text: { type: ['string', 'null'] }
+        members: { type: array, items: { type: string } }
+    Post:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        author: { type: object, properties: { id: { type: string }, display_name: { type: string } } }
+        scope: { type: string, enum: [circle, event_wall, moment] }
+        kind: { type: string, enum: [checkin, going_together, poll, badge, text, moment] }
+        body: { type: ['string', 'null'] }
+        event: { $ref: '#/components/schemas/EventCard' }
+        action: { type: ['string', 'null'], enum: [join, vote, going, null] }
+        expires_at: { type: ['string', 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    Preferences:
+      type: object
+      properties:
+        locale: { type: string, enum: [en, ar] }
+        theme_pref: { type: string, enum: [light, dark, system] }
+        interests: { type: array, items: { type: string } }
+        home_neighborhoods: { type: array, items: { type: string } }
+        location_consent: { type: boolean }
+        hide_from_friends_going: { type: boolean }
+        notif_prefs:
+          type: object
+          description: Per notification type, channels enabled
+          additionalProperties: { type: object, properties: { push: { type: boolean }, email: { type: boolean } } }
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        body: { type: string }
+        link: { type: string }
+        pushed: { type: boolean }
+        read_at: { type: ['string', 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    HolidayOverlay:
+      type: object
+      properties:
+        key: { type: string }
+        name: { $ref: '#/components/schemas/Localized' }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        theme_key: { type: ['string', 'null'] }
+        enabled: { type: boolean }
+        estimated: { type: boolean }
+        collection_only: { type: boolean }
+    ImportJob:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [uploaded, parsing, ready, published, failed] }
+        summary: { type: object, properties: { rows: { type: integer }, duplicates: { type: integer }, skipped_past: { type: integer } } }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              parsed: { $ref: '#/components/schemas/EventInput' }
+              confidence: { type: number }
+              needs: { type: array, items: { type: string } }
+              duplicate_of: { type: ['string', 'null'] }
+              include: { type: boolean }

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pulse Console – Event sources</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4480E}a:hover{color:#8A3508}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F9; color: #0B1020; font-family: Inter, sans-serif">
+
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 28px; background: #0B1020; color: #F2F4FA">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; background: #FF8A3D; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B1020" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Pulse Console</span>
+    </div>
+    <nav aria-label="Role" style="display: flex; padding: 4px; border-radius: 12px; background: #151B2E; gap: 4px">
+      <a href="Admin.dc.html" style="text-decoration: none; height: 32px; padding: 0 14px; border-radius: 9px; background: #F2F4FA; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center">Admin</a>
+      <a href="Organizer.dc.html" style="text-decoration: none; height: 32px; padding: 0 14px; border-radius: 9px; color: #C9CFDD; font-size: 13px; font-weight: 600; display: flex; align-items: center">View as organizer</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 13px; color: #9AA3B8">Super admin</span>
+      <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 20px; background: #FFC145; color: #0B1020; font-family: 'Space Grotesk', sans-serif; font-weight: 700; display: flex; align-items: center; justify-content: center">W</span>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start">
+    <aside style="flex: 1 1 220px; max-width: 260px; padding: 24px 16px; box-sizing: border-box">
+      <nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{menu}}" as="m" hint-placeholder-count="10">
+          <a href="{{m.href}}" style="{{m.style}}"><span>{{m.label}}</span><sc-if value="{{m.hasBadge}}" hint-placeholder-val="{{false}}"><span style="min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #FF8A3D; color: #0B1020; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{m.badge}}</span></sc-if></a>
+        </sc-for>
+      </nav>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 28px 28px 48px; box-sizing: border-box">
+      <div style="max-width: 1180px; display: flex; flex-direction: column; gap: 22px">
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+          <div>
+            <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Event sources</h1>
+            <p style="margin: 4px 0 0; font-size: 14px; color: #586178">Everything that feeds the app, plus imports waiting for review and events you add yourself.</p>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <a href="#import" style="text-decoration: none; height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font-size: 14px; font-weight: 600; display: flex; align-items: center">Import a file</a>
+            <a href="#add" style="text-decoration: none; height: 40px; padding: 0 16px; border-radius: 12px; background: #0B1020; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add event</a>
+          </div>
+        </div>
+
+        <!-- Pipeline -->
+        <ol aria-label="How events flow" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
+          <sc-for list="{{steps}}" as="p" hint-placeholder-count="5">
+            <li style="padding: 12px 14px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E2E5EE">
+              <div style="font-size: 12px; font-weight: 700; color: #586178">{{p.n}}</div>
+              <div style="margin-top: 2px; font-size: 14px; font-weight: 700">{{p.t}}</div>
+              <div style="margin-top: 2px; font-size: 12px; line-height: 1.4; color: #3A4256">{{p.d}}</div>
+            </li>
+          </sc-for>
+        </ol>
+
+        <!-- Sources -->
+        <section>
+          <h2 style="margin: 0 0 12px; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Connected sources</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+            <sc-for list="{{sources}}" as="s" hint-placeholder-count="6">
+              <div style="padding: 18px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <span style="{{s.icon}}">{{s.ini}}</span>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 15px; font-weight: 700">{{s.name}}</div>
+                    <div style="font-size: 12px; color: #586178">{{s.kind}}</div>
+                  </div>
+                  <span style="{{s.pill}}">{{s.status}}</span>
+                </div>
+                <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #3A4256">{{s.desc}}</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+                  <span style="font-size: 12px; color: #586178">{{s.meta}}</span>
+                  <button onClick="{{s.act}}" style="{{s.btnStyle}}">{{s.btn}}</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <!-- Import review -->
+        <section id="import" style="padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+            <div>
+              <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #586178">IMPORT REVIEW · PDF</div>
+              <h2 style="margin: 4px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Discover Dearborn magazine, Fall 2026 – Winter 2027</h2>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #3A4256">12 upcoming events found · 3 past events skipped · <b>{{needsCount}} need details</b> before they look complete in the app</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button onClick="{{selectAll}}" style="height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 14px Inter, sans-serif; cursor: pointer">{{selectAllLabel}}</button>
+              <button onClick="{{publish}}" style="{{publishStyle}}">{{publishLabel}}</button>
+            </div>
+          </div>
+          <div style="margin-top: 14px; overflow-x: auto">
+            <table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px">
+              <thead>
+                <tr style="text-align: left; color: #586178; font-size: 12px; letter-spacing: 0.04em">
+                  <th style="padding: 10px 8px; width: 40px"><span style="position: absolute; left: -9999px">Select</span></th>
+                  <th style="padding: 10px 8px; font-weight: 700">EVENT</th><th style="padding: 10px 8px; font-weight: 700">WHEN</th><th style="padding: 10px 8px; font-weight: 700">WHERE</th><th style="padding: 10px 8px; font-weight: 700">PRICE</th><th style="padding: 10px 8px; font-weight: 700">STATUS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+                  <tr style="border-top: 1px solid #ECEEF4; vertical-align: top">
+                    <td style="padding: 12px 8px"><button role="checkbox" aria-checked="{{r.sel}}" aria-label="{{r.selLabel}}" onClick="{{r.toggle}}" style="{{r.box}}">{{r.check}}</button></td>
+                    <td style="padding: 12px 8px; min-width: 220px">
+                      <div style="display: flex; align-items: center; gap: 10px"><span style="{{r.dot}}"></span><span style="font-weight: 600">{{r.title}}</span></div>
+                      <div style="margin: 6px 0 0 20px; display: flex; flex-wrap: wrap; gap: 6px">
+                        <span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #ECEEF4; color: #3A4256; font-size: 11px; font-weight: 700; display: flex; align-items: center">{{r.cat}}</span>
+                        <sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #E3F4EA; color: #1E6B43; font-size: 11px; font-weight: 700; display: flex; align-items: center">{{r.tag}}</span></sc-if>
+                      </div>
+                    </td>
+                    <td style="padding: 12px 8px; color: #3A4256; max-width: 260px; line-height: 1.4">{{r.when}}</td>
+                    <td style="padding: 12px 8px; color: #3A4256; max-width: 220px; line-height: 1.4">{{r.where}}</td>
+                    <td style="padding: 12px 8px; color: #3A4256; max-width: 180px; line-height: 1.4">{{r.price}}</td>
+                    <td style="padding: 12px 8px; min-width: 150px">
+                      <span style="{{r.pill}}">{{r.status}}</span>
+                      <sc-if value="{{r.hasNeeds}}" hint-placeholder-val="{{false}}"><div style="margin-top: 6px; font-size: 12px; line-height: 1.4; color: #7A4A00">Add: {{r.needs}}</div></sc-if>
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Add event -->
+        <section id="add" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+          <form style="flex: 3 1 520px; min-width: 0; padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-direction: column; gap: 14px">
+            <div>
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Add an event yourself</h2>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #586178">Admin-added events skip the review queue and publish as "Dearborn Pulse" unless you pick an organizer.</p>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="ae-title" style="font-size: 13px; font-weight: 600">Event name</label>
+              <input id="ae-title" value="{{fTitle}}" onChange="{{setTitle}}" placeholder="e.g. Winter Lights Market" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 15px Inter, sans-serif; color: #0B1020">
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 6px"><label for="ae-date" style="font-size: 13px; font-weight: 600">Date</label>
+                <input id="ae-date" type="date" value="{{fDate}}" onChange="{{setDate}}" style="height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 14px Inter, sans-serif; color: #0B1020"></div>
+              <div style="display: flex; flex-direction: column; gap: 6px"><label for="ae-time" style="font-size: 13px; font-weight: 600">Start time</label>
+                <input id="ae-time" type="time" value="{{fTime}}" onChange="{{setTime}}" style="height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 14px Inter, sans-serif; color: #0B1020"></div>
+              <div style="display: flex; flex-direction: column; gap: 6px"><label for="ae-price" style="font-size: 13px; font-weight: 600">Price</label>
+                <input id="ae-price" value="{{fPrice}}" onChange="{{setPrice}}" placeholder="Free" style="height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 14px Inter, sans-serif; color: #0B1020"></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <label for="ae-venue" style="font-size: 13px; font-weight: 600">Venue or address</label>
+              <input id="ae-venue" value="{{fVenue}}" onChange="{{setVenue}}" placeholder="e.g. Ford Community & Performing Arts Center" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 15px Inter, sans-serif; color: #0B1020">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600">Category</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{c.go}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 13px; font-weight: 600">Season or holiday collection</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{tags}}" as="g" hint-placeholder-count="5"><button type="button" onClick="{{g.go}}" style="{{g.style}}">{{g.label}}</button></sc-for>
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 6px; border-top: 1px solid #ECEEF4">
+              <button type="button" role="switch" aria-checked="{{feature}}" onClick="{{toggleFeature}}" style="{{featureSw}}"><span style="width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; display: block"></span></button>
+              <span style="font-size: 14px; font-weight: 600">Feature on Home</span>
+              <span style="margin-left: auto; font-size: 12px; color: #B4480E; font-weight: 600">{{formError}}</span>
+              <button type="button" onClick="{{addEvent}}" style="height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: #0B1020; color: #FFFFFF; font: 600 14px Inter, sans-serif; cursor: pointer">Publish event</button>
+            </div>
+          </form>
+
+          <!-- Recently published -->
+          <aside style="flex: 2 1 320px; min-width: 0; padding: 20px; border-radius: 18px; background: #FFFFFF; border: 1px solid #E2E5EE">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Recently published</h2>
+              <span style="font-size: 12px; color: #586178">{{publishedCount}} live from this page</span>
+            </div>
+            <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{recent}}" as="e" hint-placeholder-count="3">
+                <div style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #F9FAFC; border: 1px solid #ECEEF4">
+                  <span style="{{e.dot}}"></span>
+                  <div style="flex: 1; min-width: 0">
+                    <div style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</div>
+                    <div style="font-size: 12px; color: #586178">{{e.meta}}</div>
+                  </div>
+                  <span style="font-size: 11px; font-weight: 700; color: #3A4256; background: #ECEEF4; padding: 3px 8px; border-radius: 6px">{{e.src}}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{noRecent}}" hint-placeholder-val="{{false}}">
+                <div style="padding: 18px; border-radius: 12px; background: #F4F5F9; font-size: 13px; color: #3A4256; text-align: center">Publish magazine events or add one to see them here.</div>
+              </sc-if>
+            </div>
+          </aside>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const MAG = [{"id": "m0", "title": "MI Bright Lights", "when": "Nightly, Nov 13 - Dec 30, 2026", "where": "Camp Dearborn", "price": "Ticketed (price not listed)", "cat": "Family", "tag": "Winter Holidays", "needs": "Ticket price; street address"}, {"id": "m1", "title": "MI Bright Lights 5K Run/Walk", "when": "Thu, Nov 12, 2026", "where": "Camp Dearborn", "price": "Registration required (fee not listed)", "cat": "Sports", "tag": "Winter Holidays", "needs": "Start time; fee; street address"}, {"id": "m2", "title": "Magical Mystic", "when": "Sat, Dec 5 and Sat, Dec 19, 2026", "where": "Mystic Creek Clubhouse", "price": "Not listed", "cat": "Family", "tag": "Winter Holidays", "needs": "Times; price"}, {"id": "m3", "title": "Santa Under the Stars", "when": "Sat, Dec 12, 2026", "where": "Camp Dearborn (during MI Bright Lights)", "price": "Free milk & cookies; Santa photos available to buy", "cat": "Family", "tag": "Winter Holidays", "needs": "Street address"}, {"id": "m4", "title": "Dearborn Civic Theatre Youth Musical", "when": "Fri, Jan 22 & Sat, Jan 23, 2027 at 7 PM; Sun, Jan 24 at 2 PM", "where": "Michael A. Guido Theater · FCPAC", "price": "Ticketed (price not listed)", "cat": "Arts", "tag": "", "needs": "Show title; ticket price"}, {"id": "m5", "title": "Art Daze (Dearborn Specials)", "when": "Nov 17, 2026; Jan 19 & Feb 16, 2027 at 6 PM", "where": "Kosch Activity Room · FCPAC", "price": "$15 (materials included)", "cat": "Community", "tag": "", "needs": ""}, {"id": "m6", "title": "Dearborn Specials Dance", "when": "Dec 8, 2026; Jan 12 & Feb 9, 2027 at 6 PM", "where": "Studio A · FCPAC", "price": "$5 (includes caregivers)", "cat": "Community", "tag": "", "needs": ""}, {"id": "m7", "title": "Holiday Craft Night (Dearborn Specials)", "when": "Dec 15, 2026 and Feb 2, 2027 at 6 PM", "where": "Wet Rooms · FCPAC", "price": "$12 (materials and snacks included)", "cat": "Community", "tag": "Winter Holidays", "needs": ""}, {"id": "m8", "title": "Pizza & Bingo (Dearborn Specials)", "when": "Nov 24, 2026 and Jan 26, 2027 at 6 PM", "where": "Wet Rooms · FCPAC", "price": "$13", "cat": "Community", "tag": "", "needs": ""}, {"id": "m9", "title": "Gym Nights (Dearborn Specials)", "when": "Thursdays through Dec 17, 2026 (no session Nov 12); Thursdays Jan 14 - Feb 18, 2027; 6:30 PM", "where": "The Center Gym · FCPAC", "price": "Residents $35 / Non-residents $40 per session block", "cat": "Sports", "tag": "", "needs": ""}, {"id": "m10", "title": "Swim Nights (Dearborn Specials)", "when": "Wednesdays through Dec 16, 2026 (no session Nov 25); Wednesdays Jan 13 - Feb 17, 2027; 6 PM", "where": "The Center Pool · FCPAC", "price": "Residents $35 / Non-residents $40 per session block", "cat": "Sports", "tag": "", "needs": ""}, {"id": "m11", "title": "Senior Commission Meeting", "when": "Nov 16, 2026; Jan 25 & Feb 22, 2027 at 1 PM", "where": "Ford Community & Performing Arts Center", "price": "Free, open to the public", "cat": "Community", "tag": "", "needs": ""}];
+    const menuItems = [['Overview', '', 'Admin.dc.html'], ['Approval queue', '3', 'Admin.dc.html'], ['Event sources', '', 'Sources.dc.html'], ['Organizers', '', 'Admin.dc.html'], ['Moderation', '2', 'Admin.dc.html'], ['Featured & trending', '', 'Admin.dc.html'], ['Seasons & holidays', '', 'Admin.dc.html'], ['Users', '', 'Admin.dc.html'], ['Partners & perks', '', 'Admin.dc.html'], ['Settings', '', 'Admin.dc.html']];
+    const menu = menuItems.map((m) => ({ label: m[0], badge: m[1], hasBadge: !!m[1], href: m[2],
+      style: 'text-decoration: none; height: 42px; padding: 0 12px; border-radius: 10px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; ' +
+        (m[0] === 'Event sources' ? 'background: #FFFFFF; border: 1px solid #E2E5EE; color: #0B1020; font-weight: 600' : 'color: #3A4256; font-weight: 500; border: 1px solid transparent') }));
+    const steps = [
+      { n: '1', t: 'Ingest', d: 'Organizers, feeds, APIs and file imports' },
+      { n: '2', t: 'Normalize', d: 'One event format: title, dates, venue, price, tags' },
+      { n: '3', t: 'De-duplicate', d: 'Same event from two sources shows once' },
+      { n: '4', t: 'Review', d: 'New organizers and imports wait for approval' },
+      { n: '5', t: 'Publish', d: 'Live in the app and on the map' }
+    ];
+    const pill = (bg, fg) => 'display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const ok = pill('#DDF5F1', '#0E5E56'), warn = pill('#FFF1D6', '#7A4A00'), idle = pill('#ECEEF4', '#3A4256'), blue = pill('#E4ECFF', '#1F4FA8');
+    const icon = (c) => 'width: 40px; height: 40px; border-radius: 12px; background: ' + c + '; color: #0B1020; font-family: Space Grotesk, sans-serif; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto';
+    const btn = (primary) => 'height: 34px; padding: 0 12px; border-radius: 10px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (primary ? 'background: #0B1020; color: #FFFFFF; border: 0' : 'background: #FFFFFF; color: #0B1020; border: 1px solid #D4D8E3');
+    const cityReq = !!st.cityReq, tmOn = !!st.tmOn;
+    const sources = [
+      { ini: 'OR', name: 'Organizer submissions', kind: 'Pulse Console · Create event', status: 'Live', pill: ok, icon: icon('#FF8A3D'),
+        desc: 'Verified organizers publish instantly. New organizers land in the approval queue.', meta: '[#] organizers · [#] waiting', btn: 'Open queue', btnStyle: btn(false), act: () => {} },
+      { ini: 'CD', name: 'City of Dearborn calendar', kind: 'Calendar feed (ICS)', status: cityReq ? 'Requested' : 'Not connected', pill: cityReq ? blue : warn, icon: icon('#4D7CFE'),
+        desc: 'Official city events, meetings and programs. Ask the City for its calendar feed so updates sync automatically.', meta: cityReq ? 'Request sent to City Communications' : 'Syncs every hour once connected', btn: cityReq ? 'Requested' : 'Request feed', btnStyle: btn(!cityReq), act: () => this.setState({ cityReq: true }) },
+      { ini: 'TM', name: 'Ticketmaster Discovery API', kind: 'API · ticketed concerts, sports, shows', status: tmOn ? 'Connected' : 'Needs API key', pill: tmOn ? ok : warn, icon: icon('#2EC4B6'),
+        desc: 'Pulls big ticketed shows within 15 miles of Dearborn. Results are cached, not fetched per user.', meta: tmOn ? 'Next sync in 6 hours' : 'Free developer key', btn: tmOn ? 'Settings' : 'Add API key', btnStyle: btn(!tmOn), act: () => this.setState({ tmOn: true }) },
+      { ini: 'EB', name: 'Eventbrite (via organizers)', kind: 'Organizer connects their own account', status: 'Live', pill: ok, icon: icon('#FF7AB6'),
+        desc: 'Eventbrite only shares an organizer\'s own events, so each organizer links their account from their dashboard.', meta: '[#] organizers connected', btn: 'View', btnStyle: btn(false), act: () => {} },
+      { ini: 'PDF', name: 'File & magazine import', kind: 'PDF, CSV or ICS upload', status: 'Review needed', pill: blue, icon: icon('#FFC145'),
+        desc: 'Upload a flyer, magazine or spreadsheet. Events are pulled out and wait below for you to check and publish.', meta: 'Last import: Discover Dearborn magazine', btn: 'Review import', btnStyle: btn(true), act: () => {} },
+      { ini: 'AD', name: 'Added by admins', kind: 'Pulse Console · Add event', status: 'Live', pill: ok, icon: icon('#B8A4FF'),
+        desc: 'Events you post yourself. They skip review and can be featured on Home right away.', meta: 'Form below', btn: 'Add event', btnStyle: btn(false), act: () => {} }
+    ];
+    const CC = { Family: '#FFC145', Sports: '#7BD389', Arts: '#B8A4FF', Community: '#2EC4B6', 'Food & Culture': '#FF8A3D', Music: '#4D7CFE' };
+    const published = st.published || [];
+    const sel = st.sel || MAG.map((m) => m.id);
+    const rows = MAG.map((m) => {
+      const isPub = published.indexOf(m.id) >= 0, on = sel.indexOf(m.id) >= 0;
+      return {
+        title: m.title, when: m.when, where: m.where, price: m.price, cat: m.cat, tag: m.tag, hasTag: !!m.tag, needs: m.needs, hasNeeds: !!m.needs && !isPub,
+        sel: on, selLabel: 'Select ' + m.title, check: on ? '✓' : '',
+        toggle: () => this.setState({ sel: on ? sel.filter((x) => x !== m.id) : sel.concat([m.id]) }),
+        box: 'width: 24px; height: 24px; border-radius: 7px; font: 700 14px Inter, sans-serif; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; ' + (on ? 'background: #0B1020; color: #FFFFFF; border: 0' : 'background: #FFFFFF; color: #0B1020; border: 1.5px solid #B9BFCC'),
+        dot: 'width: 10px; height: 10px; border-radius: 5px; flex: 0 0 auto; background: ' + (CC[m.cat] || '#8A93A8'),
+        status: isPub ? 'Published' : (m.needs ? 'Needs details' : 'Ready'), pill: isPub ? ok : (m.needs ? warn : idle)
+      };
+    });
+    const toPublish = sel.filter((id) => published.indexOf(id) < 0);
+    const added = st.added || [];
+    const recentMag = MAG.filter((m) => published.indexOf(m.id) >= 0).map((m) => ({ title: m.title, meta: m.when, src: 'Magazine', dot: 'width: 10px; height: 10px; border-radius: 5px; flex: 0 0 auto; background: ' + (CC[m.cat] || '#8A93A8') }));
+    const recent = added.concat(recentMag).slice(0, 8);
+    const f = st.form || {};
+    const setF = (k) => (e) => this.setState({ form: Object.assign({}, f, { [k]: e.target.value }), formError: '' });
+    const chip = (on) => 'height: 34px; padding: 0 12px; border-radius: 99px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: #0B1020; color: #FFFFFF; border: 1px solid #0B1020' : 'background: #FFFFFF; color: #3A4256; border: 1px solid #D4D8E3');
+    const cat = f.cat || 'Community';
+    const cats = ['Food & Culture', 'Music', 'Family', 'Arts', 'Sports', 'Community'].map((c) => ({ label: c, style: chip(c === cat), go: () => this.setState({ form: Object.assign({}, f, { cat: c }) }) }));
+    const tag = f.tag || 'None';
+    const tags = ['None', 'Fall Fest', 'Thanksgiving', 'Winter Holidays', "New Year's Eve"].map((c) => ({ label: c, style: chip(c === tag), go: () => this.setState({ form: Object.assign({}, f, { tag: c }) }) }));
+    const feature = !!f.feature;
+    const fmtDate = (v) => { if (!v) return ''; const p = v.split('-'); const d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+    const fmtTime = (v) => { if (!v) return ''; const p = v.split(':'); let h = +p[0]; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + (p[1] !== '00' ? ':' + p[1] : '') + ' ' + ap; };
+    return {
+      menu, steps, sources, rows,
+      needsCount: rows.filter((r) => r.hasNeeds).length,
+      selectAllLabel: sel.length === MAG.length ? 'Clear selection' : 'Select all',
+      selectAll: () => this.setState({ sel: sel.length === MAG.length ? [] : MAG.map((m) => m.id) }),
+      publishLabel: toPublish.length ? 'Publish ' + toPublish.length + ' selected' : 'All selected are live',
+      publishStyle: 'height: 40px; padding: 0 16px; border-radius: 12px; border: 0; font: 600 14px Inter, sans-serif; cursor: pointer; ' + (toPublish.length ? 'background: #0B1020; color: #FFFFFF' : 'background: #DDF5F1; color: #0E5E56'),
+      publish: () => this.setState({ published: published.concat(toPublish) }),
+      fTitle: f.title || '', fDate: f.date || '', fTime: f.time || '', fPrice: f.price || '', fVenue: f.venue || '',
+      setTitle: setF('title'), setDate: setF('date'), setTime: setF('time'), setPrice: setF('price'), setVenue: setF('venue'),
+      cats, tags, feature,
+      toggleFeature: () => this.setState({ form: Object.assign({}, f, { feature: !feature }) }),
+      featureSw: 'width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 3px; cursor: pointer; display: flex; box-sizing: border-box; justify-content: ' + (feature ? 'flex-end' : 'flex-start') + '; background: ' + (feature ? '#0B1020' : '#C3C8D4'),
+      formError: st.formError || '',
+      addEvent: () => {
+        if (!f.title || !f.date) { this.setState({ formError: 'Add a name and a date first' }); return; }
+        const meta = [fmtDate(f.date), fmtTime(f.time), f.venue, f.price || 'Free'].filter(Boolean).join(' · ') + (feature ? ' · Featured' : '') + (tag !== 'None' ? ' · ' + tag : '');
+        const item = { title: f.title, meta, src: 'Admin', dot: 'width: 10px; height: 10px; border-radius: 5px; flex: 0 0 auto; background: ' + (CC[cat] || '#8A93A8') };
+        this.setState({ added: [item].concat(added), form: {}, formError: '' });
+      },
+      recent, noRecent: recent.length === 0, publishedCount: recent.length
+    };
+  }
+}
+</script>
+</body>
+</html>

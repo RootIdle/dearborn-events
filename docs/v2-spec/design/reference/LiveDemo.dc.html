@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live demo – one shared events list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1820px; height: 1040px; background: #E6E8EF; color: #0B1020; font-family: Inter, sans-serif; box-sizing: border-box; padding: 36px 48px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 20px">
+    <div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Live demo: one events list, three views</h1>
+      <p style="margin: 4px 0 0; font-size: 15px; color: #3A4256">Submit as an organizer, approve as admin, and watch the app update. Press Play to try it.</p>
+    </div>
+    <button onClick="{{reset}}" style="height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid #B9BFCC; background: #FFFFFF; color: #0B1020; font: 600 14px Inter, sans-serif; cursor: pointer">Reset demo</button>
+  </div>
+
+  <div style="flex: 1; display: flex; gap: 28px; align-items: stretch; min-height: 0">
+
+    <!-- 1 Organizer -->
+    <section style="flex: 0 0 420px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 30px; height: 30px; border-radius: 15px; background: #0B1020; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Organizer submits</span></div>
+      <form style="flex: 1; padding: 22px; border-radius: 22px; background: #FFFFFF; border: 1px solid #D4D8E3; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="ld-org" style="font-size: 13px; font-weight: 600">Organizer</label>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{orgs}}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{o.go}}" style="{{o.style}}">{{o.label}}</button></sc-for>
+          </div>
+          <span id="ld-org" style="font-size: 12px; color: #586178">{{orgNote}}</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="ld-title" style="font-size: 13px; font-weight: 600">Event name</label>
+          <input id="ld-title" value="{{fTitle}}" onChange="{{setTitle}}" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 15px Inter, sans-serif; color: #0B1020">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="ld-date" style="font-size: 13px; font-weight: 600">Date</label>
+          <input id="ld-date" type="date" value="{{fDate}}" onChange="{{setDate}}" style="height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #D4D8E3; font: 500 14px Inter, sans-serif; color: #0B1020">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 600">Category</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{cats}}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{c.go}}" style="{{c.style}}">{{c.label}}</button></sc-for>
+          </div>
+        </div>
+        <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; font-weight: 600; color: {{noteColor}}">{{formNote}}</span>
+          <button type="button" onClick="{{submit}}" style="height: 50px; border-radius: 14px; border: 0; background: #0B1020; color: #FFFFFF; font: 700 15px 'Space Grotesk', sans-serif; cursor: pointer">{{submitLabel}}</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2 Admin -->
+    <section style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 30px; height: 30px; border-radius: 15px; background: #0B1020; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">2</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Admin reviews</span></div>
+      <div style="flex: 1; padding: 22px; border-radius: 22px; background: #FFFFFF; border: 1px solid #D4D8E3; display: flex; flex-direction: column; gap: 14px; min-height: 0">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Approval queue</h2><span style="font-size: 13px; color: #586178">{{pendingCount}} waiting</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{pending}}" as="q" hint-placeholder-count="2">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid #ECEEF4">
+              <span style="{{q.dot}}"></span>
+              <div style="flex: 1 1 200px; min-width: 0"><div style="font-size: 15px; font-weight: 600">{{q.title}}</div><div style="font-size: 12px; color: #586178">{{q.meta}}</div>
+                <sc-if value="{{q.isDup}}" hint-placeholder-val="{{false}}"><div style="margin-top: 4px; font-size: 12px; font-weight: 700; color: #7A4A00">Possible duplicate of a live event</div></sc-if></div>
+              <button onClick="{{q.decline}}" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 13px Inter, sans-serif; cursor: pointer">Decline</button>
+              <button onClick="{{q.approve}}" style="height: 36px; padding: 0 12px; border-radius: 10px; border: 0; background: #0B1020; color: #FFFFFF; font: 600 13px Inter, sans-serif; cursor: pointer">Approve</button>
+            </div>
+          </sc-for>
+          <sc-if value="{{noPending}}" hint-placeholder-val="{{false}}"><div style="padding: 16px; border-radius: 14px; background: #F4F5F9; font-size: 14px; color: #3A4256; text-align: center">Queue is empty. Submit something on the left.</div></sc-if>
+        </div>
+        <div style="padding: 14px; border-radius: 16px; background: #FFF8EC; border: 1px solid #F0D9A8; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+          <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 12px; background: #FFC145; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center">PDF</span>
+          <div style="flex: 1 1 220px"><div style="font-size: 14px; font-weight: 700">Discover Dearborn magazine import</div><div style="font-size: 12px; color: #3A4256">{{magNote}}</div></div>
+          <button onClick="{{importMag}}" style="{{magBtn}}">{{magLabel}}</button>
+        </div>
+        <div style="margin-top: auto; border-top: 1px solid #ECEEF4; padding-top: 12px; min-height: 0; overflow: hidden">
+          <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #586178">ACTIVITY LOG</div>
+          <ol style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{log}}" as="l" hint-placeholder-count="4"><li style="font-size: 13px; color: #3A4256; display: flex; gap: 10px"><span style="color: #586178; font-variant-numeric: tabular-nums; flex: 0 0 auto">{{l.n}}</span><span>{{l.text}}</span></li></sc-for>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 App -->
+    <section style="flex: 0 0 390px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 10px"><span style="width: 30px; height: 30px; border-radius: 15px; background: #0B1020; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">App updates</span></div>
+      <div style="flex: 1; border-radius: 40px; background: #F4F5F9; box-shadow: 0 0 0 1px #D4D8E3; position: relative; overflow: hidden; padding: 30px 18px 18px; box-sizing: border-box">
+        <sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+          <div role="status" style="position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 18px; background: #0B1020; color: #F2F4FA; box-shadow: 0 10px 30px rgba(11,16,32,0.3)">
+            <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 9px; background: #FF8A3D; display: flex; align-items: center; justify-content: center; flex: 0 0 auto"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B1020" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+            <div style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 700">{{toastTitle}}</div><div style="font-size: 12px; color: #C9CFDD; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{toastBody}}</div></div>
+          </div>
+        </sc-if>
+        <div style="margin-top: 40px; display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700">Coming up</h2>
+          <span style="font-size: 12px; color: #586178">{{liveCount}} live</span>
+        </div>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{live}}" as="e" hint-placeholder-count="4">
+            <div style="display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E2E5EE">
+              <span style="{{e.date}}"><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.06em">{{e.mon}}</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; line-height: 1">{{e.day}}</span></span>
+              <div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</div><div style="font-size: 12px; color: #586178">{{e.meta}}</div></div>
+              <sc-if value="{{e.isNew}}" hint-placeholder-val="{{false}}"><span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #FF8A3D; color: #0B1020; font-size: 11px; font-weight: 700; display: flex; align-items: center">NEW</span></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1820,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const SEED = [
+      { id: 's1', title: 'MI Bright Lights 5K Run/Walk', date: '2026-11-12', cat: 'Sports', org: 'Camp Dearborn', status: 'published', src: 'organizer' },
+      { id: 's2', title: 'Art Daze', date: '2026-11-17', cat: 'Community', org: 'Dearborn Specials', status: 'published', src: 'magazine' },
+      { id: 's3', title: 'Dearborn Civic Theatre Youth Musical', date: '2027-01-22', cat: 'Arts', org: 'Dearborn Civic Theatre', status: 'pending', src: 'organizer' }
+    ];
+    const MAG = [
+      { id: 'm1', title: 'MI Bright Lights', date: '2026-11-13', cat: 'Family', org: 'Camp Dearborn' },
+      { id: 'm2', title: 'Santa Under the Stars', date: '2026-12-12', cat: 'Family', org: 'Camp Dearborn' },
+      { id: 'm3', title: 'Holiday Craft Night', date: '2026-12-15', cat: 'Community', org: 'Dearborn Specials' }
+    ];
+    const events = st.events || SEED;
+    const log = st.log || [{ n: '09:12', text: 'Dearborn Civic Theatre submitted Dearborn Civic Theatre Youth Musical (not yet verified, needs review)' }];
+    const fresh = st.fresh || [];
+    const CC = { Family: '#FFC145', Sports: '#7BD389', Arts: '#B8A4FF', Community: '#2EC4B6', Music: '#4D7CFE' };
+    const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+    const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let clock = st.clock || 13;
+    const stamp = () => { clock += 1; return '09:' + String(clock).padStart(2, '0'); };
+    const publishItems = (list, why) => {
+      const ids = list.map((e) => e.id);
+      const evs = events.map((e) => ids.indexOf(e.id) >= 0 ? Object.assign({}, e, { status: 'published' }) : e);
+      const add = list.filter((e) => !events.find((x) => x.id === e.id)).map((e) => Object.assign({}, e, { status: 'published' }));
+      const t1 = stamp(), t2 = stamp();
+      const newLog = [{ n: t2, text: 'App updated · alert sent to followers in English and Arabic' }, { n: t1, text: why }].concat(log);
+      if (this._toastTimer) clearTimeout(this._toastTimer);
+      this._toastTimer = setTimeout(() => this.setState({ toast: null }), 4500);
+      this.setState({ events: evs.concat(add), log: newLog.slice(0, 6), fresh: fresh.concat(ids), clock,
+        toast: { title: list.length > 1 ? list.length + ' new events in Dearborn' : 'New: ' + list[0].title, body: list.length > 1 ? list.map((e) => e.title).join(', ') : list[0].org + ' · tap to see who is going' } });
+    };
+    // organizer form
+    const f = st.form || { title: 'Santa Under the Stars', date: '2026-12-12', cat: 'Family', org: 'Camp Dearborn' };
+    const setF = (k) => (e) => this.setState({ form: Object.assign({}, f, { [k]: e.target.value }), formNote: '' });
+    const chip = (on) => 'height: 34px; padding: 0 12px; border-radius: 99px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: #0B1020; color: #FFFFFF; border: 1px solid #0B1020' : 'background: #FFFFFF; color: #3A4256; border: 1px solid #D4D8E3');
+    const ORGS = [['Camp Dearborn', true], ['Dearborn Civic Theatre', false]];
+    const verified = (ORGS.find((o) => o[0] === f.org) || ORGS[0])[1];
+    const orgs = ORGS.map((o) => ({ label: o[0] + (o[1] ? ' ✓' : ''), style: chip(f.org === o[0]), go: () => this.setState({ form: Object.assign({}, f, { org: o[0] }) }) }));
+    const cats = ['Family', 'Sports', 'Arts', 'Community', 'Music'].map((c) => ({ label: c, style: chip(f.cat === c), go: () => this.setState({ form: Object.assign({}, f, { cat: c }) }) }));
+    const submit = () => {
+      if (!f.title || !f.date) { this.setState({ formNote: 'Add a name and a date', noteErr: true }); return; }
+      const id = 'u' + (events.length + 1);
+      const isDup = !!events.find((e) => e.status === 'published' && norm(e.title) === norm(f.title));
+      const item = { id, title: f.title, date: f.date, cat: f.cat, org: f.org, src: 'organizer', dup: isDup };
+      if (verified && !isDup) {
+        publishItems([item], f.org + ' (verified) published ' + f.title + ' instantly');
+        this.setState({ formNote: 'Published. Verified organizers skip review.', noteErr: false });
+      } else {
+        this.setState({ events: events.concat([Object.assign({}, item, { status: 'pending' })]), clock: clock + 1,
+          log: [{ n: '09:' + String(clock + 1).padStart(2, '0'), text: f.org + ' submitted ' + f.title + (isDup ? ' (flagged as possible duplicate)' : ' (needs review)') }].concat(log).slice(0, 6),
+          formNote: isDup ? 'Sent for review. It looks like a duplicate.' : 'Sent for review. Admin will see it in the queue.', noteErr: false });
+      }
+    };
+    // admin
+    const dot = (c) => 'width: 12px; height: 12px; border-radius: 6px; flex: 0 0 auto; background: ' + (CC[c] || '#8A93A8');
+    const fmt = (iso) => { const p = iso.split('-'); const d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+    const pendingList = events.filter((e) => e.status === 'pending');
+    const pending = pendingList.map((e) => ({ title: e.title, meta: e.org + ' · ' + fmt(e.date) + ' · ' + e.cat, dot: dot(e.cat), isDup: !!e.dup,
+      approve: () => publishItems([e], 'Admin approved ' + e.title),
+      decline: () => this.setState({ events: events.map((x) => x.id === e.id ? Object.assign({}, x, { status: 'declined' }) : x), log: [{ n: stamp(), text: 'Admin declined ' + e.title }].concat(log).slice(0, 6), clock }) }));
+    const magDone = !!st.magDone;
+    // app
+    const live = events.filter((e) => e.status === 'published').slice().sort((a, b) => a.date < b.date ? -1 : 1).map((e) => {
+      const p = e.date.split('-');
+      return { title: e.title, meta: e.org + ' · ' + e.cat, mon: MON[+p[1] - 1], day: String(+p[2]), isNew: fresh.indexOf(e.id) >= 0,
+        date: 'width: 50px; height: 54px; border-radius: 12px; background: ' + (CC[e.cat] || '#8A93A8') + '; color: #0B1020; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 0 0 auto' };
+    });
+    const toast = st.toast;
+    return {
+      reset: () => this.setState({ events: null, log: null, fresh: null, form: null, toast: null, formNote: '', clock: 13, magDone: false }),
+      orgs, cats, orgNote: verified ? 'Verified organizer: publishes instantly' : 'New organizer: goes to the approval queue',
+      fTitle: f.title, fDate: f.date, setTitle: setF('title'), setDate: setF('date'),
+      formNote: st.formNote || '', noteColor: st.noteErr ? '#B4480E' : '#0E5E56',
+      submit, submitLabel: verified ? 'Publish event' : 'Submit for review',
+      pending, pendingCount: pending.length, noPending: pending.length === 0,
+      magNote: magDone ? 'Holiday picks published. Duplicates are skipped automatically.' : '12 events found · publish the 3 holiday picks now',
+      magLabel: magDone ? 'Published ✓' : 'Publish 3',
+      magBtn: 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (magDone ? 'background: #DDF5F1; color: #0E5E56' : 'background: #0B1020; color: #FFFFFF'),
+      importMag: () => {
+        if (magDone) return;
+        const liveKeys = events.filter((e) => e.status === 'published').map((e) => norm(e.title) + e.date);
+        const fresh3 = MAG.filter((m) => liveKeys.indexOf(norm(m.title) + m.date) < 0);
+        const skipped = MAG.length - fresh3.length;
+        const note = 'Admin published ' + fresh3.length + ' events from the Discover Dearborn import' + (skipped ? ' (' + skipped + ' skipped as duplicate)' : '');
+        if (fresh3.length) publishItems(fresh3.concat(MAG.filter((m) => fresh3.indexOf(m) < 0).map((m) => Object.assign({}, m, { status: 'skipped' }))).filter((m) => m.status !== 'skipped'), note);
+        this.setState({ magDone: true });
+      },
+      log, live, liveCount: live.length,
+      hasToast: !!toast, toastTitle: toast ? toast.title : '', toastBody: toast ? toast.body : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

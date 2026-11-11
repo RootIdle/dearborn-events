@@ -1,0 +1,256 @@
+[
+  {
+    "key": "memorial-day-parade",
+    "title": {
+      "en": "Memorial Day Parade",
+      "ar": "موكب يوم الذكرى"
+    },
+    "category": "community",
+    "venue_key": "downtown-dearborn",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "spring",
+    "collections": [],
+    "last_known": "2026-05-25",
+    "notes": "Annual. The 100th parade was May 25, 2026.",
+    "source_url": "https://dearborn.gov/MemorialDay",
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "dearborn-homecoming",
+    "title": {
+      "en": "Dearborn Homecoming Festival",
+      "ar": "مهرجان العودة إلى ديربورن"
+    },
+    "category": "community",
+    "venue_key": "ford-field-park",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "summer",
+    "collections": [],
+    "last_known": "2026-08-07/2026-08-09",
+    "notes": "Annual, early August. 2026 ran Aug 7 to 9.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "dearborn-summer-market",
+    "title": {
+      "en": "Dearborn Summer Market",
+      "ar": "سوق ديربورن الصيفي"
+    },
+    "category": "food",
+    "venue_key": "peace-park-west",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "summer",
+    "collections": [],
+    "last_known": null,
+    "notes": "Monthly Fridays, 4 to 8 PM, in summer.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "downtown-dearborn-movies",
+    "title": {
+      "en": "Downtown Dearborn Movies",
+      "ar": "أفلام وسط ديربورن"
+    },
+    "category": "family",
+    "venue_key": "downtown-dearborn",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "summer",
+    "collections": [],
+    "last_known": null,
+    "notes": "Summer outdoor movie series.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "under-the-stars",
+    "title": {
+      "en": "Under the Stars",
+      "ar": "Under the Stars"
+    },
+    "category": "family",
+    "venue_key": "peace-park-west",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "summer",
+    "collections": [
+      "july4"
+    ],
+    "last_known": null,
+    "notes": "Summer evening series. Also used for the July 4 overlay (no City July 4 event found).",
+    "source_url": "https://dearborn.gov/UnderTheStars",
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "haunted-trail",
+    "title": {
+      "en": "Dearborn Haunted Trail",
+      "ar": "الممر المسكون في ديربورن"
+    },
+    "category": "family",
+    "venue_key": "ford-field-park",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "fall",
+    "collections": [
+      "halloween"
+    ],
+    "last_known": "2026-10-16/2026-10-18",
+    "notes": "Annual, mid October. 2026 ran Oct 16 to 18.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "shop-small",
+    "title": {
+      "en": "Downtown Dearborn Shop Small",
+      "ar": "تسوّق محلياً في وسط ديربورن"
+    },
+    "category": "community",
+    "venue_key": "downtown-dearborn",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "confirmed",
+    "typical_season": "fall",
+    "collections": [
+      "small-business-saturday"
+    ],
+    "last_known": null,
+    "notes": "Small Business Saturday.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": [
+      {
+        "start_local": "2026-11-28",
+        "end_local": null,
+        "time_known": false
+      }
+    ],
+    "needs": [
+      "times",
+      "participating shops"
+    ]
+  },
+  {
+    "key": "wanderlights",
+    "title": {
+      "en": "Dearborn Wanderlights",
+      "ar": "أضواء ديربورن"
+    },
+    "category": "family",
+    "venue_key": "peace-park-west",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "winter",
+    "collections": [
+      "christmas"
+    ],
+    "last_known": "2025-11-20/2026-02-20",
+    "notes": "Winter light walk. The 2025 to 2026 run was Nov 20 to Feb 20.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "noon-years-eve",
+    "title": {
+      "en": "Noon Year's Eve",
+      "ar": "احتفال منتصف النهار في المكتبة"
+    },
+    "category": "family",
+    "venue_key": "henry-ford-centennial-library",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "winter",
+    "collections": [
+      "nye"
+    ],
+    "last_known": "2025-12-30",
+    "notes": "Kids New Year countdown at noon. 2025 edition was Dec 30.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "ramadan-nights",
+    "title": {
+      "en": "Ramadan Nights in West Downtown",
+      "ar": "ليالي رمضان في وسط ديربورن الغربي"
+    },
+    "category": "faith-culture",
+    "venue_key": "west-downtown",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "winter",
+    "collections": [
+      "ramadan"
+    ],
+    "last_known": null,
+    "notes": "Thu to Sat, 10 PM to 2 AM during Ramadan. City-organized since 2023.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "community-eid-breakfast",
+    "title": {
+      "en": "Community Eid Breakfast",
+      "ar": "فطور العيد المجتمعي"
+    },
+    "category": "faith-culture",
+    "venue_key": "fcpac",
+    "organization_key": "city-of-dearborn",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "spring",
+    "collections": [
+      "eid"
+    ],
+    "last_known": null,
+    "notes": "First held 2023. Date follows Eid al-Fitr.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  },
+  {
+    "key": "aanm-heritage-month",
+    "title": {
+      "en": "Heritage Month at the Arab American National Museum",
+      "ar": "شهر التراث في المتحف العربي الأمريكي الوطني"
+    },
+    "category": "arts",
+    "venue_key": "aanm",
+    "organization_key": "aanm",
+    "timezone": "America/Detroit",
+    "date_status": "tba",
+    "typical_season": "spring",
+    "collections": [
+      "heritage"
+    ],
+    "last_known": null,
+    "notes": "April. Free walk-in admission during Heritage Month.",
+    "source_url": null,
+    "status": "published",
+    "occurrences": []
+  }
+]

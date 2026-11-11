@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Circle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1720px; background: {{t.bg}}; color: {{t.text}}; font-family: Inter, sans-serif; position: relative; overflow: hidden; box-sizing: border-box">
+
+  <header style="padding: 56px 24px 0; display: flex; justify-content: space-between; align-items: center">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Circle</h1>
+    <button aria-label="Add friends" style="width: 44px; height: 44px; border-radius: 22px; background: {{t.card}}; border: 1px solid {{t.line}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21c1-4 3.5-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg></button>
+  </header>
+
+  <div role="tablist" aria-label="Feed" style="margin: 16px 24px 0; display: flex; gap: 20px; border-bottom: 1px solid {{t.line}}">
+    <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="3">
+      <button role="tab" onClick="{{tb.pick}}" style="{{tb.style}}">{{tb.label}}</button>
+    </sc-for>
+  </div>
+
+  <!-- Moments -->
+  <section aria-label="Moments" style="margin-top: 18px; padding: 0 24px; display: flex; gap: 14px; overflow: hidden">
+    <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px">
+      <button aria-label="Add a moment" style="width: 64px; height: 64px; border-radius: 32px; border: 2px dashed {{t.line2}}; background: {{t.card}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span style="font-size: 11px; color: {{t.soft}}">You</span>
+    </div>
+    <sc-for list="{{moments}}" as="m" hint-placeholder-count="4">
+      <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px">
+        <span style="{{m.ring}}"><span style="{{m.inner}}">{{m.ini}}</span></span>
+        <span style="font-size: 11px; color: {{t.soft}}; white-space: nowrap">{{m.label}}</span>
+      </div>
+    </sc-for>
+  </section>
+  <p style="margin: 8px 24px 0; font-size: 12px; color: {{t.muted}}">Moments are photos from events, gone after 24 hours.</p>
+
+  <div style="margin-top: 18px; padding: 0 24px; display: flex; flex-direction: column; gap: 14px">
+
+    <!-- Check-in post -->
+    <article style="border-radius: 24px; background: {{t.card}}; border: 1px solid {{t.line}}; overflow: hidden">
+      <div style="padding: 14px 16px; display: flex; align-items: center; gap: 10px">
+        <span style="width: 40px; height: 40px; border-radius: 20px; background: #FF7AB6; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center">M</span>
+        <div style="flex: 1; font-size: 14px; line-height: 1.35"><b>[Friend 1]</b> checked in at <b>MI Bright Lights</b><br><span style="font-size: 12px; color: {{t.muted}}">[time] · Camp Dearborn</span></div>
+      </div>
+      <div role="img" aria-label="Event photo placeholder" style="height: 230px; background: {{t.photo}}; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center">
+        <svg width="342" height="230" viewBox="0 0 342 230" fill="none" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="250" cy="70" r="90" fill="{{s.accent}}" fill-opacity="0.25"/><circle cx="80" cy="180" r="70" fill="#FFC145" fill-opacity="0.18"/></svg>
+        <span style="position: relative; padding: 6px 12px; border-radius: 99px; background: {{t.bg}}; font-size: 12px; color: {{t.soft}}; font-weight: 600">[EVENT PHOTO]</span>
+      </div>
+      <p style="margin: 12px 16px 0; font-size: 14px; line-height: 1.45; color: {{t.soft}}">[Friend post text]</p>
+      <div style="padding: 12px 16px 14px; display: flex; align-items: center; gap: 8px">
+        <button onClick="{{toggleFire}}" style="{{fireStyle}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>{{fireCount}}</button>
+        <button style="height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid {{t.line2}}; background: transparent; color: {{t.text}}; font: 600 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>[#]</button>
+        <a href="Event.dc.html" style="text-decoration: none; margin-left: auto; height: 36px; padding: 0 16px; border-radius: 12px; background: {{s.accent}}; color: #0B1020; font-size: 13px; font-weight: 700; display: flex; align-items: center">Join</a>
+      </div>
+    </article>
+
+    <!-- Going together -->
+    <article style="padding: 16px; border-radius: 24px; background: {{t.card}}; border: 1px solid {{t.line}}">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="display: flex">
+          <span style="width: 36px; height: 36px; border-radius: 18px; background: #3DD9C4; border: 2px solid {{t.card}}; color: #0B1020; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">J</span>
+          <span style="width: 36px; height: 36px; border-radius: 18px; background: #FFC145; border: 2px solid {{t.card}}; color: #0B1020; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-left: -10px">L</span>
+        </div>
+        <div style="flex: 1; font-size: 14px; line-height: 1.35"><b>[Friend 2] &amp; [Friend 3]</b> are going to<br><span style="color: {{t.muted}}">Santa Under the Stars · Sat, Dec 12</span></div>
+      </div>
+      <a href="Event.dc.html" style="text-decoration: none; margin-top: 12px; display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: {{t.bg}}; color: {{t.text}}">
+        <span style="width: 48px; height: 48px; border-radius: 12px; background: #2EC4B6"></span>
+        <span style="flex: 1; font-size: 14px; font-weight: 600">Santa Under the Stars<br><span style="font-size: 12px; font-weight: 500; color: {{t.muted}}">Camp Dearborn · 5–8:30 PM</span></span>
+      </a>
+      <div style="margin-top: 12px; display: flex; gap: 8px">
+        <button onClick="{{toggleIn}}" style="{{inStyle}}">{{inLabel}}</button>
+        <a href="Plan.dc.html" style="text-decoration: none; flex: 1; height: 44px; border-radius: 14px; border: 1px solid {{t.line2}}; color: {{t.text}}; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">Make it a plan</a>
+      </div>
+    </article>
+
+    <!-- Poll -->
+    <article style="padding: 16px; border-radius: 24px; background: {{t.card}}; border: 1px solid {{t.line}}">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 36px; height: 36px; border-radius: 18px; background: #B8A4FF; color: #0B1020; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">A</span>
+        <div style="flex: 1; font-size: 14px"><b>[Friend 4]</b> asked the circle</div>
+        <span style="font-size: 12px; color: {{t.muted}}">1h</span>
+      </div>
+      <p style="margin: 12px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Which night for the light show?</p>
+      <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px">
+        <div style="position: relative; height: 44px; border-radius: 12px; background: {{t.bg}}; overflow: hidden; display: flex; align-items: center; padding: 0 14px; justify-content: space-between; font-size: 14px; font-weight: 600">
+          <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: rgba(123,211,137,0.22)"></span><span style="position: relative">Opening weekend, Nov 13 to 15</span><span style="position: relative">[%]</span></div>
+        <div style="position: relative; height: 44px; border-radius: 12px; background: {{t.bg}}; overflow: hidden; display: flex; align-items: center; padding: 0 14px; justify-content: space-between; font-size: 14px; font-weight: 600">
+          <span style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: rgba(255,122,182,0.18)"></span><span style="position: relative">The week before Christmas</span><span style="position: relative">[%]</span></div>
+      </div>
+    </article>
+
+    <!-- Badge -->
+    <article style="padding: 16px; border-radius: 24px; background: {{t.card}}; border: 1px solid {{t.line}}; display: flex; gap: 14px; align-items: center">
+      <span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 18px; background: #FFC145; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0B1020" stroke-width="2" stroke-linejoin="round"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg></span>
+      <div style="flex: 1; font-size: 14px; line-height: 1.4"><b>[Friend 3]</b> earned <b>West Downtown Regular</b><br><span style="color: {{t.muted}}; font-size: 12px">[n] events in West Downtown this season</span></div>
+      <button aria-label="Cheer" style="width: 44px; height: 44px; border-radius: 14px; border: 1px solid {{t.line2}}; background: transparent; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+    </article>
+  </div>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: {{t.bg}}; border-top: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 10px 6px 28px; box-sizing: border-box">
+    <a href="Main.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <a href="Trending.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>Trending</a>
+    <a href="Map.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</a>
+    <a href="Circle.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{s.accentText}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.5 4.5 4"/></svg>Circle</a>
+    <a href="Profile.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: {{t.nav}}; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>You</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","light"],"default":"dark","section":"Theme"},"season":{"editor":"enum","options":["spring","summer","fall","winter"],"default":"fall","section":"Theme"},"holiday":{"editor":"enum","options":["none","halloween","thanksgiving","christmas","nye","ramadan","eid","july4","heritage"],"default":"none","section":"Theme"},"$preview":{"width":390,"height":1720}}'>
+class Component extends DCLogic {
+  theme() {
+    const p = this.props || {};
+    const light = (p.mode ?? 'dark') === 'light';
+    const season = p.season ?? 'fall';
+    const holiday = p.holiday ?? 'none';
+    const t = light
+      ? { bg: '#F4F5F9', card: '#FFFFFF', chip: '#ECEEF4', line: '#E2E5EE', line2: '#D4D8E3', text: '#0B1020', muted: '#586178', soft: '#3A4256', nav: '#5E677C', teal: '#137A70', pink: '#B0306E', activeBg: '#0B1020', activeText: '#FFFFFF', photo: '#E3E7F0', overlay: 'rgba(255,255,255,0.86)', map: '#E9ECF2', road: '#FFFFFF', minor: '#D9DEE8', river: '#B9D4F0', park: '#CFE8D5', label: '#586178', hood: '#3A4256' }
+      : { bg: '#0B1020', card: '#151B2E', chip: '#222B47', line: '#222B47', line2: '#2E3858', text: '#F2F4FA', muted: '#9AA3B8', soft: '#C9CFDD', nav: '#8790A8', teal: '#3DD9C4', pink: '#FF9CC8', activeBg: '#F2F4FA', activeText: '#0B1020', photo: '#1B2340', overlay: 'rgba(21,27,46,0.82)', map: '#0E1426', road: '#2A3558', minor: '#1D2644', river: '#16325A', park: '#13261F', label: '#6E7894', hood: '#8790A8' };
+    const A = {
+      spring: ['#7BD389', '#2E7D43', '#7BD389'], summer: ['#FFC145', '#8A5300', '#FFC145'],
+      fall: ['#FF8A3D', '#B4480E', '#FF8A3D'], winter: ['#8CC8FF', '#1F5FA8', '#8CC8FF'],
+      halloween: ['#FF8A3D', '#B4480E', '#FF8A3D'], thanksgiving: ['#F2B279', '#8A3508', '#F2B279'],
+      christmas: ['#4FBF7F', '#1E6B43', '#4FBF7F'], nye: ['#B8A4FF', '#5B3FC4', '#B8A4FF'],
+      ramadan: ['#FFC145', '#8A5300', '#FFC145'], eid: ['#2EC4B6', '#137A70', '#2EC4B6'],
+      july4: ['#4D7CFE', '#2A55C9', '#8AA8FF'], heritage: ['#7BD389', '#2E7D43', '#7BD389']
+    };
+    const a = A[holiday] || A[season] || A.fall;
+    return { t, s: { accent: a[0], accentText: light ? a[1] : a[2] }, light, season, holiday };
+  }
+  renderVals() {
+    const { t, s } = this.theme();
+    const st = this.state || {};
+    const tab = st.tab || 'Friends';
+    const tabs = ['Friends', 'Following', 'Nearby'].map((l) => ({
+      label: l,
+      pick: () => this.setState({ tab: l }),
+      style: 'height: 44px; padding: 0; border: 0; background: transparent; font: 600 15px Inter, sans-serif; cursor: pointer; margin-bottom: -1px; ' +
+        (l === tab ? 'color: ' + t.text + '; border-bottom: 2px solid ' + s.accent : 'color: ' + t.muted + '; border-bottom: 2px solid transparent')
+    }));
+    const ring = (seen) => 'width: 64px; height: 64px; border-radius: 32px; padding: 3px; box-sizing: border-box; display: flex; border: 2.5px solid ' + (seen ? t.line2 : s.accent);
+    const inner = (c) => 'flex: 1; border-radius: 50%; background: ' + c + '; color: #0B1020; font-family: Space Grotesk, sans-serif; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center';
+    const moments = [
+      { ini: '1', label: 'Bright Lights', ring: ring(false), inner: inner('#FF7AB6') },
+      { ini: '2', label: '5K Run', ring: ring(false), inner: inner('#FFC145') },
+      { ini: '3', label: 'Art Daze', ring: ring(false), inner: inner('#B8A4FF') },
+      { ini: '4', label: 'Swim Night', ring: ring(true), inner: inner('#7BD389') }
+    ];
+    const fire = !!st.fire;
+    const isIn = !!st.isIn;
+    return {
+      t, s, tabs, moments,
+      toggleFire: () => this.setState({ fire: !fire }),
+      fireCount: fire ? '[#] + 1' : '[#]',
+      fireStyle: 'height: 36px; padding: 0 12px; border-radius: 12px; font: 600 13px Inter, sans-serif; display: flex; align-items: center; gap: 6px; cursor: pointer; ' +
+        (fire ? 'background: transparent; color: ' + s.accentText + '; border: 1.5px solid ' + s.accentText : 'background: transparent; color: ' + t.text + '; border: 1px solid ' + t.line2),
+      toggleIn: () => this.setState({ isIn: !isIn }),
+      inLabel: isIn ? "You're in" : "I'm in",
+      inStyle: 'flex: 1; height: 44px; border-radius: 14px; border: 0; color: #0B1020; font: 700 14px Space Grotesk, sans-serif; cursor: pointer; background: ' + (isIn ? '#3DD9C4' : s.accent)
+    };
+  }
+}
+</script>
+</body>
+</html>

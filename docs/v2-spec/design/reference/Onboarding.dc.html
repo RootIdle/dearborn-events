@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Onboarding</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div dir="{{dir}}" lang="{{lang}}" style="width: 390px; height: 844px; background: #F4F5F9; color: #0B1020; font-family: {{fontBody}}; position: relative; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column">
+
+  <!-- Top: back + progress -->
+  <div style="padding: 52px 24px 0; display: flex; align-items: center; gap: 14px; height: 96px; box-sizing: border-box">
+    <sc-if value="{{canBack}}" hint-placeholder-val="{{false}}">
+      <button aria-label="{{L.back}}" onClick="{{back}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #E2E5EE; background: #FFFFFF; color: #0B1020; display: flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{flip}}"><path d="M15 6l-6 6 6 6"/></svg></button>
+    </sc-if>
+    <div role="progressbar" aria-label="{{L.progress}}" aria-valuemin="1" aria-valuemax="6" aria-valuenow="{{stepNum}}" style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="6"><span style="{{d.style}}"></span></sc-for>
+    </div>
+  </div>
+
+  <!-- Step 0: welcome + language -->
+  <sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+    <div style="flex: 1; display: flex; flex-direction: column; padding: 8px 24px 32px; gap: 18px">
+      <div style="height: 300px; border-radius: 28px; background: #0B1020; position: relative; overflow: hidden; display: flex; align-items: flex-end; padding: 22px; box-sizing: border-box">
+        <svg width="342" height="300" viewBox="0 0 342 300" fill="none" aria-hidden="true" style="position: absolute; inset: 0">
+          <circle cx="250" cy="90" r="150" stroke="#FF8A3D" stroke-opacity="0.35" stroke-width="2"/>
+          <circle cx="250" cy="90" r="100" stroke="#FF8A3D" stroke-opacity="0.5" stroke-width="2"/>
+          <circle cx="250" cy="90" r="52" fill="#FF8A3D"/>
+          <path d="M0 210 Q 85 170 170 210 T 342 200" stroke="#3DD9C4" stroke-width="2" stroke-opacity="0.6"/>
+          <circle cx="40" cy="196" r="6" fill="#FFC145"/><circle cx="96" cy="190" r="6" fill="#FF7AB6"/><circle cx="150" cy="206" r="6" fill="#3DD9C4"/><circle cx="208" cy="198" r="6" fill="#FFC145"/>
+        </svg>
+        <div style="position: relative; color: #F2F4FA">
+          <div style="font-family: {{fontHead}}; font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -0.02em">Dearborn<br>Pulse</div>
+          <div style="margin-top: 10px; font-size: 15px; line-height: 1.45; color: #C9CFDD; max-width: 270px">{{L.tagline}}</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 13px; font-weight: 700; color: #586178; margin-bottom: 8px">{{L.chooseLang}}</div>
+        <div role="radiogroup" aria-label="{{L.chooseLang}}" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <button role="radio" aria-checked="{{isEn}}" onClick="{{pickEn}}" style="{{enStyle}}">English</button>
+          <button role="radio" aria-checked="{{isAr}}" onClick="{{pickAr}}" style="{{arStyle}}">العربية</button>
+        </div>
+      </div>
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+        <button onClick="{{next}}" style="{{primary}}">{{L.start}}</button>
+        <a href="Main.dc.html" style="text-decoration: none; text-align: center; font-size: 14px; font-weight: 600; color: #B4480E; padding: 10px">{{L.haveAccount}}</a>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Step 1: interests -->
+  <sc-if value="{{s1}}" hint-placeholder-val="{{false}}">
+    <div style="flex: 1; display: flex; flex-direction: column; padding: 8px 24px 32px; gap: 14px">
+      <h1 style="margin: 0; font-family: {{fontHead}}; font-size: 32px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">{{L.interestsTitle}}</h1>
+      <p style="margin: 0; font-size: 15px; color: #3A4256">{{L.interestsSub}}</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px">
+        <sc-for list="{{interests}}" as="i" hint-placeholder-count="10">
+          <button role="checkbox" aria-checked="{{i.on}}" onClick="{{i.go}}" style="{{i.style}}"><span style="{{i.dot}}"></span>{{i.label}}</button>
+        </sc-for>
+      </div>
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+        <div style="text-align: center; font-size: 13px; font-weight: 600; color: #586178">{{interestCount}}</div>
+        <button onClick="{{nextIfInterests}}" style="{{interestBtn}}">{{L.continue}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Step 2: neighborhoods + location -->
+  <sc-if value="{{s2}}" hint-placeholder-val="{{false}}">
+    <div style="flex: 1; display: flex; flex-direction: column; padding: 8px 24px 32px; gap: 14px">
+      <h1 style="margin: 0; font-family: {{fontHead}}; font-size: 32px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">{{L.hoodTitle}}</h1>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <sc-for list="{{hoods}}" as="h" hint-placeholder-count="5">
+          <button role="checkbox" aria-checked="{{h.on}}" onClick="{{h.go}}" style="{{h.style}}">{{h.label}}</button>
+        </sc-for>
+      </div>
+      <div style="margin-top: 6px; padding: 18px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2E5EE; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 14px; background: #E4ECFF; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5FA8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+          <div style="font-size: 16px; font-weight: 700">{{L.locTitle}}</div>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3A4256">{{L.locBody}}</p>
+        <div style="display: flex; gap: 8px">
+          <button onClick="{{allowLoc}}" style="{{locBtn}}">{{locLabel}}</button>
+          <button onClick="{{next}}" style="height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 14px {{fontBody}}; cursor: pointer">{{L.notNow}}</button>
+        </div>
+      </div>
+      <div style="margin-top: auto">
+        <button onClick="{{next}}" style="{{primary}}">{{L.continue}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Step 3: friends -->
+  <sc-if value="{{s3}}" hint-placeholder-val="{{false}}">
+    <div style="flex: 1; display: flex; flex-direction: column; padding: 8px 24px 32px; gap: 14px">
+      <h1 style="margin: 0; font-family: {{fontHead}}; font-size: 32px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">{{L.friendsTitle}}</h1>
+      <p style="margin: 0; font-size: 15px; color: #3A4256">{{L.friendsSub}}</p>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E2E5EE">
+            <span style="{{p.av}}">{{p.ini}}</span>
+            <div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 600">{{p.name}}</div><div style="font-size: 12px; color: #586178">{{p.meta}}</div></div>
+            <button onClick="{{p.go}}" style="{{p.btn}}">{{p.label}}</button>
+          </div>
+        </sc-for>
+      </div>
+      <button style="height: 48px; border-radius: 14px; border: 1px dashed #B9BFCC; background: transparent; color: #0B1020; font: 600 14px {{fontBody}}; cursor: pointer">{{L.invite}}</button>
+      <div style="margin-top: auto">
+        <button onClick="{{next}}" style="{{primary}}">{{L.continue}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Step 4: notifications -->
+  <sc-if value="{{s4}}" hint-placeholder-val="{{false}}">
+    <div style="flex: 1; display: flex; flex-direction: column; padding: 8px 24px 32px; gap: 12px">
+      <h1 style="margin: 0; font-family: {{fontHead}}; font-size: 32px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">{{L.notifTitle}}</h1>
+      <p style="margin: 0; font-size: 15px; color: #3A4256">{{L.notifSub}}</p>
+      <div style="border-radius: 20px; background: #FFFFFF; border: 1px solid #E2E5EE; overflow: hidden">
+        <sc-for list="{{notifs}}" as="n" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #F0F1F5">
+            <div style="flex: 1"><div style="font-size: 14px; font-weight: 600">{{n.label}}</div><div style="font-size: 12px; color: #586178">{{n.sub}}</div></div>
+            <button role="switch" aria-checked="{{n.on}}" aria-label="{{n.label}}" onClick="{{n.go}}" style="{{n.sw}}"><span style="width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; display: block"></span></button>
+          </div>
+        </sc-for>
+      </div>
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+        <button onClick="{{next}}" style="{{primary}}">{{L.allowNotifs}}</button>
+        <button onClick="{{next}}" style="height: 44px; border: 0; background: transparent; color: #3A4256; font: 600 14px {{fontBody}}; cursor: pointer">{{L.later}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Step 5: done -->
+  <sc-if value="{{s5}}" hint-placeholder-val="{{false}}">
+    <div style="flex: 1; display: flex; flex-direction: column; padding: 8px 24px 32px; gap: 16px">
+      <h1 style="margin: 0; font-family: {{fontHead}}; font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em">{{L.doneTitle}}</h1>
+      <p style="margin: 0; font-size: 15px; color: #3A4256">{{L.doneSub}}</p>
+      <a href="Event.dc.html" style="text-decoration: none; display: block; border-radius: 24px; overflow: hidden; background: #FFFFFF; border: 1px solid #E2E5EE; color: #0B1020">
+        <div style="height: 180px; background: #FF8A3D; position: relative; overflow: hidden">
+          <svg width="342" height="180" viewBox="0 0 342 180" fill="none" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="270" cy="50" r="100" stroke="#0B1020" stroke-opacity="0.2" stroke-width="2"/><circle cx="270" cy="50" r="40" fill="#0B1020" fill-opacity="0.9"/></svg>
+          <span style="position: absolute; top: 14px; {{start}}: 14px; padding: 5px 10px; border-radius: 99px; background: #0B1020; color: #F2F4FA; font-size: 11px; font-weight: 700">{{L.pickBadge}}</span>
+          <div style="position: absolute; left: 16px; right: 16px; bottom: 14px; font-family: {{fontHead}}; font-size: 28px; line-height: 1; font-weight: 700">MI Bright Lights</div>
+        </div>
+        <div style="padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 6px">
+          <div style="font-size: 13px; color: #586178">{{L.pickMeta}}</div>
+          <div style="font-size: 13px; font-weight: 600; color: #137A70">{{L.pickFriends}}</div>
+        </div>
+      </a>
+      <div style="padding: 14px; border-radius: 18px; background: #FFF4EC; border: 1px solid #F6C9A9; display: flex; gap: 12px; align-items: center">
+        <span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 22px; background: #FF8A3D; box-shadow: 0 0 0 3px #FFF4EC, 0 0 0 5px #B4480E; font-family: {{fontHead}}; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">★</span>
+        <div style="font-size: 13px; line-height: 1.45; color: #3A4256">{{L.stampNote}}</div>
+      </div>
+      <a href="Main.dc.html" style="text-decoration: none; margin-top: auto; height: 56px; border-radius: 18px; background: #0B1020; color: #FFFFFF; font: 700 16px {{fontHead}}; display: flex; align-items: center; justify-content: center">{{L.open}}</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const step = st.step || 0;
+    const ar = st.lang === 'ar';
+    const fontBody = ar ? "'IBM Plex Sans Arabic', Inter, sans-serif" : 'Inter, sans-serif';
+    const fontHead = ar ? "'IBM Plex Sans Arabic', sans-serif" : "'Space Grotesk', sans-serif";
+    const L = ar ? {
+      back: 'رجوع', progress: 'التقدّم في الإعداد', tagline: 'كل ما يحدث في ديربورن، ومن سيذهب من أصدقائك.', chooseLang: 'اختر اللغة', start: 'ابدأ', haveAccount: 'لديّ حساب بالفعل',
+      interestsTitle: 'ما الذي يهمّك؟', interestsSub: 'اختر 3 على الأقل لنقترح عليك الأنسب.', continue: 'متابعة',
+      hoodTitle: 'أين تقضي وقتك؟', locTitle: 'اعرض ما هو قريب منك', locBody: 'نستخدم موقعك لإظهار الفعاليات القريبة على الخريطة. لا نشاركه مع أصدقائك إلا عند تسجيل حضورك.', notNow: 'ليس الآن',
+      friendsTitle: 'ابحث عن أصدقائك', friendsSub: '[عدد] من جهات اتصالك موجودون هنا بالفعل.', invite: 'ادعُ الأصدقاء برابط',
+      notifTitle: 'لا تفوّت الأجمل', notifSub: 'اختر ما تريد معرفته. يمكنك تغييره في أي وقت.', allowNotifs: 'السماح بالإشعارات', later: 'ربما لاحقاً',
+      doneTitle: 'كل شيء جاهز يا [الاسم]', doneSub: 'إليك أول اقتراح لك، بناءً على ما اخترته.', pickBadge: 'مقترح لك', pickMeta: 'يفتتح الجمعة 13 نوفمبر · كامب ديربورن', pickFriends: '[صديق] و[عدد] أصدقاء ذاهبون',
+      stampNote: 'احصل على أول ختم في جوازك عند تسجيل حضورك في أي فعالية هذا الأسبوع.', open: 'افتح Dearborn Pulse',
+      pick: (n) => n >= 3 ? 'اخترت ' + n : 'اختر ' + (3 - n) + ' أخرى', allow: 'السماح أثناء الاستخدام', allowed: 'تم السماح ✓', follow: 'متابعة', following: 'تتابعه ✓'
+    } : {
+      back: 'Back', progress: 'Setup progress', tagline: "Everything happening in Dearborn, and which of your friends are going.", chooseLang: 'Choose your language', start: 'Get started', haveAccount: 'I already have an account',
+      interestsTitle: 'What are you into?', interestsSub: 'Pick 3 or more so we can tune your feed.', continue: 'Continue',
+      hoodTitle: 'Where do you hang out?', locTitle: "Show me what's nearby", locBody: "We use your location for the Map and \"near you\" picks. Friends only see where you are when you check in.", notNow: 'Not now',
+      friendsTitle: 'Find your people', friendsSub: '[n] of your contacts are already here.', invite: 'Invite friends with a link',
+      notifTitle: "Don't miss the good stuff", notifSub: 'Pick what you want to hear about. Change it anytime.', allowNotifs: 'Allow notifications', later: 'Maybe later',
+      doneTitle: "You're all set, [Name]", doneSub: 'Here is your first pick, based on what you chose.', pickBadge: 'PICKED FOR YOU', pickMeta: 'Opens Fri, Nov 13 · Camp Dearborn', pickFriends: '[Friend] + [n] friends going',
+      stampNote: 'Check in at any event this week to earn your first Passport stamp.', open: 'Open Dearborn Pulse',
+      pick: (n) => n >= 3 ? n + ' picked' : 'Pick ' + (3 - n) + ' more', allow: 'Allow while using', allowed: 'Allowed ✓', follow: 'Follow', following: 'Following ✓'
+    };
+    const btnBase = 'height: 56px; width: 100%; border-radius: 18px; border: 0; font: 700 16px ' + fontHead + '; cursor: pointer; ';
+    const primary = btnBase + 'background: #0B1020; color: #FFFFFF';
+    const go = (n) => () => this.setState({ step: n });
+    const dots = [0, 1, 2, 3, 4, 5].map((i) => ({ style: 'height: 5px; border-radius: 3px; background: ' + (i <= step ? '#FF8A3D' : '#DADDE6') }));
+    const pill = (on) => 'height: 46px; padding: 0 16px; border-radius: 99px; font: 600 15px ' + fontBody + '; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; ' +
+      (on ? 'background: #0B1020; color: #FFFFFF; border: 1px solid #0B1020' : 'background: #FFFFFF; color: #0B1020; border: 1px solid #D4D8E3');
+    const IN = ar
+      ? [['طعام وثقافة', '#FF8A3D'], ['موسيقى', '#4D7CFE'], ['عائلة وأطفال', '#FFC145'], ['فنون ومسرح', '#B8A4FF'], ['رياضة', '#7BD389'], ['أعياد ومهرجانات', '#FF5A3C'], ['إيمان وتراث', '#2EC4B6'], ['في الهواء الطلق', '#7BD389'], ['فعاليات مجانية', '#FF7AB6'], ['مجتمع', '#8CC8FF']]
+      : [['Food & culture', '#FF8A3D'], ['Music', '#4D7CFE'], ['Family & kids', '#FFC145'], ['Arts & theater', '#B8A4FF'], ['Sports', '#7BD389'], ['Holidays & festivals', '#FF5A3C'], ['Faith & heritage', '#2EC4B6'], ['Outdoors', '#7BD389'], ['Free events', '#FF7AB6'], ['Community', '#8CC8FF']];
+    const picked = st.interests || [];
+    const interests = IN.map((x, i) => {
+      const on = picked.indexOf(i) >= 0;
+      return { label: x[0], on, style: pill(on), dot: 'width: 10px; height: 10px; border-radius: 5px; background: ' + x[1],
+        go: () => this.setState({ interests: on ? picked.filter((k) => k !== i) : picked.concat([i]) }) };
+    });
+    const enough = picked.length >= 3;
+    const HD = ar ? ['شرق ديربورن', 'وسط المدينة الغربي', 'فيرلين', 'الطرف الجنوبي', 'نهر روج'] : ['East Dearborn', 'West Downtown', 'Fairlane', 'South End', 'Rouge River'];
+    const hp = st.hoods || [1];
+    const hoods = HD.map((h, i) => { const on = hp.indexOf(i) >= 0; return { label: h, on, style: pill(on), go: () => this.setState({ hoods: on ? hp.filter((k) => k !== i) : hp.concat([i]) }) }; });
+    const PP = ar
+      ? [['1', '[صديق 1]', 'ذاهب إلى MI Bright Lights', '#FF7AB6'], ['2', '[صديق 2]', 'بدأ خطة: سهرة الأعياد', '#3DD9C4'], ['3', '[صديق 3]', '[عدد] أختام في الجواز', '#FFC145'], ['4', '[صديق 4]', 'يتابع كامب ديربورن', '#B8A4FF']]
+      : [['1', '[Friend 1]', 'Going to MI Bright Lights', '#FF7AB6'], ['2', '[Friend 2]', 'Started a plan: Holiday night out', '#3DD9C4'], ['3', '[Friend 3]', '[n] Passport stamps', '#FFC145'], ['4', '[Friend 4]', 'Follows Camp Dearborn', '#B8A4FF']];
+    const fol = st.follow || [];
+    const people = PP.map((p, i) => {
+      const on = fol.indexOf(i) >= 0;
+      return { ini: p[0], name: p[1], meta: p[2], label: on ? L.following : L.follow,
+        av: 'width: 44px; height: 44px; border-radius: 22px; background: ' + p[3] + '; color: #0B1020; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto',
+        btn: 'height: 36px; padding: 0 14px; border-radius: 12px; font: 600 13px ' + fontBody + '; cursor: pointer; ' + (on ? 'background: #DDF5F1; color: #0E5E56; border: 0' : 'background: #0B1020; color: #FFFFFF; border: 0'),
+        go: () => this.setState({ follow: on ? fol.filter((k) => k !== i) : fol.concat([i]) }) };
+    });
+    const NT = ar
+      ? [['خطط الأصدقاء', 'دعوات وتصويت وتذكيرات', true], ['فعالياتك المحفوظة', 'تذكير قبل البدء بساعتين', true], ['اختيارات الأسبوع', 'كل خميس', true], ['المواسم والأعياد', 'أختام وأضواء جديدة', true], ['المنظّمون الذين تتابعهم', 'فعاليات جديدة', false]]
+      : [["Friends' plans", 'Invites, votes and reminders', true], ['Events you saved', '2 hours before they start', true], ['Weekly picks', 'Every Thursday', true], ['Seasons & holidays', 'New stamps and lights', true], ['Organizers you follow', 'New events', false]];
+    const nOn = st.notifs || NT.map((n) => n[2]);
+    const notifs = NT.map((n, i) => ({ label: n[0], sub: n[1], on: nOn[i],
+      sw: 'width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 3px; cursor: pointer; display: flex; box-sizing: border-box; flex: 0 0 auto; justify-content: ' + (nOn[i] ? 'flex-end' : 'flex-start') + '; background: ' + (nOn[i] ? '#0B1020' : '#C3C8D4'),
+      go: () => { const c = nOn.slice(); c[i] = !c[i]; this.setState({ notifs: c }); } }));
+    const lang = (v) => () => this.setState({ lang: v });
+    const langBtn = (on, font) => 'height: 56px; border-radius: 16px; font: 700 17px ' + font + '; cursor: pointer; ' + (on ? 'background: #0B1020; color: #FFFFFF; border: 2px solid #0B1020' : 'background: #FFFFFF; color: #0B1020; border: 2px solid #D4D8E3');
+    const locOn = !!st.loc;
+    return {
+      L, dir: ar ? 'rtl' : 'ltr', lang: ar ? 'ar' : 'en', fontBody, fontHead, flip: ar ? 'transform: scaleX(-1)' : '', start: ar ? 'right' : 'left',
+      s0: step === 0, s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4, s5: step === 5,
+      stepNum: step + 1, dots, canBack: step > 0, back: go(Math.max(0, step - 1)), next: go(Math.min(5, step + 1)), primary,
+      isEn: !ar, isAr: ar, pickEn: lang('en'), pickAr: lang('ar'),
+      enStyle: langBtn(!ar, "Inter, sans-serif"), arStyle: langBtn(ar, "'IBM Plex Sans Arabic', sans-serif"),
+      interests, interestCount: L.pick(picked.length),
+      nextIfInterests: () => { if (enough) this.setState({ step: 2 }); },
+      interestBtn: btnBase + (enough ? 'background: #0B1020; color: #FFFFFF' : 'background: #DADDE6; color: #586178; cursor: not-allowed'),
+      hoods, allowLoc: () => this.setState({ loc: true }), locLabel: locOn ? L.allowed : L.allow,
+      locBtn: 'height: 44px; padding: 0 16px; border-radius: 14px; border: 0; font: 600 14px ' + fontBody + '; cursor: pointer; ' + (locOn ? 'background: #DDF5F1; color: #0E5E56' : 'background: #1F5FA8; color: #FFFFFF'),
+      people, notifs
+    };
+  }
+}
+</script>
+</body>
+</html>

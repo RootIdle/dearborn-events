@@ -1,0 +1,692 @@
+[
+  {
+    "key": "mi-bright-lights",
+    "title": {
+      "en": "MI Bright Lights",
+      "ar": "MI Bright Lights"
+    },
+    "category": "family",
+    "description": {
+      "en": "Two-mile drive-through holiday light show with more than a million synchronized lights and music, starting at the Canteen Holiday House with a laser and light show every 15 minutes.",
+      "ar": null
+    },
+    "venue_key": "camp-dearborn",
+    "organization_key": "camp-dearborn",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Ticketed (price not listed)",
+      "ar": null
+    },
+    "ticket_url": "https://mibrightlights.com",
+    "phone": "248-684-6000",
+    "registration_text": {
+      "en": "Tickets online or at the gate while supplies last",
+      "ar": null
+    },
+    "collections": [
+      "christmas"
+    ],
+    "date_status": "confirmed",
+    "needs": [
+      "ticket price",
+      "street address"
+    ],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": {
+      "rrule": "FREQ=DAILY;UNTIL=20261230T220000",
+      "dtstart_local": "2026-11-13T18:00",
+      "end_time_local": "22:00"
+    },
+    "occurrences": []
+  },
+  {
+    "key": "mi-bright-lights-5k-run-walk",
+    "title": {
+      "en": "MI Bright Lights 5K Run/Walk",
+      "ar": "سباق MI Bright Lights لمسافة 5 كم"
+    },
+    "category": "sports",
+    "description": {
+      "en": "Run or walk the two-mile MI Bright Lights course at your own pace before it opens to the public. Family friendly.",
+      "ar": null
+    },
+    "venue_key": "camp-dearborn",
+    "organization_key": "camp-dearborn",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Registration required (fee not listed)",
+      "ar": null
+    },
+    "ticket_url": "https://campdearborn.com",
+    "phone": "248-684-6000",
+    "registration_text": {
+      "en": "Register at CampDearborn.com",
+      "ar": null
+    },
+    "collections": [
+      "christmas"
+    ],
+    "date_status": "confirmed",
+    "needs": [
+      "start time",
+      "fee",
+      "street address"
+    ],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-11-12",
+        "end_local": null,
+        "time_known": false
+      }
+    ]
+  },
+  {
+    "key": "magical-mystic",
+    "title": {
+      "en": "Magical Mystic",
+      "ar": "Magical Mystic"
+    },
+    "category": "family",
+    "description": {
+      "en": "Holiday day for kids: photos with Santa, a holiday movie, crafts, sledding on Bunny Hill, campfire s'mores and holiday characters, plus local vendors for parents.",
+      "ar": null
+    },
+    "venue_key": "mystic-creek-clubhouse",
+    "organization_key": "camp-dearborn",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Not listed",
+      "ar": null
+    },
+    "ticket_url": "https://campdearborn.com",
+    "phone": "248-684-6000",
+    "registration_text": {
+      "en": null,
+      "ar": null
+    },
+    "collections": [
+      "christmas"
+    ],
+    "date_status": "confirmed",
+    "needs": [
+      "times",
+      "price"
+    ],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-12-05",
+        "end_local": null,
+        "time_known": false
+      },
+      {
+        "start_local": "2026-12-19",
+        "end_local": null,
+        "time_known": false
+      }
+    ]
+  },
+  {
+    "key": "santa-under-the-stars",
+    "title": {
+      "en": "Santa Under the Stars",
+      "ar": "سانتا تحت النجوم"
+    },
+    "category": "family",
+    "description": {
+      "en": "Visit Santa during your MI Bright Lights drive, with complimentary milk and cookies. Professional photos available.",
+      "ar": null
+    },
+    "venue_key": "camp-dearborn",
+    "organization_key": "camp-dearborn",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Free milk & cookies; Santa photos available to buy",
+      "ar": null
+    },
+    "ticket_url": "https://mibrightlights.com",
+    "phone": "248-684-6000",
+    "registration_text": {
+      "en": "Included with MI Bright Lights visit",
+      "ar": null
+    },
+    "collections": [
+      "christmas"
+    ],
+    "date_status": "confirmed",
+    "needs": [
+      "street address"
+    ],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-12-12T17:00",
+        "end_local": "2026-12-12T20:30",
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "dearborn-civic-theatre-youth-musical",
+    "title": {
+      "en": "Dearborn Civic Theatre Youth Musical",
+      "ar": "المسرحية الموسيقية للشباب"
+    },
+    "category": "arts",
+    "description": {
+      "en": "Full-scale production of a popular musical performed by the Civic Theatre program for ages 13 to 18.",
+      "ar": null
+    },
+    "venue_key": "fcpac-guido-theater",
+    "organization_key": "dearborn-civic-theatre",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Ticketed (price not listed)",
+      "ar": null
+    },
+    "ticket_url": "https://dearborntheater.com",
+    "phone": "313-943-2354",
+    "registration_text": {
+      "en": "DearbornTheater.com or 313-943-2354",
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [
+      "show title",
+      "ticket price"
+    ],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2027-01-22T19:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-23T19:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-24T14:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "art-daze-dearborn-specials",
+    "title": {
+      "en": "Art Daze (Dearborn Specials)",
+      "ar": "أمسية Art Daze الفنية"
+    },
+    "category": "community",
+    "description": {
+      "en": "Art activity night from the Dearborn Specials program for adults with disabilities and their loved ones.",
+      "ar": null
+    },
+    "venue_key": "fcpac-kosch-room",
+    "organization_key": "dearborn-specials",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "$15 (materials included)",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Specials",
+    "phone": "313-943-2356",
+    "registration_text": {
+      "en": "Register 48 hours ahead: Dearborn.gov/Specials or 313-943-2356",
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-11-17T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-19T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-16T18:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "dearborn-specials-dance",
+    "title": {
+      "en": "Dearborn Specials Dance",
+      "ar": "حفلة رقص Dearborn Specials"
+    },
+    "category": "community",
+    "description": {
+      "en": "Dance night from the Dearborn Specials program for adults with disabilities and their loved ones.",
+      "ar": null
+    },
+    "venue_key": "fcpac-studio-a",
+    "organization_key": "dearborn-specials",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "$5 (includes caregivers)",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Specials",
+    "phone": "313-943-2356",
+    "registration_text": {
+      "en": "No registration needed",
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-12-08T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-12T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-09T18:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "holiday-craft-night-dearborn-specials",
+    "title": {
+      "en": "Holiday Craft Night (Dearborn Specials)",
+      "ar": "أمسية الحِرف للأعياد"
+    },
+    "category": "community",
+    "description": {
+      "en": "Craft night with materials and snacks from the Dearborn Specials program.",
+      "ar": null
+    },
+    "venue_key": "fcpac-wet-rooms",
+    "organization_key": "dearborn-specials",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "$12 (materials and snacks included)",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Specials",
+    "phone": "313-943-2356",
+    "registration_text": {
+      "en": "Register 48 hours ahead: Dearborn.gov/Specials or 313-943-2356",
+      "ar": null
+    },
+    "collections": [
+      "christmas"
+    ],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-12-15T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-02T18:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "pizza-bingo-dearborn-specials",
+    "title": {
+      "en": "Pizza & Bingo (Dearborn Specials)",
+      "ar": "بيتزا وبينغو"
+    },
+    "category": "community",
+    "description": {
+      "en": "Pizza and bingo night from the Dearborn Specials program.",
+      "ar": null
+    },
+    "venue_key": "fcpac-wet-rooms",
+    "organization_key": "dearborn-specials",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "$13",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Specials",
+    "phone": "313-943-2356",
+    "registration_text": {
+      "en": "Register 48 hours ahead: Dearborn.gov/Specials or 313-943-2356",
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-11-24T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-26T18:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "gym-nights-dearborn-specials",
+    "title": {
+      "en": "Gym Nights (Dearborn Specials)",
+      "ar": "ليالي الصالة الرياضية"
+    },
+    "category": "sports",
+    "description": {
+      "en": "Weekly gym night from the Dearborn Specials program.",
+      "ar": null
+    },
+    "venue_key": "fcpac-center-gym",
+    "organization_key": "dearborn-specials",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Residents $35 / Non-residents $40 per session block",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Specials",
+    "phone": "313-943-2356",
+    "registration_text": {
+      "en": "Register 48 hours ahead: Dearborn.gov/Specials or 313-943-2356",
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-10-29T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-11-05T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-11-19T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-11-26T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-12-03T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-12-10T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-12-17T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-14T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-21T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-28T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-04T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-11T18:30",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-18T18:30",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "swim-nights-dearborn-specials",
+    "title": {
+      "en": "Swim Nights (Dearborn Specials)",
+      "ar": "ليالي السباحة"
+    },
+    "category": "sports",
+    "description": {
+      "en": "Weekly swim night from the Dearborn Specials program.",
+      "ar": null
+    },
+    "venue_key": "fcpac-center-pool",
+    "organization_key": "dearborn-specials",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Residents $35 / Non-residents $40 per session block",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Specials",
+    "phone": "313-943-2356",
+    "registration_text": {
+      "en": "Register 48 hours ahead: Dearborn.gov/Specials or 313-943-2356",
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-10-28T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-11-04T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-11-11T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-11-18T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-12-02T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-12-09T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2026-12-16T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-13T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-20T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-27T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-03T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-10T18:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-17T18:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  },
+  {
+    "key": "senior-commission-meeting",
+    "title": {
+      "en": "Senior Commission Meeting",
+      "ar": "اجتماع لجنة كبار السن"
+    },
+    "category": "community",
+    "description": {
+      "en": "Public meeting of the Senior Commission, which connects Dearborn seniors with City leadership.",
+      "ar": null
+    },
+    "venue_key": "fcpac",
+    "organization_key": "dearborn-senior-services",
+    "timezone": "America/Detroit",
+    "price_text": {
+      "en": "Free, open to the public",
+      "ar": null
+    },
+    "ticket_url": "https://dearborn.gov/Seniors",
+    "phone": "313-943-2412",
+    "registration_text": {
+      "en": null,
+      "ar": null
+    },
+    "collections": [],
+    "date_status": "confirmed",
+    "needs": [],
+    "status": "pending_review",
+    "source": {
+      "type": "file_import",
+      "ref": "Discover Dearborn magazine, Fall 2026 - Winter 2027"
+    },
+    "recurrence": null,
+    "occurrences": [
+      {
+        "start_local": "2026-11-16T13:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-01-25T13:00",
+        "end_local": null,
+        "time_known": true
+      },
+      {
+        "start_local": "2027-02-22T13:00",
+        "end_local": null,
+        "time_known": true
+      }
+    ]
+  }
+]

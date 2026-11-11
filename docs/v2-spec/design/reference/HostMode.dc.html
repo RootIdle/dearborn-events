@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dearborn Pulse – Host mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 1300px; background: #F4F5F9; color: #0B1020; font-family: Inter, sans-serif; position: relative; overflow: hidden; box-sizing: border-box">
+
+  <header style="padding: 56px 24px 0; display: flex; justify-content: space-between; align-items: center">
+    <div>
+      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: #0B1020; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.08em">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>HOST MODE</span>
+      <div style="margin-top: 8px; font-size: 13px; color: #586178">Camp Dearborn</div>
+    </div>
+    <a href="Main.dc.html" style="text-decoration: none; height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 13px Inter, sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>Attendee view</a>
+  </header>
+
+  <!-- Live event card -->
+  <section style="margin: 18px 24px 0; padding: 18px; border-radius: 26px; background: #0B1020; color: #F2F4FA">
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #3DD9C4">
+      <span style="width: 8px; height: 8px; border-radius: 4px; background: #3DD9C4"></span>LIVE NOW · GATES OPENED 6:00 PM</div>
+    <div style="margin-top: 6px; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.05">MI Bright Lights</div>
+    <div style="margin-top: 16px; display: flex; align-items: center; gap: 18px">
+      <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="Checked in: {{checkedIn}} of [#] tickets">
+        <circle cx="52" cy="52" r="44" fill="none" stroke="#222B47" stroke-width="10"/>
+        <circle cx="52" cy="52" r="44" fill="none" stroke="#FF8A3D" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ringDash}}" transform="rotate(-90 52 52)"/>
+      </svg>
+      <div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; line-height: 1">{{checkedIn}}</div>
+        <div style="font-size: 13px; color: #9AA3B8">checked in of [#] tickets</div>
+        <div style="margin-top: 8px; font-size: 13px; color: #C9CFDD"><b style="color: #F2F4FA">[%]</b> came with a friend's invite</div>
+      </div>
+    </div>
+    <button onClick="{{scan}}" style="margin-top: 18px; width: 100%; height: 56px; border-radius: 18px; border: 0; background: #FF8A3D; color: #0B1020; font: 700 17px Space Grotesk, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>
+      Scan check-ins</button>
+  </section>
+
+  <!-- Quick actions -->
+  <section style="margin: 22px 24px 0">
+    <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700">Quick actions</h2>
+    <div style="margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button style="padding: 16px; border-radius: 20px; border: 1px solid #E2E5EE; background: #FFFFFF; color: #0B1020; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B4480E" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 600">Post update</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #586178">To the wall + RSVPs</span></button>
+      <button style="padding: 16px; border-radius: 20px; border: 1px solid #E2E5EE; background: #FFFFFF; color: #0B1020; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#137A70" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 600">Set vibe check</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #586178">Crowd, lines, parking</span></button>
+      <button style="padding: 16px; border-radius: 20px; border: 1px solid #E2E5EE; background: #FFFFFF; color: #0B1020; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5FA8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M17 7v6M14 10h6"/></svg>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 600">Message staff</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #586178">[#] volunteers on shift</span></button>
+      <button style="padding: 16px; border-radius: 20px; border: 1px solid #E2E5EE; background: #FFFFFF; color: #0B1020; text-align: left; cursor: pointer; font-family: Inter, sans-serif">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A3FA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>
+        <span style="display: block; margin-top: 10px; font-size: 14px; font-weight: 600">Drop a perk</span>
+        <span style="display: block; margin-top: 2px; font-size: 12px; color: #586178">Reward people here now</span></button>
+    </div>
+  </section>
+
+  <!-- Wall moderation -->
+  <section style="margin: 22px 24px 0; padding: 16px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2E5EE">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Event wall</h2>
+      <span style="font-size: 12px; color: #586178">[#] posts · 1 flagged</span>
+    </div>
+    <div style="margin-top: 12px; padding: 12px; border-radius: 16px; background: #FFF4EC; border: 1px solid #F6C9A9">
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #9A3C0B">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>Flagged by [#] people · spam</div>
+      <p style="margin: 6px 0 0; font-size: 14px; color: #3A4256">[Reported post text]</p>
+      <div style="margin-top: 10px; display: flex; gap: 8px">
+        <button style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #0B1020; color: #FFFFFF; font: 600 13px Inter, sans-serif; cursor: pointer">Remove</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #D4D8E3; background: #FFFFFF; color: #0B1020; font: 600 13px Inter, sans-serif; cursor: pointer">Keep</button>
+      </div>
+    </div>
+  </section>
+
+  <nav aria-label="Host" style="position: absolute; left: 0; right: 0; bottom: 0; height: 88px; background: #FFFFFF; border-top: 1px solid #E2E5EE; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 10px 6px 28px; box-sizing: border-box">
+    <a href="HostMode.dc.html" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #B4480E; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Live</a>
+    <a href="Organizer.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #5E677C; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Events</a>
+    <a href="HostMode.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #5E677C; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Inbox</a>
+    <a href="Main.dc.html" style="text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #5E677C; font-size: 11px; font-weight: 600">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Attendee</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const n = (s.scans || 0);
+    const c = 2 * Math.PI * 44;
+    const pct = Math.min(n / 25, 1);
+    return {
+      checkedIn: n.toLocaleString('en-US'),
+      ringDash: (c * pct).toFixed(1) + ' ' + c.toFixed(1),
+      scan: () => this.setState({ scans: (s.scans || 0) + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>
