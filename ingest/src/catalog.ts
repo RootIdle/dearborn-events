@@ -140,8 +140,9 @@ export const ORGANIZERS: Organizer[] = [
     story: {
       why: 'Holiday lights from the warmth of your car.',
       why_ar: 'أضواء الأعياد وأنت في دفء سيارتك.',
-      fact: 'The drive-through trail runs about a mile and a half, with around a million lights.',
-      fact_ar: 'يمتد مسار القيادة نحو ميل ونصف، وفيه قرابة مليون مصباح.',
+      // Discover Dearborn, Fall 2026 – Winter 2027.
+      fact: 'The drive-through runs two miles, with more than a million lights synced to music.',
+      fact_ar: 'يمتد مسار القيادة ميلين، وفيه أكثر من مليون ضوء متزامن مع الموسيقى.',
     },
   },
   {
@@ -227,6 +228,14 @@ export const ORGANIZERS: Organizer[] = [
  * Used once each, after the event's own, its host's and its venue's facts run out.
  */
 export const DEARBORN_FACTS: { fact: string; fact_ar: string }[] = [
+  { fact: "The Rouge River Trailway is growing by two miles, out to Village Road near The Henry Ford, with two new footbridges over the river.", fact_ar: "يتوسع مسار نهر روج بمقدار ميلين حتى طريق فيليج قرب متحف هنري فورد، مع جسرين جديدين للمشاة فوق النهر." },
+  { fact: "Dearborn Hills, on Telegraph Road, is one of Michigan’s oldest public golf courses.", fact_ar: "ملعب ديربورن هيلز على طريق تيليجراف من أقدم ملاعب الجولف العامة في ميشيغان." },
+  { fact: "Mystic Creek, right next to Camp Dearborn, has three different nine-hole championship courses.", fact_ar: "يضم ملعب ميستيك كريك، بجوار كامب ديربورن، ثلاثة ملاعب بطولات مختلفة من تسع حفر." },
+  { fact: "The Center has two pools, two gyms and an indoor running track.", fact_ar: "يضم مركز ذا سنتر مسبحين وصالتي ألعاب رياضية ومسار جري داخليًا." },
+  { fact: "Dearborn Specials has offered dances, swim nights and crafts for adults with disabilities for over three decades.", fact_ar: "يقدم برنامج ديربورن الخاص حفلات رقص وأمسيات سباحة وأعمالًا يدوية للبالغين من ذوي الإعاقة منذ أكثر من ثلاثة عقود." },
+  { fact: "Every second-grader in Dearborn gets a lesson in the Pioneer Schoolroom at the McFadden-Ross House.", fact_ar: "يحضر كل طالب في الصف الثاني في ديربورن درسًا في الفصل الدراسي الرائد بمنزل ماكفادن-روس." },
+  { fact: "The Dearborn Crystallettes are a synchronized skating team for skaters from age five through adult.", fact_ar: "فريق ديربورن كريستاليتس للتزلج المتزامن يضم متزلجين من سن الخامسة حتى البالغين." },
+  { fact: "Learn to Swim at The Center has eleven levels, plus a class for adults.", fact_ar: "يضم برنامج «تعلّم السباحة» في ذا سنتر أحد عشر مستوى، إلى جانب دورة للبالغين." },
   {
     "fact": "Dearborn is named for Henry Dearborn, a Revolutionary War general who became Secretary of War under Thomas Jefferson.",
     "fact_ar": "سُميت ديربورن تيمنًا بهنري ديربورن، وهو جنرال في حرب الاستقلال أصبح وزيرًا للحربية في عهد توماس جيفرسون."
@@ -461,7 +470,24 @@ export const DEARBORN_FACTS: { fact: string; fact_ar: string }[] = [
  * An event page the feed can't express. Replaces those fields on every import, so check the source if it changes.
  * Visit with Santa: the feed lists only the morning session, no members-only days and no ticket link.
  */
-export const EVENT_OVERRIDES: { source: string; title: RegExp; patch: Record<string, unknown> }[] = [
+const SPECIALS_NOTE =
+  'Part of Dearborn Specials, the city’s program for adults with disabilities and their loved ones, run by Dearborn Parks & Recreation for over three decades. Register at least 48 hours ahead at dearborn.gov/specials or 313-943-2356 (dances need no registration). The schedule is subject to change.';
+
+/** `fill`: only where the listing has nothing of its own (an empty description). From Discover Dearborn, Fall 2026 – Winter 2027. */
+export const EVENT_OVERRIDES: { source: string; title: RegExp; patch: Record<string, unknown>; fill?: Record<string, unknown> }[] = [
+  {
+    source: 'dearborn-city-calendar',
+    title: /^MI Bright Lights Light Fest/i,
+    patch: { hours_text: '6 – 10 PM', ticket_url: 'https://www.mibrightlights.com', price_text: 'Tickets online or at the gate, while they last' },
+    fill: {
+      description:
+        'MI Bright Lights returns to Camp Dearborn, bigger and brighter than ever: a two-mile drive through dazzling holiday displays with more than a million synchronized lights and festive music. It starts at the Canteen’s “Holiday House,” with a show every 15 minutes featuring lasers, lights and storytelling.\n\nNightly 6 – 10 PM, November 13 through December 30.',
+    },
+  },
+  { source: 'dearborn-city-calendar', title: /^Dearborn Specials Pizza/i, patch: { price_text: '$13' }, fill: { description: `Pizza & Bingo in the Wet Rooms at The Center.\n\n${SPECIALS_NOTE}` } },
+  { source: 'dearborn-city-calendar', title: /^Dearborn Specials (Christmas |Holiday )?Craft Night/i, patch: { price_text: '$12, includes materials and snacks' }, fill: { description: `Holiday Craft Night in the Wet Rooms at The Center.\n\n${SPECIALS_NOTE}` } },
+  { source: 'dearborn-city-calendar', title: /^Dearborn Specials Dance/i, patch: { price_text: '$5, caregivers included' }, fill: { description: `A dance in Studio A at The Center.\n\n${SPECIALS_NOTE}` } },
+  { source: 'dearborn-city-calendar', title: /^Dearborn Specials Art Daze/i, patch: { price_text: '$15, all materials included' }, fill: { description: `Art Daze in the Kosch Activity Room at The Center.\n\n${SPECIALS_NOTE}` } },
   {
     source: 'the-henry-ford',
     title: /^visit with santa$/i,
