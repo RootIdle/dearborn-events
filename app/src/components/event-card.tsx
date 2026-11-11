@@ -14,7 +14,7 @@ import { AvatarStack, Pill, RankBadge } from '@/components/ui';
 import { posterColor, Radius, Spacing } from '@/constants/theme';
 import { getLang, t } from '@/i18n';
 import { eventFacts, eventText, type EventItem } from '@/lib/api';
-import { asOfNextDate, dateBadge, isHappeningNow, runLine, timeRange, whenLine } from '@/lib/dates';
+import { asOfNextDate, compactWhen, dateBadge, isHappeningNow, runLine, timeRange, whenLine } from '@/lib/dates';
 import { useTheme } from '@/lib/theme';
 
 const SHORT_PRICE = 24;
@@ -92,6 +92,14 @@ function metaLine(e: EventItem, withTime = false): string {
   return [time, f.venue, priceOf(e)].filter(Boolean).join(' · ');
 }
 
+/** "Now · until 9 PM" for something on, "7 PM" (or "Tomorrow · 9 AM") for something about to start. */
+function liveWhen(e: EventItem): string {
+  if (isHappeningNow(e)) return e.ends_at && !e.all_day ? `${t('home.now')} · ${t('dates.until', { time: timeRange(e.ends_at) })}` : t('home.now');
+  if (e.all_day) return e.hours_text ?? t('dates.allDay');
+  const w = compactWhen(e.starts_at);
+  return w.day === t('dates.today') ? w.time : `${w.day} · ${w.time}`;
+}
+
 /** Live right now: compact horizontal card. */
 export function LiveCard({ event }: { event: EventItem }) {
   const p = useTheme();
@@ -109,7 +117,7 @@ export function LiveCard({ event }: { event: EventItem }) {
           {title}
         </Text>
         <Text variant="caption" color="muted" numberOfLines={1}>
-          {[event.hours_text ?? (event.ends_at && !event.all_day ? t('dates.until', { time: timeRange(event.ends_at) }) : null), f.venue].filter(Boolean).join(' · ')}
+          {[liveWhen(event), f.venue].filter(Boolean).join(' · ')}
         </Text>
       </View>
     </Pressable>

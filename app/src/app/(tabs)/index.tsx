@@ -59,7 +59,7 @@ export default function HomeScreen() {
   const top = useAsync(async () => {
     const now = new Date();
     const [live, trending, tba] = await Promise.all([
-      getLiveNow(8),
+      getLiveNow(10),
       getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 3),
       getDateTba(theme.season),
     ]);
@@ -82,7 +82,8 @@ export default function HomeScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingBottom: Spacing.six }}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.six }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={p.muted} />}>
       {/* Header */}
       <View style={styles.header}>
@@ -140,8 +141,24 @@ export default function HomeScreen() {
         ))}
       </ScrollView>
 
+      {/* A chip other than For you: its results right here, in place of the sections below. */}
+      {chip !== 'forYou' ? (
+        <View style={styles.section}>
+          <SectionHeader title={CHIPS.find((c) => c.key === chip)!.label()} />
+          <View style={{ paddingHorizontal: Spacing.gutter, gap: 10 }}>
+            {list.loading ? (
+              [0, 1, 2, 3].map((i) => <Skeleton key={i} height={84} radius={Radius.card} />)
+            ) : list.data?.length ? (
+              list.data.map((e) => <EventRow key={e.id} event={e} />)
+            ) : (
+              <StateMessage title={t('home.nothingMatches')} />
+            )}
+          </View>
+        </View>
+      ) : null}
+
       {/* Live right now */}
-      {top.data?.live.length ? (
+      {chip === 'forYou' && top.data?.live.length ? (
         <View style={styles.section}>
           <SectionHeader title={t('home.liveNow')} live />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.rail}>
@@ -155,6 +172,7 @@ export default function HomeScreen() {
       ) : null}
 
       {/* Trending */}
+      {chip === 'forYou' ? (
       <View style={styles.section}>
         <SectionHeader title={t('home.trending')} action={t('common.seeAll')} onAction={() => router.push('/trending')} />
         {top.loading && !top.data ? (
@@ -182,26 +200,29 @@ export default function HomeScreen() {
           <StateMessage title={t('trending.empty')} />
         )}
       </View>
+      ) : null}
 
       {/* Your circle */}
-      <CircleSection friends={top.data?.friends} />
+      {chip === 'forYou' ? <CircleSection friends={top.data?.friends} /> : null}
 
-      {/* Picks (chip-filtered) */}
+      {/* Picks for you */}
+      {chip === 'forYou' ? (
       <View style={styles.section}>
-        <SectionHeader title={chip === 'forYou' ? t('home.picks') : CHIPS.find((c) => c.key === chip)!.label()} />
+        <SectionHeader title={t('home.picks')} />
         <View style={{ paddingHorizontal: Spacing.gutter, gap: 10 }}>
           {list.loading && !list.data ? (
             [0, 1, 2].map((i) => <Skeleton key={i} height={84} radius={Radius.card} />)
           ) : list.data?.length ? (
             list.data.slice(0, 8).map((e) => <EventRow key={e.id} event={e} />)
           ) : (
-            <StateMessage title={chip === 'forYou' ? t('home.picksEmpty') : t('home.nothingMatches')} />
+            <StateMessage title={t('home.picksEmpty')} />
           )}
         </View>
       </View>
+      ) : null}
 
       {/* Date TBA */}
-      {top.data?.tba.length ? <TbaSection events={top.data.tba} /> : null}
+      {chip === 'forYou' && top.data?.tba.length ? <TbaSection events={top.data.tba} /> : null}
     </ScrollView>
   );
 }
@@ -214,15 +235,23 @@ async function chipEvents(chip: ChipKey, interests: Interest[]): Promise<EventIt
     if (picks.length) return picks;
     return getEvents({ from: now, to: new Date(now.getTime() + 14 * 86_400_000), kinds: ['event'], orderBy: 'popular', limit: 8 });
   }
-  if (chip === 'tonight') return getEvents({ from: now, to: startOfDay(now, 1), kinds: ['event'], limit: 20 });
-  if (chip === 'weekend') return getEvents({ ...weekendRange(now), kinds: ['event'], orderBy: 'popular', limit: 20 });
+  // Months-long runs (museum exhibits listed as one span) would fill every list; the chips show dated events.
+  const dated = (list: EventItem[]) => list.filter((e) => e.status !== 'cancelled' && !isLongRun(e)).slice(0, 20);
+  if (chip === 'tonight') return dated(await getEvents({ from: now, to: startOfDay(now, 1), kinds: ['event'], limit: 80 }));
+  if (chip === 'weekend') return dated(await getEvents({ ...weekendRange(now), kinds: ['event'], orderBy: 'popular', limit: 80 }));
   const range = { from: now, to: new Date(now.getTime() + 30 * 86_400_000) };
   if (chip === 'free') {
-    const all = await getEvents({ ...range, kinds: ['event'], limit: 120 });
-    return all.filter((e) => e.is_free || /^free$/i.test(e.price_text?.trim() ?? '')).slice(0, 20);
+    const all = await getEvents({ ...range, kinds: ['event'], limit: 150 });
+    return dated(all.filter((e) => e.is_free || /^free$/i.test(e.price_text?.trim() ?? '')));
   }
   const { data: cat } = await (await import('@/lib/supabase')).supabase.from('categories').select('id').eq('slug', CHIP_CATEGORY[chip]!).maybeSingle();
-  return cat ? getEvents({ ...range, kinds: ['event'], categoryIds: [cat.id], orderBy: 'popular', limit: 20 }) : [];
+  return cat ? dated(await getEvents({ ...range, kinds: ['event'], categoryIds: [cat.id], orderBy: 'popular', limit: 80 })) : [];
+}
+
+/** One listing that spans more than two days with no separate dates (an exhibit running for months). */
+function isLongRun(e: EventItem): boolean {
+  if (e.sessions?.length || !e.starts_at) return false;
+  return new Date(e.ends_at ?? e.starts_at).getTime() - new Date(e.starts_at).getTime() > 2 * 86_400_000;
 }
 
 function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {

@@ -39,7 +39,8 @@ export default function MeScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 24 }}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 24 }}
       refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} /> : undefined}>
       <View style={styles.top}>
         <Text variant="eyebrow" color="muted">

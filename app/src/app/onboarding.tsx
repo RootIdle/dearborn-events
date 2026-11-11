@@ -103,15 +103,28 @@ export default function Onboarding() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.bg }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingHorizontal: Spacing.gutter, paddingBottom: 140, gap: 18 }} keyboardShouldPersistTaps="handled">
-        <View style={styles.progressRow} accessibilityLabel={t('onboarding.step', { n: step, total: TOTAL })}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingHorizontal: Spacing.gutter, paddingBottom: 200, gap: 16 }}
+        keyboardShouldPersistTaps="handled">
+        {/* Step and Skip on one line, the progress bar under them. */}
+        <View style={styles.header}>
+          <Text variant="eyebrow" color="muted">
+            {t('onboarding.step', { n: step, total: TOTAL }).toLocaleUpperCase()}
+          </Text>
+          {step > 2 ? (
+            <Pressable onPress={finish} accessibilityRole="button" hitSlop={12} style={styles.skip}>
+              <Text variant="smallStrong" color="accentText">
+                {t('onboarding.skip')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={styles.progressRow} accessibilityElementsHidden>
           {Array.from({ length: TOTAL }, (_, i) => (
             <View key={i} style={[styles.progress, { backgroundColor: i < step ? p.accent : p.line }]} />
           ))}
         </View>
-        <Text variant="eyebrow" color="muted">
-          {t('onboarding.step', { n: step, total: TOTAL }).toLocaleUpperCase()}
-        </Text>
 
         {step === 1 ? (
           <>
@@ -200,25 +213,37 @@ export default function Onboarding() {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: p.bg, borderTopColor: p.line }]}>
-        {step > 1 ? <Button label={t('onboarding.back')} variant="secondary" onPress={() => go(step - 1)} style={{ flex: 1 }} /> : null}
-        {step === 2 && !user ? (
-          <>
-            <Button label={t('onboarding.browse')} variant="secondary" onPress={() => go(3)} style={{ flex: 1 }} />
-            <Button label={t('onboarding.next')} onPress={() => checkAge() && setAgeOk(true)} disabled={birthYear.length !== 4} style={{ flex: 1.3 }} />
-          </>
-        ) : step === TOTAL ? (
-          <Button label={t('onboarding.allowNotifications')} onPress={() => enableNotifications().finally(finish)} style={{ flex: 2 }} />
-        ) : step > 1 ? (
-          <Button label={t('onboarding.next')} onPress={() => go(step + (step === 4 && !user ? 2 : 1))} style={{ flex: 1.3 }} />
-        ) : null}
-      </View>
-      {step > 2 ? (
-        <Pressable onPress={finish} accessibilityRole="button" hitSlop={12} style={[styles.skip, { top: insets.top + 6 }]}>
-          <Text variant="smallStrong" color="muted">
-            {t('onboarding.skip')}
-          </Text>
-        </Pressable>
+      {/* The main action gets the full width; Back and the way out sit under it as text, so nothing is cut off. */}
+      {step > 1 ? (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 8, backgroundColor: p.bg, borderTopColor: p.line }]}>
+          {step === 2 && !user ? (
+            <Button label={t('onboarding.next')} onPress={() => checkAge() && setAgeOk(true)} disabled={birthYear.length !== 4} />
+          ) : step === TOTAL ? (
+            <Button label={t('onboarding.allowNotifications')} onPress={() => enableNotifications().finally(finish)} />
+          ) : (
+            <Button label={t('onboarding.next')} onPress={() => go(step + (step === 4 && !user ? 2 : 1))} />
+          )}
+          <View style={styles.footerLinks}>
+            <Pressable onPress={() => go(step - 1)} accessibilityRole="button" hitSlop={8} style={styles.link}>
+              <Text variant="smallStrong" color="muted">
+                {t('onboarding.back')}
+              </Text>
+            </Pressable>
+            {step === 2 && !user ? (
+              <Pressable onPress={() => go(3)} accessibilityRole="button" hitSlop={8} style={styles.link}>
+                <Text variant="smallStrong" color="accentText">
+                  {t('onboarding.browse')}
+                </Text>
+              </Pressable>
+            ) : step === TOTAL ? (
+              <Pressable onPress={finish} accessibilityRole="button" hitSlop={8} style={styles.link}>
+                <Text variant="smallStrong" color="accentText">
+                  {t('onboarding.notNow')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
       ) : null}
     </KeyboardAvoidingView>
   );
@@ -267,6 +292,9 @@ const styles = StyleSheet.create({
   input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   bell: { width: 96, height: 96, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 24 },
-  footer: { position: 'absolute', start: 0, end: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: Spacing.gutter, paddingTop: 12, borderTopWidth: 1 },
-  skip: { position: 'absolute', end: Spacing.gutter, minHeight: 32, justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 },
+  footer: { position: 'absolute', start: 0, end: 0, bottom: 0, gap: 4, paddingHorizontal: Spacing.gutter, paddingTop: 12, borderTopWidth: 1 },
+  footerLinks: { flexDirection: 'row', justifyContent: 'space-between' },
+  link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  skip: { minHeight: 44, justifyContent: 'center', paddingStart: 12 },
 });

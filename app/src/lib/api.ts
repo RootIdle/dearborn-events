@@ -486,14 +486,33 @@ export async function getTrendingRanked(range: { from: Date; to: Date }, limit =
   return rows.flatMap((r) => (byId.has(r.event_id) ? [{ event: byId.get(r.event_id)!, rank: r.rank, prevRank: r.prev_rank }] : []));
 }
 
-/** On right now: a timed session in progress, or an all-day run that includes today. Things to go to only. */
+/**
+ * Live right now: things to go to that are on now or start within the next 12 hours, on now first, then soonest.
+ * Months-long runs (a museum exhibit listed as one all-day span) are left out; they aren't "live".
+ */
 export async function getLiveNow(limit = 10): Promise<EventItem[]> {
   const now = new Date();
-  const events = await getEvents({ from: now, to: new Date(now.getTime() + 60_000), kinds: ['event'], limit: 80 });
   const t = now.getTime();
-  const live = (s: { starts_at: string; ends_at: string | null; status?: string }) =>
-    s.status !== 'cancelled' && new Date(s.starts_at).getTime() <= t && new Date(s.ends_at ?? s.starts_at).getTime() > t;
-  return events.filter((e) => e.status !== 'cancelled' && (e.sessions?.length ? e.sessions.some(live) : live(e))).slice(0, limit);
+  const end = t + 12 * 3_600_000;
+  const events = await getEvents({ from: now, to: new Date(end), kinds: ['event'], limit: 120 });
+  const LONG = 2 * 86_400_000;
+  type S = { starts_at: string; ends_at: string | null; status?: string };
+  const soon = (s: S) => {
+    const a = new Date(s.starts_at).getTime();
+    const b = new Date(s.ends_at ?? s.starts_at).getTime();
+    return s.status !== 'cancelled' && b - a < LONG && a < end && (b > t || a >= t);
+  };
+  const next = (e: EventItem): S | undefined => (e.sessions?.length ? e.sessions.find(soon) : soon(e) ? e : undefined);
+  const live = events.flatMap((e) => {
+    const s = e.status === 'cancelled' ? undefined : next(e);
+    return s ? [{ ...e, starts_at: s.starts_at, ends_at: s.ends_at }] : [];
+  });
+  const onNow = (e: EventItem) => new Date(e.starts_at).getTime() <= t;
+  const seen = new Set<string>();
+  return live
+    .sort((a, b) => Number(onNow(b)) - Number(onNow(a)) || a.starts_at.localeCompare(b.starts_at))
+    .filter((e) => !seen.has(e.title) && seen.add(e.title))
+    .slice(0, limit);
 }
 
 /** A season or holiday collection (Home banner, /collections/[key]): upcoming first, then Date TBA. */

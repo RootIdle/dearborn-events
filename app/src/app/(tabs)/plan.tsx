@@ -29,7 +29,8 @@ export default function PlanTab() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 16 }}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 16 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} />}>
       <View style={styles.head}>
         <Text variant="display" accessibilityRole="header">

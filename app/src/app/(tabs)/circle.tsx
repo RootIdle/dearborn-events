@@ -35,7 +35,8 @@ export default function CircleTab() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.three, paddingBottom: Spacing.six, gap: 16 }}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.six, gap: 16 }}
       refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} /> : undefined}>
       <View style={styles.head}>
         <Text variant="display" accessibilityRole="header">
