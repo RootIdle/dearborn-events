@@ -92,9 +92,27 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Explore Dearborn uses your photos only when you choose a profile picture.",
-          "cameraPermission": false,
+          "photosPermission": "Explore Dearborn uses your photos when you choose a profile picture or share a Moment from an event.",
+          "cameraPermission": "Explore Dearborn uses the camera when you take a photo for a Moment.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Explore Dearborn uses the camera to take Moment photos and, for event hosts, to scan check-in codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Explore Dearborn uses your location only when you check in at an event or tap Near me on the map. It is never tracked in the background.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false
         }
       ]
     ],
