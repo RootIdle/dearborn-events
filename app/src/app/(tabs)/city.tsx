@@ -80,14 +80,15 @@ export default function CityTab() {
     const items = (data?.list ?? []).filter(FILTERS[filter]).filter((e) => e.date_status !== 'tba');
     const byMonth = new Map<string, EventItem[]>();
     for (const e of items) {
-      const m = formatMonth(new Date(Math.max(Date.parse(e.starts_at), now)));
+      const m = formatMonth(rowDay(e, now));
       byMonth.set(m, [...(byMonth.get(m) ?? []), e]);
     }
     return [...byMonth].map(([title, items]) => ({ title, data: items }));
   }, [data, filter]);
 
   const now = data?.now ?? 0;
-  const today = (data?.list ?? []).filter((e) => e.date_status !== 'tba' && dayKey(new Date(Math.max(Date.parse(e.starts_at), now))) === dayKey(new Date(now)));
+  // Exactly the rows listed under today's date below (same filter, same date the row shows).
+  const today = sections.flatMap((s) => s.data).filter((e) => dayKey(rowDay(e, now)) === dayKey(new Date(now)));
 
   const header = (
     <View style={{ gap: 14, paddingTop: insets.top + Spacing.two }}>
@@ -95,8 +96,8 @@ export default function CityTab() {
         <Text variant="display" accessibilityRole="header">
           {t('city.title')}
         </Text>
-        <Text variant="small" color="muted">
-          {t('city.sub')}
+        <Text variant="body" color="muted">
+          {t('city.tagline')}
         </Text>
       </View>
       {data ? (
@@ -139,7 +140,7 @@ export default function CityTab() {
           {section.title}
         </Text>
       )}
-      renderItem={({ item }) => <CityRow event={item} />}
+      renderItem={({ item }) => <CityRow event={item} now={now} />}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       ListEmptyComponent={
         loading ? (
@@ -158,10 +159,15 @@ export default function CityTab() {
   );
 }
 
-function CityRow({ event }: { event: EventItem }) {
+/** The day a row is listed under: its start, or today for something that started earlier and is still on. */
+function rowDay(e: EventItem, now: number): Date {
+  return new Date(Math.max(Date.parse(e.starts_at), startOfDay(new Date(now)).getTime()));
+}
+
+function CityRow({ event, now }: { event: EventItem; now: number }) {
   const p = useTheme();
   const type = TYPES[typeOf(event)];
-  const at = new Date(Math.max(Date.parse(event.starts_at), startOfDay().getTime()));
+  const at = rowDay(event, now);
   const b = dateBadge(at);
   const time = event.all_day ? t('dates.allDay') : timeRange(event.starts_at, event.ends_at);
   return (

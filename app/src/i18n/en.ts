@@ -388,6 +388,7 @@ export const en = {
   // "Why go" when an event has no story of its own, by category.
   city: {
     title: 'City',
+    tagline: 'Your city, day by day. Events, meetings and need-to-knows.',
     sub: 'Events, meetings, pickups, closures and elections from the City of Dearborn’s own calendar. Explore Dearborn isn’t affiliated with the City.',
     events: 'Events',
     typeEvent: 'City event',
@@ -475,6 +476,16 @@ export const en = {
     startPlan: 'Start a crew plan',
     nothingTonight: 'Nothing else tonight. Here’s what’s coming up.',
     nothingMatches: 'Nothing matches that yet.',
+    empty: {
+      tonight: { title: 'Dearborn’s taking the night off', body: 'Nothing on tonight. Rest up, the weekend’s calling.' },
+      weekend: { title: 'Quiet weekend so far', body: 'Nothing booked yet. Your picks might spark something.' },
+      food: { title: 'Nothing on the menu yet', body: 'Food events are still cooking. Check back soon.' },
+      music: { title: 'The stage is quiet', body: 'No music on the calendar yet. Something good is warming up.' },
+      family: { title: 'No family outings yet', body: 'Fun for the whole crew is on its way.' },
+      free: { title: 'Nothing free right now', body: 'Free stuff comes and goes fast. Peek again soon.' },
+      seeWeekend: 'See this weekend',
+      seePicks: 'See your picks',
+    },
   },
   trending: {
     title: 'Trending',

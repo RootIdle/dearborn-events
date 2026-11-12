@@ -12,7 +12,7 @@ import { EventRow } from '@/components/event-card';
 import { EventsMap, type Pin } from '@/components/events-map';
 import { Text } from '@/components/themed-text';
 import { Chip, IconButton } from '@/components/ui';
-import { posterColor, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, posterColor, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
 import { eventFacts, getEvents, type EventItem } from '@/lib/api';
@@ -116,7 +116,7 @@ export default function MapTab() {
       </View>
 
       {shown.length ? (
-        <View style={[styles.sheet, { backgroundColor: p.bg, borderColor: p.line }]}>
+        <View style={[styles.sheet, { backgroundColor: p.bg, borderColor: p.line, bottom: insets.bottom + BottomTabInset + 12 }]}>
           <View style={styles.sheetHead}>
             <View style={{ flex: 1 }}>
               <Text variant="bodyStrong" numberOfLines={1}>
@@ -144,7 +144,7 @@ export default function MapTab() {
           </ScrollView>
         </View>
       ) : data && !events.length ? (
-        <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.line }]}>
+        <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.line, bottom: insets.bottom + BottomTabInset + 12 }]}>
           <Text variant="small" color="muted">
             {t('map.empty')}
           </Text>
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, start: 0, end: 0, gap: 10 },
   chips: { gap: 8, paddingHorizontal: Spacing.gutter },
   offMap: { alignSelf: 'flex-start', marginStart: Spacing.gutter, minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
-  sheet: { position: 'absolute', start: 12, end: 12, bottom: 12, maxHeight: '50%', borderRadius: Radius.sheet, borderWidth: 1, overflow: 'hidden' },
+  sheet: { position: 'absolute', start: 12, end: 12, maxHeight: '48%', borderRadius: Radius.sheet, borderWidth: 1, overflow: 'hidden' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
-  empty: { position: 'absolute', bottom: 24, alignSelf: 'center', padding: 14, borderRadius: Radius.card, borderWidth: 1 },
+  empty: { position: 'absolute', alignSelf: 'center', padding: 14, borderRadius: Radius.card, borderWidth: 1 },
 });

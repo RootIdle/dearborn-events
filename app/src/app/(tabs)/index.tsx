@@ -3,8 +3,9 @@
  * headline and banner, search, chips, Live right now, Trending (#1 hero, #2 and #3), Your circle is going,
  * Picks for you (the chips filter it), Coming back next year (Date TBA).
  */
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ import { WeatherChip } from '@/components/weather-chip';
 import { FallingLeaves } from '@/components/falling-leaves';
 import { Text } from '@/components/themed-text';
 import { AvatarStack, Button, Card, Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
+import { App } from '@/constants/app';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
@@ -33,7 +35,7 @@ import {
   type Interest,
 } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { dayRange, greeting, startOfDay, weekendRange } from '@/lib/dates';
+import { dayRange, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { getCircleFeed, getFriendsGoing } from '@/lib/social';
 import { bannerText, useSeason, useTheme, type ServerTheme } from '@/lib/theme';
@@ -82,7 +84,6 @@ export default function HomeScreen() {
     list.refresh();
   };
 
-  const name = profile?.username ? `@${profile.username}` : null;
   const banner = bannerText(theme);
   const art = theme.holiday ?? theme.season;
 
@@ -95,17 +96,8 @@ export default function HomeScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={p.muted} />}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={styles.location}>
-            <SymbolView name="mappin.and.ellipse" tintColor={p.accentText} size={13} />
-            <Text variant="caption" color="muted">
-              {t('home.location')}
-            </Text>
-          </View>
-          <Text variant="bodyStrong" numberOfLines={1}>
-            {name ? t('home.greeting', { greeting: greeting(), name }) : t('home.greetingNoName', { greeting: greeting() })}
-          </Text>
-        </View>
+        <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} tintColor={p.text} contentFit="contain" accessibilityRole="image" accessibilityLabel={App.name} />
+        <View style={{ flex: 1 }} />
         <IconButton icon="bell" label={t('home.notifications')} badge={unread > 0} onPress={() => router.push('/activity')} />
         <WeatherChip />
       </View>
@@ -151,7 +143,7 @@ export default function HomeScreen() {
             ) : list.data?.length ? (
               list.data.map((e) => <EventRow key={e.id} event={e} />)
             ) : (
-              <StateMessage title={t('home.nothingMatches')} />
+              <ChipEmpty chip={chip} onPick={setChip} />
             )}
           </View>
         </View>
@@ -255,6 +247,40 @@ async function chipEvents(chip: ChipKey, interests: Interest[]): Promise<EventIt
 function isLongRun(e: EventItem): boolean {
   if (e.sessions?.length || !e.starts_at) return false;
   return new Date(e.ends_at ?? e.starts_at).getTime() - new Date(e.starts_at).getTime() > 2 * 86_400_000;
+}
+
+const EMPTY: Record<Exclude<ChipKey, 'forYou'>, { icon: SFSymbol; next: ChipKey }> = {
+  tonight: { icon: 'moon.stars.fill', next: 'weekend' },
+  weekend: { icon: 'sun.max.fill', next: 'forYou' },
+  food: { icon: 'fork.knife', next: 'weekend' },
+  music: { icon: 'music.note', next: 'weekend' },
+  family: { icon: 'figure.2.and.child.holdinghands', next: 'weekend' },
+  free: { icon: 'gift.fill', next: 'weekend' },
+};
+
+/** Nothing for this chip yet: a playful card and one tap to something that is on. */
+function ChipEmpty({ chip, onPick }: { chip: ChipKey; onPick: (c: ChipKey) => void }) {
+  const p = useTheme();
+  if (chip === 'forYou') return null;
+  const e = EMPTY[chip];
+  return (
+    <View style={[styles.empty, { backgroundColor: p.accent }]}>
+      <View style={[styles.emptyIcon, { backgroundColor: p.ink }]}>
+        <SymbolView name={e.icon} tintColor={p.accent} size={30} />
+      </View>
+      <Text variant="headline" style={{ color: p.ink, textAlign: 'center' }}>
+        {t(`home.empty.${chip}.title` as never)}
+      </Text>
+      <Text variant="small" style={{ color: p.ink, textAlign: 'center' }}>
+        {t(`home.empty.${chip}.body` as never)}
+      </Text>
+      <Pressable onPress={() => onPick(e.next)} accessibilityRole="button" style={[styles.emptyBtn, { backgroundColor: p.ink }]}>
+        <Text variant="smallStrong" style={{ color: p.accent }}>
+          {e.next === 'forYou' ? t('home.empty.seePicks') : t('home.empty.seeWeekend')}
+        </Text>
+      </Pressable>
+    </View>
+  );
 }
 
 function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {
@@ -378,7 +404,7 @@ function TbaSection({ events }: { events: EventItem[] }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: Spacing.gutter },
-  location: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  logo: { width: 46, height: 46 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   headline: { marginTop: 22, paddingHorizontal: Spacing.gutter },
   banner: { marginTop: 20, marginHorizontal: Spacing.gutter, minHeight: 128, borderRadius: Radius.xl, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 18, justifyContent: 'center' },
@@ -387,6 +413,9 @@ const styles = StyleSheet.create({
   section: { marginTop: 28, gap: 14 },
   rail: { gap: 10, paddingHorizontal: Spacing.gutter },
   tbaCard: { width: 196, padding: 14, gap: 8, borderRadius: Radius.card, borderWidth: 1 },
+  empty: { alignItems: 'center', gap: 10, padding: 24, borderRadius: Radius.xl },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  emptyBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   circleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   notify: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: Radius.button },
 });
