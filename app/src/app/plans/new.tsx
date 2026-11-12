@@ -67,7 +67,7 @@ export default function NewPlan() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.bg }}>
       <Stack.Screen options={{ title: t('plan.new') }} />
       <ScrollView contentContainerStyle={{ padding: Spacing.gutter, gap: 14, paddingBottom: 140 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
-        <TextInput value={title} onChangeText={setTitle} placeholder={t('plan.titlePlaceholder')} placeholderTextColor={p.nav} maxLength={80} accessibilityLabel={t('plan.title')} style={inputStyle} />
+        <TextInput keyboardAppearance={p.dark ? 'dark' : 'light'} value={title} onChangeText={setTitle} placeholder={t('plan.titlePlaceholder')} placeholderTextColor={p.nav} maxLength={80} accessibilityLabel={t('plan.title')} style={inputStyle} />
 
         <Text variant="section">{t('plan.options')}</Text>
         {options.map((e) => (
@@ -83,7 +83,7 @@ export default function NewPlan() {
         ))}
         {options.length < 3 ? (
           <View style={{ gap: 10 }}>
-            <TextInput value={q} onChangeText={setQ} placeholder={t('plan.addOption')} placeholderTextColor={p.nav} accessibilityLabel={t('plan.addOption')} style={inputStyle} />
+            <TextInput keyboardAppearance={p.dark ? 'dark' : 'light'} value={q} onChangeText={setQ} placeholder={t('plan.addOption')} placeholderTextColor={p.nav} accessibilityLabel={t('plan.addOption')} style={inputStyle} />
             {(results ?? [])
               .filter((e) => !options.some((o) => o.id === e.id))
               .slice(0, 5)

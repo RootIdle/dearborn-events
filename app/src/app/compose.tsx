@@ -1,35 +1,44 @@
 /**
- * New post for the Circle, a Moment (with a photo, gone after 24 hours), or an event wall post (?event=...).
- * Blocked words are refused by the server with a friendly message.
+ * Create a post, the familiar way: who's posting and to whom (Friends, or the event's attendees for a wall post),
+ * a big text area, a photo preview, a Post button at the top, and Photo / Camera at the bottom. A photo makes it a
+ * Moment (gone after 24 hours). Blocked words are refused by the server with a friendly message.
  */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PersonAvatar } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
-import { Button } from '@/components/ui';
 import { fontFamilyFor } from '@/constants/fonts';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { t, useI18n } from '@/i18n';
+import { useAuth } from '@/lib/auth';
 import { pickMomentPhoto } from '@/lib/avatar';
 import { createPost, uploadMoment } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
 export default function Compose() {
   const p = useTheme();
+  const insets = useSafeAreaInsets();
   const { isRTL } = useI18n();
+  const { profile, user } = useAuth();
   const { event, moment } = useLocalSearchParams<{ event?: string; moment?: string }>();
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const name = profile?.username ? `@${profile.username}` : (user?.email ?? '');
+  const isMoment = !event && (!!photo || !!moment);
+  const ready = isMoment ? !!photo : !!body.trim() || !!photo;
 
   const pick = async (source: 'camera' | 'library') => {
     const b64 = await pickMomentPhoto(source).catch(() => null);
     if (b64) setPhoto(b64);
   };
   const send = async () => {
+    if (!ready || busy) return;
     setBusy(true);
     try {
       const media = photo ? await uploadMoment(photo) : null;
@@ -43,46 +52,84 @@ export default function Compose() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.bg }}>
-      <Stack.Screen options={{ title: event ? t('ev.wall') : moment || photo ? t('circle.composeTitleMoment') : t('circle.composeTitlePost') }} />
-      <ScrollView contentContainerStyle={{ padding: Spacing.gutter, gap: 14 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
-        <View style={[styles.audience, { backgroundColor: p.chip }]}>
-          <SymbolView name="lock.fill" tintColor={p.muted} size={13} />
-          <Text variant="small" color="soft" style={{ flex: 1 }}>
-            {event ? t('ev.wallAttendees') : moment || photo ? `${t('circle.composeAudience')} ${t('circle.composeMomentNote')}` : t('circle.composeAudience')}
-          </Text>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.card }} keyboardVerticalOffset={insets.top + 44}>
+      <Stack.Screen
+        options={{
+          title: event ? t('ev.wall') : isMoment ? t('circle.composeTitleMoment') : t('circle.composeTitlePost'),
+          headerStyle: { backgroundColor: p.card },
+          headerRight: () =>
+            busy ? (
+              <ActivityIndicator color={p.accentText} />
+            ) : (
+              <Pressable onPress={send} disabled={!ready} accessibilityRole="button" hitSlop={10} style={[styles.post, { backgroundColor: ready ? p.accent : p.chip }]}>
+                <Text variant="smallStrong" style={{ color: ready ? p.onAccent : p.muted }}>
+                  {t('circle.newPost')}
+                </Text>
+              </Pressable>
+            ),
+        }}
+      />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <PersonAvatar person={{ name, avatar_url: profile?.avatar_url ?? null }} size={44} />
+          <View style={{ gap: 4 }}>
+            <Text variant="bodyStrong">{name}</Text>
+            <View style={[styles.audience, { backgroundColor: p.chip }]}>
+              <SymbolView name={event ? 'ticket.fill' : 'person.2.fill'} tintColor={p.soft} size={11} />
+              <Text variant="caption" color="soft" style={{ fontWeight: 600 }}>
+                {event ? t('ev.wallAttendees') : t('social.friends')}
+                {isMoment ? ` · ${t('circle.gone24')}` : ''}
+              </Text>
+            </View>
+          </View>
         </View>
         <TextInput
           value={body}
           onChangeText={setBody}
-          placeholder={t('circle.postPlaceholder')}
+          placeholder={isMoment ? t('circle.captionPlaceholder') : t('circle.mind')}
           placeholderTextColor={p.nav}
           multiline
           maxLength={1000}
           autoFocus={!moment}
-          accessibilityLabel={t('circle.postPlaceholder')}
-          style={[styles.input, { backgroundColor: p.card, borderColor: p.line, color: p.text, textAlign: isRTL ? 'right' : 'left', fontFamily: fontFamilyFor(400, isRTL) }]}
+          keyboardAppearance={p.dark ? 'dark' : 'light'}
+          accessibilityLabel={t('circle.mind')}
+          style={[styles.input, { color: p.text, textAlign: isRTL ? 'right' : 'left', fontFamily: fontFamilyFor(400, isRTL), fontSize: body.length < 90 && !photo ? 22 : 17 }]}
         />
-        {photo ? <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} contentFit="cover" /> : null}
-        {!event ? (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label={t('circle.camera')} icon="camera" variant="ghost" onPress={() => pick('camera')} style={{ flex: 1 }} />
-            <Button label={t('circle.library')} icon="photo" variant="ghost" onPress={() => pick('library')} style={{ flex: 1 }} />
+        {photo ? (
+          <View>
+            <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} contentFit="cover" />
+            <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('map.close')} style={styles.removePhoto}>
+              <SymbolView name="xmark" tintColor="#FFFFFF" size={14} />
+            </Pressable>
           </View>
         ) : null}
-        {photo ? (
-          <Text variant="caption" color="muted">
-            {t('circle.momentHint')}
-          </Text>
-        ) : null}
-        <Button label={t('circle.newPost')} onPress={send} loading={busy} disabled={moment ? !photo : !body.trim() && !photo} />
       </ScrollView>
+      {!event ? (
+        <View style={[styles.tools, { borderTopColor: p.line, paddingBottom: Math.max(insets.bottom, 10) }]}>
+          <Pressable onPress={() => pick('library')} accessibilityRole="button" style={styles.tool}>
+            <SymbolView name="photo.on.rectangle.angled" tintColor="#2EAD5B" size={22} />
+            <Text variant="smallStrong" color="soft">
+              {t('circle.library')}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => pick('camera')} accessibilityRole="button" style={styles.tool}>
+            <SymbolView name="camera.fill" tintColor="#4D7CFE" size={22} />
+            <Text variant="smallStrong" color="soft">
+              {t('circle.camera')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  audience: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12 },
-  input: { minHeight: 120, borderRadius: Radius.lg, borderWidth: 1, padding: 16, fontSize: 17, textAlignVertical: 'top' },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.lg },
+  post: { minHeight: 34, paddingHorizontal: 16, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  audience: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  input: { minHeight: 140, textAlignVertical: 'top', padding: 0 },
+  photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: Radius.lg },
+  removePhoto: { position: 'absolute', top: 10, end: 10, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(11,16,32,0.6)', alignItems: 'center', justifyContent: 'center' },
+  tools: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 6, paddingHorizontal: 8 },
+  tool: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48 },
 });

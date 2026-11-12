@@ -33,6 +33,7 @@ export default function SearchScreen() {
       <View style={[styles.field, { backgroundColor: p.card, borderColor: p.line }]}>
         <SymbolView name="magnifyingglass" tintColor={p.muted} size={17} />
         <TextInput
+          keyboardAppearance={p.dark ? 'dark' : 'light'}
           value={q}
           onChangeText={setQ}
           autoFocus

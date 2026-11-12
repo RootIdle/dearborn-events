@@ -1,11 +1,12 @@
 /**
- * Circle: you and your friends. Three sections, each doing one thing:
- *   Feed     what your friends are up to (going, check-ins, plans, stamps, posts and Moments), with a box at the
- *            top to share something. Only friends see what you post; Moments disappear after 24 hours.
- *   Plans    crew plans you started or were invited to.
- *   Friends  requests to answer, finding people by username, your friends.
- * With no friends yet, the feed explains how Circle works in three steps. It reloads whenever you come back to it.
+ * Circle: you and your friends, laid out like a social feed.
+ *   Header     title, find friends, new post
+ *   Tabs       Feed, Plans, Friends (with a count when requests are waiting)
+ *   Feed       "What's on your mind?" with Photo / Plan / Friends shortcuts, Moments as story cards (photos that
+ *              disappear after 24 hours), then friends' posts and activity, edge to edge.
+ * Only friends see what you post. With no friends yet, the feed shows how Circle works. Reloads on return.
  */
+import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useRef, useState } from 'react';
@@ -16,13 +17,13 @@ import { PersonAvatar, PersonRow } from '@/components/person-row';
 import { PlansList } from '@/components/plans-list';
 import { FeedCard } from '@/components/post-card';
 import { Text } from '@/components/themed-text';
-import { Button, Card, Skeleton, StateMessage } from '@/components/ui';
+import { Button, IconButton, Skeleton, StateMessage } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
-import { t } from '@/i18n';
+import { hScrollStyles, t } from '@/i18n';
 import { getEventsByIds, isPast } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { blockUser, getCircleFeed, getMyPeople, removeFriend, type Person } from '@/lib/social';
+import { blockUser, getCircleFeed, getMyPeople, momentUrl, removeFriend, type FeedItem, type Person } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
 type Section = 'feed' | 'plans' | 'friends';
@@ -56,113 +57,170 @@ export default function CircleTab() {
 
   const friends = data?.people.friends ?? [];
   const incoming = data?.people.incoming ?? [];
+  const moments = (data?.feed ?? []).filter((f) => f.kind === 'moment');
+  const posts = (data?.feed ?? []).filter((f) => f.kind !== 'moment');
+  const me = { name: profile?.username ? `@${profile.username}` : (user?.email ?? ''), avatar_url: profile?.avatar_url ?? null };
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.six, gap: 16 }}
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.six }}
       refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} /> : undefined}>
-      <View style={{ paddingHorizontal: Spacing.gutter, gap: 4 }}>
-        <Text variant="display" accessibilityRole="header">
-          {t('circle.title')}
-        </Text>
-        <Text variant="body" color="muted">
-          {t('circle.tagline')}
-        </Text>
-      </View>
-
-      {!user ? (
-        <View style={{ paddingHorizontal: Spacing.gutter, gap: 16 }}>
-          <HowItWorks />
-          <Button label={t('me.signIn')} onPress={() => router.push('/sign-in')} />
+      <View style={[styles.top, { backgroundColor: p.card }]}>
+        <View style={styles.titleRow}>
+          <Text variant="title" accessibilityRole="header">
+            {t('circle.title')}
+          </Text>
+          {user ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <IconButton icon="magnifyingglass" label={t('circle.findFriends')} tone="card" onPress={() => router.push('/friends')} />
+              <IconButton icon="plus" label={t('circle.newPost')} tone="card" onPress={() => router.push('/compose')} />
+            </View>
+          ) : null}
         </View>
-      ) : (
-        <>
-          <View style={[styles.segment, { backgroundColor: p.card, borderColor: p.line }]} accessibilityRole="tablist">
+        {user ? (
+          <View style={[styles.tabs, { borderBottomColor: p.line }]} accessibilityRole="tablist">
             {(['feed', 'plans', 'friends'] as const).map((k) => (
-              <Pressable
-                key={k}
-                onPress={() => setSection(k)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: section === k }}
-                style={[styles.segmentItem, section === k && { backgroundColor: p.activeBg }]}>
-                <Text variant="smallStrong" style={{ color: section === k ? p.activeText : p.muted }}>
-                  {t(`circle.sections.${k}`)}
-                </Text>
-                {k === 'friends' && incoming.length ? (
-                  <View style={[styles.badge, { backgroundColor: p.live }]}>
-                    <Text variant="caption" style={{ color: '#FFFFFF', fontWeight: 700, fontSize: 11 }} maxFontSizeMultiplier={1}>
-                      {incoming.length}
-                    </Text>
-                  </View>
-                ) : null}
+              <Pressable key={k} onPress={() => setSection(k)} accessibilityRole="tab" accessibilityState={{ selected: section === k }} style={styles.tab}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text variant="bodyStrong" style={{ color: section === k ? p.accentText : p.muted }}>
+                    {t(`circle.sections.${k}`)}
+                  </Text>
+                  {k === 'friends' && incoming.length ? (
+                    <View style={[styles.badge, { backgroundColor: p.live }]}>
+                      <Text variant="caption" style={{ color: '#FFFFFF', fontWeight: 700, fontSize: 11 }} maxFontSizeMultiplier={1}>
+                        {incoming.length}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={[styles.underline, { backgroundColor: section === k ? p.accentText : 'transparent' }]} />
               </Pressable>
             ))}
           </View>
+        ) : null}
+      </View>
 
-          {section === 'plans' ? (
-            <PlansList />
-          ) : section === 'friends' ? (
-            <FriendsSection friends={friends} incoming={incoming} onChanged={refresh} />
-          ) : loading && !data ? (
-            <View style={{ paddingHorizontal: Spacing.gutter, gap: 12 }}>
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} height={150} radius={Radius.card} />
-              ))}
-            </View>
+      {!user ? (
+        <View style={{ padding: Spacing.gutter, gap: 16 }}>
+          <HowItWorks />
+          <Button label={t('me.signIn')} onPress={() => router.push('/sign-in')} />
+        </View>
+      ) : section === 'plans' ? (
+        <View style={{ paddingTop: 16 }}>
+          <PlansList />
+        </View>
+      ) : section === 'friends' ? (
+        <FriendsSection friends={friends} incoming={incoming} onChanged={refresh} />
+      ) : (
+        <View style={{ gap: 8, paddingTop: 8 }}>
+          <Composer me={me} />
+          <Stories me={me} moments={moments} />
+          {incoming.length ? (
+            <Pressable onPress={() => setSection('friends')} accessibilityRole="button" style={[styles.requests, { backgroundColor: p.card }]}>
+              <View style={[styles.reqIcon, { backgroundColor: p.accent }]}>
+                <SymbolView name="person.badge.plus" tintColor={p.onAccent} size={18} />
+              </View>
+              <Text variant="bodyStrong" style={{ flex: 1 }}>
+                {t('circle.requestsWaiting', { count: incoming.length })}
+              </Text>
+              <SymbolView name="chevron.forward" tintColor={p.muted} size={13} />
+            </Pressable>
+          ) : null}
+          {loading && !data ? (
+            [0, 1].map((i) => <Skeleton key={i} height={260} radius={0} />)
           ) : (
-            <View style={{ paddingHorizontal: Spacing.gutter, gap: 12 }}>
-              <Composer name={profile?.username ? `@${profile.username}` : (user.email ?? '')} avatar={profile?.avatar_url ?? null} />
-              {incoming.length ? (
-                <Pressable onPress={() => setSection('friends')} accessibilityRole="button" style={[styles.notice, { backgroundColor: p.card, borderColor: p.accent }]}>
-                  <SymbolView name="person.badge.plus" tintColor={p.accentText} size={18} />
-                  <Text variant="smallStrong" style={{ flex: 1 }}>
-                    {t('circle.requestsWaiting', { count: incoming.length })}
-                  </Text>
-                  <SymbolView name="chevron.forward" tintColor={p.muted} size={13} />
-                </Pressable>
+            <>
+              {!friends.length ? (
+                <View style={{ paddingHorizontal: Spacing.gutter, paddingTop: 8 }}>
+                  <HowItWorks />
+                </View>
               ) : null}
-              {!friends.length ? <HowItWorks /> : null}
-              {data?.feed.length ? (
-                data.feed.map((item, i) => <FeedCard key={`${item.kind}-${item.ref ?? item.event_id}-${item.person.id}-${i}`} item={item} events={data.events} onChanged={refresh} />)
-              ) : friends.length ? (
-                <StateMessage title={t('circle.quiet')} body={t('circle.quietSub')} icon="bubble.left.and.bubble.right" />
-              ) : null}
-            </View>
+              {posts.map((item, i) => (
+                <FeedCard key={`${item.kind}-${item.ref ?? item.event_id}-${item.person.id}-${i}`} item={item} events={data!.events} onChanged={refresh} />
+              ))}
+              {friends.length && !posts.length ? <StateMessage title={t('circle.quiet')} body={t('circle.quietSub')} icon="bubble.left.and.bubble.right" /> : null}
+            </>
           )}
-        </>
+        </View>
       )}
     </ScrollView>
   );
 }
 
-/** "Share something with your friends": text, or a photo (a Moment, 24 hours). */
-function Composer({ name, avatar }: { name: string; avatar: string | null }) {
+/** "What's on your mind?" and shortcuts: Photo (a Moment), Plan, Friends. */
+function Composer({ me }: { me: Pick<Person, 'name' | 'avatar_url'> }) {
   const p = useTheme();
+  const shortcuts: { icon: SFSymbol; color: string; label: string; go: () => void }[] = [
+    { icon: 'photo.on.rectangle.angled', color: '#2EAD5B', label: t('circle.photo'), go: () => router.push({ pathname: '/compose', params: { moment: '1' } }) },
+    { icon: 'person.3.fill', color: '#4D7CFE', label: t('circle.plan'), go: () => router.push('/plans/new') },
+    { icon: 'person.badge.plus', color: '#E0712C', label: t('circle.sections.friends'), go: () => router.push('/friends') },
+  ];
   return (
-    <View style={[styles.composer, { backgroundColor: p.card, borderColor: p.line }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <PersonAvatar person={{ name, avatar_url: avatar }} />
-        <Pressable onPress={() => router.push('/compose')} accessibilityRole="button" style={[styles.composeField, { backgroundColor: p.chip }]}>
+    <View style={{ backgroundColor: p.card, paddingTop: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
+        <PersonAvatar person={me} size={42} />
+        <Pressable onPress={() => router.push('/compose')} accessibilityRole="button" style={[styles.mind, { borderColor: p.line2 }]}>
           <Text variant="body" color="muted" numberOfLines={1}>
-            {t('circle.composePrompt')}
+            {t('circle.mind')}
           </Text>
         </Pressable>
-        <Pressable
-          onPress={() => router.push({ pathname: '/compose', params: { moment: '1' } })}
-          accessibilityRole="button"
-          accessibilityLabel={t('circle.addMoment')}
-          style={[styles.photoBtn, { backgroundColor: p.accent }]}>
-          <SymbolView name="camera.fill" tintColor={p.onAccent} size={18} />
-        </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <SymbolView name="lock.fill" tintColor={p.muted} size={11} />
+      <View style={[styles.shortcuts, { borderTopColor: p.line }]}>
+        {shortcuts.map((s) => (
+          <Pressable key={s.label} onPress={s.go} accessibilityRole="button" style={({ pressed }) => [styles.shortcut, pressed && { backgroundColor: p.chip }]}>
+            <SymbolView name={s.icon} tintColor={s.color} size={19} />
+            <Text variant="smallStrong" color="soft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {s.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Moments as story cards: yours first (add one), then friends'. */
+function Stories({ me, moments }: { me: Pick<Person, 'name' | 'avatar_url'>; moments: FeedItem[] }) {
+  const p = useTheme();
+  return (
+    <View style={{ backgroundColor: p.card, paddingVertical: 12, gap: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16 }}>
+        <Text variant="bodyStrong">{t('circle.moments')}</Text>
         <Text variant="caption" color="muted">
-          {t('circle.audience')}
+          {t('circle.momentsSub')}
         </Text>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        <View style={hScrollStyles().item}>
+          <Pressable onPress={() => router.push({ pathname: '/compose', params: { moment: '1' } })} accessibilityRole="button" accessibilityLabel={t('circle.addMoment')} style={[styles.story, { backgroundColor: p.chip, borderColor: p.line }]}>
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <PersonAvatar person={me} size={56} />
+            </View>
+            <View style={[styles.storyAdd, { backgroundColor: p.accent, borderColor: p.card }]}>
+              <SymbolView name="plus" tintColor={p.onAccent} size={16} />
+            </View>
+            <Text variant="caption" style={{ textAlign: 'center', fontWeight: 700, paddingBottom: 10, paddingTop: 16 }} numberOfLines={2}>
+              {t('circle.addMoment')}
+            </Text>
+          </Pressable>
+        </View>
+        {moments.map((m) => (
+          <View key={m.ref!} style={hScrollStyles().item}>
+            <Pressable onPress={() => router.push({ pathname: '/posts/[id]', params: { id: m.ref! } })} accessibilityRole="button" accessibilityLabel={`${m.person.name}, ${t('circle.moments')}`} style={[styles.story, { backgroundColor: p.chip }]}>
+              {m.extra?.media_path ? <Image source={momentUrl(m.extra.media_path)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+              <View style={styles.storyShade} />
+              <View style={[styles.storyRing, { borderColor: p.accent }]}>
+                <PersonAvatar person={m.person} size={34} />
+              </View>
+              <Text variant="caption" style={styles.storyName} numberOfLines={2}>
+                {m.person.name}
+              </Text>
+            </Pressable>
+          </View>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -176,7 +234,7 @@ function HowItWorks() {
     { icon: 'person.3.fill', title: t('circle.how3'), body: t('circle.how3Sub') },
   ];
   return (
-    <Card style={{ gap: 16 }}>
+    <View style={[styles.how, { backgroundColor: p.card, borderColor: p.line }]}>
       <Text variant="section">{t('circle.howTitle')}</Text>
       {steps.map((s, i) => (
         <View key={s.title} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
@@ -194,7 +252,7 @@ function HowItWorks() {
         </View>
       ))}
       <Button label={t('circle.findFriends')} icon="magnifyingglass" variant="inverse" onPress={() => router.push('/friends')} />
-    </Card>
+    </View>
   );
 }
 
@@ -206,7 +264,7 @@ function FriendsSection({ friends, incoming, onChanged }: { friends: Person[]; i
       { text: t('common.cancel'), style: 'cancel' },
     ]);
   return (
-    <View style={{ paddingHorizontal: Spacing.gutter, gap: 10 }}>
+    <View style={{ padding: Spacing.gutter, gap: 10 }}>
       <Button label={t('circle.findFriends')} icon="magnifyingglass" onPress={() => router.push('/friends')} />
       {incoming.length ? (
         <>
@@ -233,12 +291,22 @@ function FriendsSection({ friends, incoming, onChanged }: { friends: Person[]; i
 }
 
 const styles = StyleSheet.create({
-  segment: { flexDirection: 'row', padding: 4, borderRadius: 16, borderWidth: 1, marginHorizontal: Spacing.gutter },
-  segmentItem: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 },
+  top: { paddingHorizontal: 16, paddingTop: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
+  tab: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 10 },
+  underline: { height: 3, alignSelf: 'stretch', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
   badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  composer: { borderRadius: Radius.card, borderWidth: 1, padding: 14, gap: 10 },
-  composeField: { flex: 1, minHeight: 44, borderRadius: 22, justifyContent: 'center', paddingHorizontal: 16 },
-  photoBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radius.card, borderWidth: 1.5 },
+  mind: { flex: 1, minHeight: 42, borderRadius: 21, borderWidth: 1, justifyContent: 'center', paddingHorizontal: 16 },
+  shortcuts: { flexDirection: 'row', marginTop: 12, marginHorizontal: 8, borderTopWidth: 1, paddingVertical: 4 },
+  shortcut: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 8 },
+  story: { width: 108, height: 184, borderRadius: 14, overflow: 'hidden', borderWidth: 0 },
+  storyAdd: { position: 'absolute', alignSelf: 'center', bottom: 44, width: 32, height: 32, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  storyShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,16,32,0.28)' },
+  storyRing: { position: 'absolute', top: 8, start: 8, borderWidth: 3, borderRadius: 22, padding: 1 },
+  storyName: { position: 'absolute', start: 8, end: 8, bottom: 8, color: '#FFFFFF', fontWeight: 700 },
+  requests: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  reqIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  how: { borderRadius: Radius.card, borderWidth: 1, padding: 20, gap: 16 },
   stepIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

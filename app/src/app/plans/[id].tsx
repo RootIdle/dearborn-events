@@ -181,6 +181,7 @@ function Meetup({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
       {editing ? (
         <>
           <TextInput
+            keyboardAppearance={p.dark ? 'dark' : 'light'}
             value={text}
             onChangeText={setText}
             placeholder={t('plan.meetupAdd')}

@@ -13,10 +13,10 @@ insert into auth.users (id, email, aud, role) values
   ('00000000-0000-4000-a000-00000000000b', 'test2@example.com', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-a000-00000000000c', 'test3@example.com', 'authenticated', 'authenticated'),
   ('00000000-0000-4000-a000-00000000000d', 'test4@example.com', 'authenticated', 'authenticated');
-update profiles set username = 'test_user_1', birth_year = 1990 where id = '00000000-0000-4000-a000-00000000000a';
-update profiles set username = 'test_user_2', birth_year = 1992 where id = '00000000-0000-4000-a000-00000000000b';
-update profiles set username = 'test_user_3', birth_year = extract(year from now())::int - 15 where id = '00000000-0000-4000-a000-00000000000c';
-update profiles set username = 'test_user_4', birth_year = 1985 where id = '00000000-0000-4000-a000-00000000000d';
+update profiles set username = 'sqltest_user_1', birth_year = 1990 where id = '00000000-0000-4000-a000-00000000000a';
+update profiles set username = 'sqltest_user_2', birth_year = 1992 where id = '00000000-0000-4000-a000-00000000000b';
+update profiles set username = 'sqltest_user_3', birth_year = extract(year from now())::int - 15 where id = '00000000-0000-4000-a000-00000000000c';
+update profiles set username = 'sqltest_user_4', birth_year = 1985 where id = '00000000-0000-4000-a000-00000000000d';
 
 -- A live event at a venue with coordinates, and two future ones for a plan.
 insert into venues (id, name, address, lat, lng, match_key, neighborhood) values (990001, 'Test Hall', '1 Test St', 42.3, -83.2, 'test:hall', 'east-dearborn');
@@ -49,7 +49,7 @@ select pg_temp.ok('B sees the request', jsonb_array_length(my_people() -> 'incom
 select pg_temp.ok('B got activity', (select count(*) from my_activity() where type = 'friend_request') = 1);
 select respond_friend_request('00000000-0000-4000-a000-00000000000a', true);
 select pg_temp.ok('friends now', are_friends('00000000-0000-4000-a000-00000000000a', '00000000-0000-4000-a000-00000000000b'));
-select pg_temp.ok('search shows friend', (select relation from search_people('test_user_1')) = 'friend');
+select pg_temp.ok('search shows friend', (select relation from search_people('sqltest_user_1')) = 'friend');
 select pg_temp.ok('B cannot read A''s profile row directly', (select count(*) from profiles where id = '00000000-0000-4000-a000-00000000000a') = 0);
 -- D friends with B too (so B has 2 friends going later)
 select pg_temp.as_user('00000000-0000-4000-a000-00000000000d');
@@ -138,7 +138,7 @@ select pg_temp.as_user('00000000-0000-4000-a000-00000000000b');
 select block_user('00000000-0000-4000-a000-00000000000a');
 select pg_temp.ok('block ends friendship', not are_friends('00000000-0000-4000-a000-00000000000a', '00000000-0000-4000-a000-00000000000b'));
 select pg_temp.as_user('00000000-0000-4000-a000-00000000000a');
-select pg_temp.ok('blocked person not searchable', (select count(*) from search_people('test_user_2')) = 0);
+select pg_temp.ok('blocked person not searchable', (select count(*) from search_people('sqltest_user_2')) = 0);
 
 -- Host mode: D is door staff for the organizer; checks in C (who has an RSVP) by code, not A (no RSVP).
 reset role;

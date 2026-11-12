@@ -126,6 +126,7 @@ function Scan({ eventId, summary, onScanned }: { eventId: string; summary: Summa
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <TextInput
+          keyboardAppearance={p.dark ? 'dark' : 'light'}
           value={code}
           onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
           placeholder={t('host.enterCode')}
@@ -159,6 +160,7 @@ function Update({ eventId }: { eventId: string }) {
   return (
     <View style={{ gap: 12 }}>
       <TextInput
+        keyboardAppearance={p.dark ? 'dark' : 'light'}
         value={body}
         onChangeText={setBody}
         multiline

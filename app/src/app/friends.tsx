@@ -35,6 +35,7 @@ export default function Friends() {
     <ScrollView style={{ flex: 1, backgroundColor: p.bg }} contentContainerStyle={{ padding: Spacing.gutter, gap: 12, paddingBottom: Spacing.six }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
       <Stack.Screen options={{ title: t('circle.findFriends') }} />
       <TextInput
+        keyboardAppearance={p.dark ? 'dark' : 'light'}
         value={q}
         onChangeText={setQ}
         placeholder={t('circle.searchPlaceholder')}

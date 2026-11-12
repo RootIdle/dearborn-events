@@ -136,7 +136,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    getAppearance().then(setPrefState);
+    // Re-apply a saved Light or Dark choice to iOS too, so the keyboard, alerts and share sheets match the app.
+    getAppearance().then((pref) => {
+      setPrefState(pref);
+      if (pref !== 'system') setAppearance(pref);
+    });
     AsyncStorage.getItem(CACHE_KEY)
       .then((raw) => raw && setTheme((t) => (t.source === 'fallback' ? (JSON.parse(raw) as ServerTheme) : t)))
       .catch(() => {})

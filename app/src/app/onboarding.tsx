@@ -161,6 +161,7 @@ export default function Onboarding() {
               <View style={{ gap: 8 }}>
                 <Text variant="smallStrong">{t('onboarding.birthYear')}</Text>
                 <TextInput
+                  keyboardAppearance={p.dark ? 'dark' : 'light'}
                   value={birthYear}
                   onChangeText={(v) => setBirthYear(v.replace(/\D/g, '').slice(0, 4))}
                   keyboardType="number-pad"
@@ -269,6 +270,7 @@ function FriendsStep() {
         {t('onboarding.friendsSub')}
       </Text>
       <TextInput
+        keyboardAppearance={p.dark ? 'dark' : 'light'}
         value={q}
         onChangeText={setQ}
         placeholder={t('circle.searchPlaceholder')}

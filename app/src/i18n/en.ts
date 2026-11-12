@@ -721,6 +721,15 @@ export const en = {
     teenNoRides: 'Ride sharing isn’t available for accounts under 18.',
   },
   circle: {
+    mind: 'What’s on your mind?',
+    photo: 'Photo',
+    plan: 'Plan',
+    moments: 'Moments',
+    momentsSub: 'Gone in 24 hours',
+    atEvent: 'at',
+    earnedStamp: 'earned a new stamp',
+    gone24: 'Gone in 24 hours',
+    captionPlaceholder: 'Add a caption…',
     camera: 'Camera',
     library: 'Photos',
     unblock: 'Unblock',
@@ -830,4 +839,12 @@ export const en = {
     voteClosing: 'Voting closes in 1 hour',
   },
   time: { minutes: { one: '{count} min', other: '{count} min' }, hours: { one: '{count} hour', other: '{count} hours' }, days: { one: '{count} day', other: '{count} days' }, in3h: 'In 3 hours', in1d: 'Tomorrow', in3d: 'In 3 days', in1w: 'In a week' },
+  social: {
+    now: 'Just now',
+    mins: { one: '{count}m', other: '{count}m' },
+    hours: { one: '{count}h', other: '{count}h' },
+    friends: 'Friends',
+    more: 'More options',
+    like: 'Like',
+  },
 };

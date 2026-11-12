@@ -777,6 +777,15 @@ export const ar: Dictionary = {
     teenNoRides: 'مشاركة السيارات غير متاحة للحسابات تحت 18 عاماً.',
   },
   circle: {
+    mind: 'بماذا تفكر؟',
+    photo: 'صورة',
+    plan: 'خطة',
+    moments: 'اللحظات',
+    momentsSub: 'تختفي بعد 24 ساعة',
+    atEvent: 'في',
+    earnedStamp: 'حصل على ختم جديد',
+    gone24: 'تختفي بعد 24 ساعة',
+    captionPlaceholder: 'أضف تعليقاً…',
     camera: 'الكاميرا',
     library: 'الصور',
     unblock: 'إلغاء الحظر',
@@ -886,4 +895,12 @@ export const ar: Dictionary = {
     voteClosing: 'ينتهي التصويت خلال ساعة',
   },
   time: { minutes: { zero: 'الآن', one: 'دقيقة', two: 'دقيقتان', few: '{count} دقائق', many: '{count} دقيقة', other: '{count} دقيقة' }, hours: { zero: 'الآن', one: 'ساعة', two: 'ساعتان', few: '{count} ساعات', many: '{count} ساعة', other: '{count} ساعة' }, days: { zero: 'اليوم', one: 'يوم', two: 'يومان', few: '{count} أيام', many: '{count} يوماً', other: '{count} يوم' }, in3h: 'بعد 3 ساعات', in1d: 'غداً', in3d: 'بعد 3 أيام', in1w: 'بعد أسبوع' },
+  social: {
+    now: 'الآن',
+    mins: { zero: 'الآن', one: 'د {count}', two: 'د {count}', few: 'د {count}', many: 'د {count}', other: 'د {count}' },
+    hours: { zero: 'الآن', one: 'س {count}', two: 'س {count}', few: 'س {count}', many: 'س {count}', other: 'س {count}' },
+    friends: 'الأصدقاء',
+    more: 'خيارات أخرى',
+    like: 'أعجبني',
+  },
 };

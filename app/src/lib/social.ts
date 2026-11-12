@@ -241,6 +241,8 @@ export type Post = {
   event_id: string | null;
   created_at: string;
   expires_at: string | null;
+  like_count?: number;
+  liked?: boolean;
 };
 
 export function momentUrl(path: string): string {
@@ -261,6 +263,11 @@ export async function createPost(scope: Post['scope'], body: string, eventId?: s
   const { data, error } = await supabase.rpc('create_post', { p_scope: scope, p_body: body, p_event: eventId ?? null, p_media: mediaPath ?? null });
   fail(error);
   return data as string;
+}
+export async function togglePostLike(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('toggle_post_like', { p_post: id });
+  fail(error);
+  return !!data;
 }
 export async function deletePost(id: string) {
   fail((await supabase.rpc('delete_post', { p_post: id })).error);
