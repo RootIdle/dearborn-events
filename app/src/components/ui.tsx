@@ -59,7 +59,7 @@ export function Button({
       ) : (
         <>
           {icon ? <SymbolView name={icon} tintColor={look.fg} size={17} /> : null}
-          <Text variant="button" style={{ color: look.fg }} numberOfLines={1}>
+          <Text variant="button" style={{ color: look.fg }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {label}
           </Text>
         </>

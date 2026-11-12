@@ -11,7 +11,8 @@ import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, View } from 're
 import { openEvent, Poster } from '@/components/event-card';
 import { PersonAvatar } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
-import { Button } from '@/components/ui';
+import { Button, Pill } from '@/components/ui';
+import { timeLeft } from '@/lib/time-left';
 import { Radius } from '@/constants/theme';
 import { getLang, t } from '@/i18n';
 import { eventFacts, eventText, type EventItem } from '@/lib/api';
@@ -129,6 +130,7 @@ export function FeedCard({ item, events, onChanged }: { item: FeedItem; events: 
     const post = item.extra as Post;
     return (
       <Shell person={item.person} line={who} at={item.at} menu={menu}>
+        {item.kind === 'moment' && post.expires_at ? <Pill kind="accent" label={t('circle.momentLeft', { time: timeLeft(post.expires_at) })} /> : null}
         {post.media_path ? <Image source={momentUrl(post.media_path)} style={styles.photo} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
         {post.body ? <Text variant="body">{post.body}</Text> : null}
         {ev ? <MiniEvent event={ev} /> : null}
@@ -153,8 +155,8 @@ export function FeedCard({ item, events, onChanged }: { item: FeedItem; events: 
       {ev ? <MiniEvent event={ev} /> : null}
       {ev && item.kind === 'going' ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button label={going ? t('ev.youreGoing') : t('circle.imIn')} variant={going ? 'ghost' : 'primary'} onPress={() => setStatus(ev.id, going ? null : 'going')} style={{ flex: 1 }} />
-          <Button label={t('circle.makePlan')} variant="secondary" onPress={() => startPlan(ev.id)} style={{ flex: 1 }} />
+          <Button label={going ? t('ev.youreGoing') : t('circle.imIn')} variant={going ? 'ghost' : 'primary'} onPress={() => setStatus(ev.id, going ? null : 'going')} style={{ flex: 1, paddingHorizontal: 8, minHeight: 46 }} />
+          <Button label={t('circle.makePlan')} variant="secondary" onPress={() => startPlan(ev.id)} style={{ flex: 1, paddingHorizontal: 8, minHeight: 46 }} />
         </View>
       ) : ev ? (
         <Button label={t('circle.see')} variant="ghost" onPress={() => openEvent(ev.id)} />

@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { SymbolView } from 'expo-symbols';
 import { Text } from '@/components/themed-text';
 import { Button } from '@/components/ui';
 import { fontFamilyFor } from '@/constants/fonts';
@@ -43,8 +44,14 @@ export default function Compose() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.bg }}>
-      <Stack.Screen options={{ title: event ? t('ev.wall') : t('circle.newPost') }} />
+      <Stack.Screen options={{ title: event ? t('ev.wall') : moment || photo ? t('circle.composeTitleMoment') : t('circle.composeTitlePost') }} />
       <ScrollView contentContainerStyle={{ padding: Spacing.gutter, gap: 14 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
+        <View style={[styles.audience, { backgroundColor: p.chip }]}>
+          <SymbolView name="lock.fill" tintColor={p.muted} size={13} />
+          <Text variant="small" color="soft" style={{ flex: 1 }}>
+            {event ? t('ev.wallAttendees') : moment || photo ? `${t('circle.composeAudience')} ${t('circle.composeMomentNote')}` : t('circle.composeAudience')}
+          </Text>
+        </View>
         <TextInput
           value={body}
           onChangeText={setBody}
@@ -68,13 +75,14 @@ export default function Compose() {
             {t('circle.momentHint')}
           </Text>
         ) : null}
-        <Button label={t('circle.newPost')} onPress={send} loading={busy} disabled={!body.trim() && !photo} />
+        <Button label={t('circle.newPost')} onPress={send} loading={busy} disabled={moment ? !photo : !body.trim() && !photo} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  audience: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12 },
   input: { minHeight: 120, borderRadius: Radius.lg, borderWidth: 1, padding: 16, fontSize: 17, textAlignVertical: 'top' },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.lg },
 });
