@@ -75,9 +75,6 @@ export default function MeScreen() {
         </View>
       ) : null}
 
-      {user && data?.passport ? <Stamps stamps={data.passport.stamps} /> : null}
-      {user && data?.passport ? <Leaderboard passport={data.passport} /> : null}
-
       {user ? (
         <View style={{ gap: 12 }}>
           <Text variant="section">{t('me.upcoming')}</Text>
@@ -90,6 +87,9 @@ export default function MeScreen() {
           )}
         </View>
       ) : null}
+
+      {user && data?.passport ? <Stamps stamps={data.passport.stamps} /> : null}
+      {user && data?.passport ? <Leaderboard passport={data.passport} /> : null}
     </ScrollView>
   );
 }

@@ -182,9 +182,6 @@ export default function EventDetailScreen() {
           {notice === 'changed' && !cancelled ? <Banner tone="accent" icon="exclamationmark.circle.fill" text={t('ev.changedBanner')} /> : null}
           {tba ? <Banner tone="muted" icon="calendar.badge.clock" text={t('ev.tbaBanner')} /> : null}
 
-          {/* Host */}
-          {facts.organizer ? <HostRow event={event} name={facts.organizer} /> : null}
-
           {/* When / Where / Entry */}
           <View style={styles.tiles}>
             <Tile label={t('ev.when')} title={whenTitle} sub={whenSub} />
@@ -195,6 +192,9 @@ export default function EventDetailScreen() {
             />
             <Tile label={t('ev.entry')} title={event.ticket_url ? t('ev.tickets') : (priceLine ?? t('states.detailsSoon'))} sub={event.ticket_url ? priceLine : facts.registration} />
           </View>
+
+          {/* Host */}
+          {facts.organizer ? <HostRow event={event} name={facts.organizer} /> : null}
 
           {/* About */}
           {description ? (
@@ -557,10 +557,9 @@ function GettingThere({ event }: { event: EventItem }) {
       <Text variant="section">{t('ev.gettingThere')}</Text>
       <Card padded={false} style={{ overflow: 'hidden' }}>
         {event.venue?.lat && event.venue?.lng && !facts.offMap ? <VenueMap lat={event.venue.lat} lng={event.venue.lng} onPress={() => openMaps(event)} /> : null}
-        <Row icon="arrow.triangle.turn.up.right.diamond.fill" title={t('ev.directions')} sub={facts.offMap && facts.city ? t('ev.offMap', { city: facts.city }) : address} onPress={() => openMaps(event)} />
-        {facts.parking ? <Row icon="parkingsign.circle" title={t('ev.parking')} sub={facts.parking} /> : null}
-        {event.venue?.accessibility?.length ? <Row icon="figure.roll" title={t('ev.accessibility')} sub={event.venue.accessibility.join(' · ')} /> : null}
-        <Row icon="car.2.fill" title={t('ev.rideWithFriends')} sub={t('ev.rideSub')} onPress={() => startPlan(event.id)} last />
+        <Row icon="arrow.triangle.turn.up.right.diamond.fill" title={t('ev.directions')} sub={facts.offMap && facts.city ? t('ev.offMap', { city: facts.city }) : address} onPress={() => openMaps(event)} last={!facts.parking && !event.venue?.accessibility?.length} />
+        {facts.parking ? <Row icon="parkingsign.circle" title={t('ev.parking')} sub={facts.parking} last={!event.venue?.accessibility?.length} /> : null}
+        {event.venue?.accessibility?.length ? <Row icon="figure.roll" title={t('ev.accessibility')} sub={event.venue.accessibility.join(' · ')} last /> : null}
       </Card>
     </View>
   );

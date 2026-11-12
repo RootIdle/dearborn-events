@@ -84,17 +84,17 @@ export default function PlanScreen() {
         </View>
 
         {/* Options */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <View style={{ gap: 2 }}>
           <Text variant="section">{locked ? t('plan.winner') : t('plan.options')}</Text>
-          <Text variant="caption" color="accentText" style={{ fontWeight: 700 }}>
+          <Text variant="smallStrong" color="accentText">
             {locked ? t('plan.locked') : new Date(plan.closes_at) > new Date() ? t('plan.closesIn', { time: timeLeft(plan.closes_at) }) : t('plan.closed')}
           </Text>
+          {!locked ? (
+            <Text variant="small" color="muted">
+              {t('plan.voteHow')}
+            </Text>
+          ) : null}
         </View>
-        {!locked ? (
-          <Text variant="small" color="muted" style={{ marginTop: -6 }}>
-            {t('plan.voteHow')}
-          </Text>
-        ) : null}
         {(locked && winnerEvent ? [winner!] : plan.options).map((o) => {
           const e = data!.events.get(o.event_id);
           if (!e) return null;

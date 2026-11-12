@@ -110,8 +110,6 @@ export default function HomeScreen() {
         <Skeleton height={76} style={{ marginHorizontal: Spacing.gutter, marginTop: 22, width: '70%' }} />
       )}
 
-      <SeasonBanner theme={theme} art={art} />
-
       {/* Search */}
       <Pressable
         onPress={() => router.push('/search')}
@@ -132,6 +130,8 @@ export default function HomeScreen() {
           </View>
         ))}
       </ScrollView>
+
+      {chip === 'forYou' ? <SeasonBanner theme={theme} art={art} /> : null}
 
       {/* A chip other than For you: its results right here, in place of the sections below. */}
       {chip !== 'forYou' ? (
