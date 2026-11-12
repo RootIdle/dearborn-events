@@ -154,7 +154,7 @@ export function FeedCard({ item, events, onChanged }: { item: FeedItem; events: 
       {ev && item.kind === 'going' ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button label={going ? t('ev.youreGoing') : t('circle.imIn')} variant={going ? 'ghost' : 'primary'} onPress={() => setStatus(ev.id, going ? null : 'going')} style={{ flex: 1 }} />
-          <Button label={t('ev.startPlan')} variant="secondary" onPress={() => startPlan(ev.id)} style={{ flex: 1 }} />
+          <Button label={t('circle.makePlan')} variant="secondary" onPress={() => startPlan(ev.id)} style={{ flex: 1 }} />
         </View>
       ) : ev ? (
         <Button label={t('circle.see')} variant="ghost" onPress={() => openEvent(ev.id)} />

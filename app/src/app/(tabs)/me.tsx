@@ -147,7 +147,7 @@ function Stat({ value, label }: { value: string; label: string }) {
       <Text variant="headline" style={{ color: p.ink }} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {value}
       </Text>
-      <Text variant="caption" style={{ color: p.ink }} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text variant="caption" style={{ color: p.ink, fontSize: 11 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
         {label}
       </Text>
     </View>

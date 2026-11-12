@@ -5,8 +5,8 @@ import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import type { Attendee } from '@/lib/api';
 
-// Calm, brand-adjacent colors for initials avatars.
-const PALETTE = ['#0e4a5c', '#2f7f7a', '#5b4b8a', '#c7782a', '#3d5a80', '#8a5a44', '#4f6670'];
+// The v2 poster colors (constants/theme.ts); initials are ink on them.
+const PALETTE = ['#FF8A3D', '#2EC4B6', '#B8A4FF', '#7BD389', '#FFC145', '#FF7AB6', '#8CC8FF'];
 
 /** Stable color per name so the same person always gets the same avatar. */
 function colorFor(name: string) {
@@ -21,7 +21,7 @@ export function Avatar({ person, size = 36, ring }: { person: Pick<Attendee, 'na
     <Image source={person.avatar_url} style={style} contentFit="cover" />
   ) : (
     <View style={[style, styles.initials, { backgroundColor: colorFor(person.name) }]}>
-      <ThemedText style={{ color: '#fff', fontSize: size * 0.42, lineHeight: size * 0.52, fontWeight: 800 }}>
+      <ThemedText style={{ color: '#0B1020', fontSize: size * 0.42, lineHeight: size * 0.52, fontWeight: 700 }}>
         {person.name.charAt(0).toUpperCase()}
       </ThemedText>
     </View>

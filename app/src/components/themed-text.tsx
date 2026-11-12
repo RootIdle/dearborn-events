@@ -42,6 +42,18 @@ const styles = StyleSheet.create({
   button: { fontSize: 16, lineHeight: 20, fontWeight: 600 },
 });
 
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/** The text of a node when it is plain strings (and numbers), for choosing its direction. */
+function plain(children: unknown): string | null {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) {
+    const parts = children.map(plain);
+    return parts.every((p) => p !== null) ? parts.join('') : null;
+  }
+  return null;
+}
+
 export function Text({ style, variant = 'body', color = 'text', ...rest }: TextProps) {
   const palette = useTheme();
   const { isRTL } = useI18n();
@@ -55,7 +67,8 @@ export function Text({ style, variant = 'body', color = 'text', ...rest }: TextP
     // Arabic letters join; tracking breaks the joins. Arabic also needs more line height (x1.1 per the spec).
     flat.letterSpacing = 0;
     if (flat.lineHeight) flat.lineHeight = Math.round(flat.lineHeight * 1.15);
-    flat.writingDirection = 'rtl';
+    const str = plain(rest.children);
+    flat.writingDirection = str !== null && !ARABIC.test(str) && /[A-Za-z]/.test(str) ? 'ltr' : 'rtl';
     // With native RTL the system aligns text; in Expo Go (JS-only RTL) align it ourselves.
     if (!flat.textAlign && !I18nManager.isRTL) flat.textAlign = 'right';
   }

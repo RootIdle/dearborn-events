@@ -81,7 +81,7 @@ export default function SettingsScreen() {
               setRsvpPrivateDefault(v);
             }}
           />
-          <Row icon="hand.raised" label={t('circle.block')} onPress={() => router.push('/friends')} last />
+          <Row icon="hand.raised" label={t('settings.blocked')} onPress={() => router.push('/friends')} last />
         </Group>
       ) : null}
 

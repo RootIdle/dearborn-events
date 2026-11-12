@@ -20,7 +20,7 @@ import { AvatarStack, Button, Card, IconButton, Pill, SectionHeader } from '@/co
 import { VenueMap } from '@/components/venue-map';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
-import { categoryName, t } from '@/i18n';
+import { categoryName, intlLocale, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { eventDetails, eventFacts, eventStory, eventText, getEvent, getRelated, logPromotion, promotionFor, sendGoingEmail, type EventItem } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -177,7 +177,7 @@ export default function EventDetailScreen() {
             <Tile
               label={t('ev.where')}
               title={needs.has('street address') && !facts.venue ? t('states.detailsSoon') : (facts.venue ?? t('states.detailsSoon'))}
-              sub={facts.offMap && facts.city ? facts.city : (event.venue?.address?.split(',').slice(1, 2).join('').trim() ?? null)}
+              sub={facts.city && facts.city !== facts.venue ? facts.city : null}
             />
             <Tile label={t('ev.entry')} title={event.ticket_url ? t('ev.tickets') : (priceLine ?? t('states.detailsSoon'))} sub={event.ticket_url ? priceLine : facts.registration} />
           </View>
@@ -322,7 +322,7 @@ function isLiveOrToday(s: { starts_at: string; ends_at: string | null }) {
 /** "May 25, 2026" or "Aug 7 to 9, 2026" from the seed's last_known. */
 function lastKnownLabel(v: string): string {
   const [a, b] = v.split('/');
-  const fmt = (d: string) => new Date(`${d}T17:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const fmt = (d: string) => new Date(`${d}T17:00:00Z`).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' });
   return b ? t('dates.range', { a: fmt(a), b: fmt(b) }) : fmt(a);
 }
 
@@ -536,7 +536,7 @@ function VibeCheck({ social }: { social?: EventSocial }) {
 
 function GettingThere({ event }: { event: EventItem }) {
   const facts = eventFacts(event);
-  const address = event.venue?.address ?? event.location_text;
+  const address = facts.address;
   if (!address && !facts.venue) return null;
   return (
     <View style={{ gap: 12 }}>

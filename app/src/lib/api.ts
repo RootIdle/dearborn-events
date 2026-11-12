@@ -519,7 +519,18 @@ export async function getLiveNow(limit = 10): Promise<EventItem[]> {
 export async function getCollection(key: string, limit = 60): Promise<EventItem[]> {
   const { data, error } = await supabase.rpc('collection_event_ids', { p_key: key, p_limit: limit });
   if (error) throw error;
-  return getEventsByIds(((data ?? []) as { event_id: string }[]).map((r) => r.event_id));
+  return onePerTitle(await getEventsByIds(((data ?? []) as { event_id: string }[]).map((r) => r.event_id)));
+}
+
+/** One listing per event: the first of each title (lists are already in the order they should show). */
+export function onePerTitle<T extends { title: string }>(list: T[]): T[] {
+  const seen = new Set<string>();
+  return list.filter((e) => {
+    const k = e.title.trim().toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 /** The City's yearly events with no dates yet, the season they usually come in first. */
@@ -553,12 +564,30 @@ export async function getPicks(interests: Interest[], limit = 10): Promise<Event
   return [...learned, ...byInterest.filter((e) => !seen.has(e.id) && !titles.has(e.title) && titles.add(e.title))].slice(0, limit);
 }
 
+/** "Camp Dearborn, H9MC+C7, 1700 General Motors Rd, Milford, MI 48380, USA" → the same without the plus-code and country. */
+export function cleanAddress(a: string | null | undefined): string | null {
+  if (!a) return null;
+  return a
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x && !/^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}$/i.test(x) && !/^(USA|United States)$/i.test(x))
+    .join(', ');
+}
+
+/** The town in an address: the part before "MI 48xxx". */
+export function townOf(a: string | null | undefined): string | null {
+  const parts = cleanAddress(a)?.split(', ') ?? [];
+  const i = parts.findIndex((x) => /^MI\b/.test(x));
+  return i > 0 ? parts[i - 1] : null;
+}
+
 /** Venue and organizer names, price and registration lines in the current language (English until translated). */
 export function eventFacts(e: EventItem) {
   const ar = getLang() === 'ar';
   return {
     venue: (ar && e.venue?.name_ar) || e.venue?.name || e.location_text?.split(',')[0] || null,
-    city: e.venue?.city ?? null,
+    city: e.venue?.city ?? townOf(e.venue?.address ?? e.location_text),
+    address: cleanAddress(e.venue?.address ?? e.location_text),
     offMap: !!e.venue?.off_map,
     parking: (ar && e.venue?.parking_text_ar) || e.venue?.parking_text || null,
     organizer: (ar && e.organizer?.name_ar) || e.organizer?.name || e.organizer_name || null,

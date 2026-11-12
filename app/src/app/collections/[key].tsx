@@ -43,11 +43,11 @@ export default function CollectionScreen() {
       <Stack.Screen options={{ title: '' }} />
       <View style={[styles.banner, { backgroundColor: c.bg }]}>
         <SeasonArt art={key} rtl={isRTL} />
-        <Text variant="title" style={{ color: c.fg, maxWidth: 210 }} accessibilityRole="header">
+        <Text variant="title" style={{ color: c.fg, maxWidth: '52%' }} accessibilityRole="header">
           {title}
         </Text>
         {!sub.startsWith('seasons.') ? (
-          <Text variant="small" style={{ color: c.fg, maxWidth: 200, marginTop: 6 }}>
+          <Text variant="small" style={{ color: c.fg, maxWidth: '52%', marginTop: 6 }}>
             {sub}
           </Text>
         ) : null}

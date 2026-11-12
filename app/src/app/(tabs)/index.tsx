@@ -5,14 +5,14 @@
  */
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DateTile, EventRow, HeroCard, LiveCard, RankCard, type FriendsGoing } from '@/components/event-card';
+import { DateTile, EventRow, friendsLine, HeroCard, LiveCard, RankCard, type FriendsGoing } from '@/components/event-card';
 import { SeasonArt, bannerColors } from '@/components/season-art';
 import { Text } from '@/components/themed-text';
-import { Button, Card, Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
+import { AvatarStack, Button, Card, Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
@@ -21,16 +21,18 @@ import {
   eventText,
   getDateTba,
   getEvents,
+  getEventsByIds,
   getLiveNow,
   getPicks,
   getTrendingRanked,
+  onePerTitle,
   type EventItem,
   type Interest,
 } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dayRange, greeting, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
-import { getFriendsGoing } from '@/lib/social';
+import { getCircleFeed, getFriendsGoing } from '@/lib/social';
 import { bannerText, useSeason, useTheme, type ServerTheme } from '@/lib/theme';
 import { useUnreadActivity } from '@/lib/activity-feed';
 
@@ -63,8 +65,10 @@ export default function HomeScreen() {
       getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 3),
       getDateTba(theme.season),
     ]);
-    const friends = await getFriendsGoing(trending.map((r) => r.event.id));
-    return { live, trending, tba, friends };
+    const feed = await getCircleFeed().catch(() => []);
+    const circleIds = [...new Set(feed.filter((f) => f.kind === 'going' && f.event_id).map((f) => f.event_id as string))].slice(0, 3);
+    const [friends, circleEvents] = await Promise.all([getFriendsGoing([...trending.map((r) => r.event.id), ...circleIds]), getEventsByIds(circleIds)]);
+    return { live, trending, tba, friends, circleEvents };
   }, [theme.season, lang, user?.id ?? null]);
 
   const list = useAsync(() => chipEvents(chip, interests), [chip, interests.join(','), user?.id ?? null]);
@@ -203,7 +207,7 @@ export default function HomeScreen() {
       ) : null}
 
       {/* Your circle */}
-      {chip === 'forYou' ? <CircleSection friends={top.data?.friends} /> : null}
+      {chip === 'forYou' ? <CircleSection friends={top.data?.friends} events={top.data?.circleEvents ?? []} /> : null}
 
       {/* Picks for you */}
       {chip === 'forYou' ? (
@@ -232,11 +236,11 @@ async function chipEvents(chip: ChipKey, interests: Interest[]): Promise<EventIt
   const now = new Date();
   if (chip === 'forYou') {
     const picks = await getPicks(interests, 8);
-    if (picks.length) return picks;
-    return getEvents({ from: now, to: new Date(now.getTime() + 14 * 86_400_000), kinds: ['event'], orderBy: 'popular', limit: 8 });
+    if (picks.length) return onePerTitle(picks);
+    return onePerTitle(await getEvents({ from: now, to: new Date(now.getTime() + 14 * 86_400_000), kinds: ['event'], orderBy: 'popular', limit: 30 })).slice(0, 8);
   }
   // Months-long runs (museum exhibits listed as one span) would fill every list; the chips show dated events.
-  const dated = (list: EventItem[]) => list.filter((e) => e.status !== 'cancelled' && !isLongRun(e)).slice(0, 20);
+  const dated = (list: EventItem[]) => onePerTitle(list.filter((e) => e.status !== 'cancelled' && !isLongRun(e))).slice(0, 20);
   if (chip === 'tonight') return dated(await getEvents({ from: now, to: startOfDay(now, 1), kinds: ['event'], limit: 80 }));
   if (chip === 'weekend') return dated(await getEvents({ ...weekendRange(now), kinds: ['event'], orderBy: 'popular', limit: 80 }));
   const range = { from: now, to: new Date(now.getTime() + 30 * 86_400_000) };
@@ -271,7 +275,7 @@ function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {
       <Text variant="eyebrow" style={{ color: c.fg }} maxFontSizeMultiplier={1.3}>
         {eyebrow}
       </Text>
-      <Text variant="headline" style={{ color: c.fg, marginTop: 4, maxWidth: 200 }} numberOfLines={3} maxFontSizeMultiplier={1.3}>
+      <Text variant="headline" style={{ color: c.fg, marginTop: 4, maxWidth: '60%' }} numberOfLines={3} maxFontSizeMultiplier={1.3}>
         {banner.title}
       </Text>
       <Text variant="caption" style={{ color: c.fg, marginTop: 8, fontWeight: 700 }} maxFontSizeMultiplier={1.3}>
@@ -281,10 +285,10 @@ function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {
   );
 }
 
-function CircleSection({ friends }: { friends?: Map<string, FriendsGoing> }) {
+function CircleSection({ friends, events }: { friends?: Map<string, FriendsGoing>; events: EventItem[] }) {
   const p = useTheme();
   const { user } = useAuth();
-  const going = useMemo(() => [...(friends?.values() ?? [])].filter((f) => f.count > 0), [friends]);
+  const going = events.filter((e) => friends?.get(e.id)?.count);
   return (
     <View style={styles.section}>
       <Card style={{ marginHorizontal: Spacing.gutter, gap: Spacing.three }}>
@@ -296,7 +300,24 @@ function CircleSection({ friends }: { friends?: Map<string, FriendsGoing> }) {
             </Text>
           </Pressable>
         </View>
-        {going.length ? null : (
+        {going.length ? (
+          going.map((e) => {
+            const f = friends!.get(e.id)!;
+            return (
+              <Pressable key={e.id} onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })} accessibilityRole="button" style={styles.circleRow}>
+                <AvatarStack people={f.people} extra={Math.max(0, f.count - f.people.length)} size={30} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="smallStrong" numberOfLines={2}>
+                    {eventText(e).title}
+                  </Text>
+                  <Text variant="caption" style={{ color: p.teal, fontWeight: 600 }} numberOfLines={1}>
+                    {friendsLine(f)}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })
+        ) : (
           <Text variant="small" color="muted">
             {user ? t('home.circleEmpty') : t('ev.signInFriends')}
           </Text>
@@ -367,5 +388,6 @@ const styles = StyleSheet.create({
   section: { marginTop: 28, gap: 14 },
   rail: { gap: 10, paddingHorizontal: Spacing.gutter },
   tbaCard: { width: 196, padding: 14, gap: 8, borderRadius: Radius.card, borderWidth: 1 },
+  circleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   notify: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: Radius.button },
 });

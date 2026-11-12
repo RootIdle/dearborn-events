@@ -52,7 +52,7 @@ export default function TrendingScreen() {
             accessibilityRole="tab"
             accessibilityState={{ selected: range === r }}
             style={[styles.segmentItem, range === r && { backgroundColor: p.activeBg }]}>
-            <Text variant="smallStrong" style={{ color: range === r ? p.activeText : p.muted }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+            <Text variant="smallStrong" style={{ color: range === r ? p.activeText : p.muted, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.3}>
               {t(`trending.${r}`)}
             </Text>
           </Pressable>
@@ -125,7 +125,7 @@ export default function TrendingScreen() {
 
 const styles = StyleSheet.create({
   segment: { flexDirection: 'row', padding: 4, borderRadius: 16, borderWidth: 1 },
-  segmentItem: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segmentItem: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   first: { flex: 1, padding: 20, justifyContent: 'space-between', gap: 24 },
   going: { minHeight: 36, minWidth: 64, paddingHorizontal: 12, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

@@ -152,9 +152,10 @@ export default function Onboarding() {
           </>
         ) : step === 2 ? (
           <>
-            <Text variant="display">{t('onboarding.signIn')}</Text>
+            {/* Signed out: the age check comes first, then the sign-in form. Signed in: nothing to ask. */}
+            <Text variant="display">{user ? t('onboarding.signedInTitle') : t('onboarding.ageTitle')}</Text>
             <Text variant="body" color="muted">
-              {user ? t('onboarding.signInSub') : t('onboarding.age')}
+              {user ? t('onboarding.signedInSub') : t('onboarding.age')}
             </Text>
             {user ? null : (
               <View style={{ gap: 8 }}>
@@ -292,7 +293,7 @@ const styles = StyleSheet.create({
   input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   bell: { width: 96, height: 96, borderRadius: 28, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginTop: 24 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32, marginTop: 10 },
   footer: { position: 'absolute', start: 0, end: 0, bottom: 0, gap: 4, paddingHorizontal: Spacing.gutter, paddingTop: 12, borderTopWidth: 1 },
   footerLinks: { flexDirection: 'row', justifyContent: 'space-between' },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
