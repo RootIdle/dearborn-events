@@ -232,7 +232,7 @@ function Leaderboard({ passport }: { passport: Passport }) {
         <Text variant="caption" color="muted">
           {t('me.optedOut')}
         </Text>
-      ) : !inTop ? (
+      ) : !inTop && (rows.length > 0 || !!passport.my_place) ? (
         <View style={[styles.lbRow, { backgroundColor: p.chip }]}>
           <Text variant="bodyStrong" style={{ flex: 1 }}>
             {passport.my_place ? t('me.yourPlace', { n: passport.my_place }) : t('me.notRanked')}

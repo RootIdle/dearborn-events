@@ -2,8 +2,8 @@
 export const tokens = {
   "fonts": {
     "en": {
-      "body": "Inter",
-      "display": "Space Grotesk"
+      "body": "Roboto",
+      "display": "Roboto"
     },
     "ar": {
       "body": "IBM Plex Sans Arabic",

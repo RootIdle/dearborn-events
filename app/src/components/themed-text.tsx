@@ -25,14 +25,14 @@ export type TextProps = RNTextProps & {
   color?: ColorKey;
 };
 
-/** Space Grotesk for display sizes; Inter for the rest; IBM Plex Sans Arabic for everything in Arabic. */
+/** Roboto throughout (headings at 500 or heavier); IBM Plex Sans Arabic for everything in Arabic. */
 const DISPLAY = new Set<TextVariant>(['display', 'title', 'headline', 'section']);
 
 const styles = StyleSheet.create({
-  display: { fontSize: 36, lineHeight: 38, fontWeight: 700, letterSpacing: -0.7 },
-  title: { fontSize: 28, lineHeight: 31, fontWeight: 700, letterSpacing: -0.5 },
-  headline: { fontSize: 22, lineHeight: 24, fontWeight: 700, letterSpacing: -0.2 },
-  section: { fontSize: 20, lineHeight: 24, fontWeight: 700 },
+  display: { fontSize: 36, lineHeight: 42, fontWeight: 700, letterSpacing: -0.5 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: 700, letterSpacing: -0.3 },
+  headline: { fontSize: 22, lineHeight: 28, fontWeight: 700, letterSpacing: -0.1 },
+  section: { fontSize: 20, lineHeight: 26, fontWeight: 700 },
   body: { fontSize: 16, lineHeight: 24, fontWeight: 400 },
   bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
   small: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
