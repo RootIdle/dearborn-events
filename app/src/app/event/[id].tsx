@@ -12,6 +12,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CheckInCard } from '@/components/check-in-card';
+import { LikeButton } from '@/components/like-button';
 import { Collapse } from '@/components/collapse';
 import { EnTag, EventRow, Poster, priceDetailOf } from '@/components/event-card';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
@@ -141,6 +142,9 @@ export default function EventDetailScreen() {
             <View style={styles.topBar}>
               <IconButton icon="chevron.backward" label={t('onboarding.back')} tone="overlay" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
               <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={[styles.heartPill, { backgroundColor: 'rgba(11,16,32,0.55)' }]}>
+                  <LikeButton eventId={event.id} count={event.likes ?? 0} onImage size={19} />
+                </View>
                 <IconButton icon="square.and.arrow.up" label={t('ev.share')} tone="overlay" onPress={() => shareEvent(event)} />
                 {attendable || tba ? (
                   <IconButton
@@ -633,6 +637,7 @@ const styles = StyleSheet.create({
   heroShade: { ...StyleSheet.absoluteFill },
   heroBody: { flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing.gutter, paddingBottom: 24 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between' },
+  heartPill: { height: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   body: { padding: Spacing.gutter, gap: 22 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radius.lg },
   host: { flexDirection: 'row', alignItems: 'center', gap: 12 },

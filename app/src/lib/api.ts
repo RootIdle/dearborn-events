@@ -51,6 +51,8 @@ export type EventItem = {
   fun_fact_ar: string | null;
   interested: number;
   going: number;
+  /** Hearts (likes). */
+  likes: number;
   created_at: string;
   /** event = something to go to (Discover); notice / observance = city business and holidays (City tab). */
   kind: 'event' | 'notice' | 'observance';
@@ -123,7 +125,7 @@ export type Alert = {
 
 const EVENT_SELECT =
   'id, title, description, title_ar, description_ar, tagline, tagline_ar, highlights, starts_at, ends_at, all_day, location_text, url, image_url, status, ' +
-  'organizer_name, organizer_id, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, created_at, text_flags, kind, details, hours_text, sessions, ' +
+  'organizer_name, organizer_id, price_text, is_free, ticket_url, sold_out, home_tier, season, presale_at, on_sale_at, sale_queue_at, sale_time_known, important, why, why_ar, fun_fact, fun_fact_ar, interested, going, likes, created_at, text_flags, kind, details, hours_text, sessions, ' +
   'date_status, needs, collections, key, price_text_ar, registration_text, registration_text_ar, poster_color, phone, typical_season, last_known, ' +
   'category:categories(id, slug, name, icon), venue:venues(name, name_ar, address, city, lat, lng, off_map, parking_text, parking_text_ar, accessibility, hours), source:sources(slug, name), ' +
   'organizer:organizers(name, name_ar, website, instagram, events_url, verified, phone, logo_url)';
@@ -201,6 +203,8 @@ export type EventQuery = {
   categoryIds?: number[];
   excludeCategoryIds?: number[];
   sourceSlug?: string;
+  /** Only these sources (the City tab: the City's calendar, walks and yearly events). */
+  sources?: string[];
   kinds?: EventItem['kind'][];
   /** Only reminders worth pinning (seasons, election day, school closures). */
   important?: boolean;
@@ -211,7 +215,7 @@ export type EventQuery = {
 
 export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   // Include events that started earlier but are still running (all-day / multi-hour).
-  const select = opts.sourceSlug ? EVENT_SELECT.replace('source:sources(', 'source:sources!inner(') : EVENT_SELECT;
+  const select = opts.sourceSlug || opts.sources?.length ? EVENT_SELECT.replace('source:sources(', 'source:sources!inner(') : EVENT_SELECT;
   let q = supabase
     .from('events')
     .select(select)
@@ -226,6 +230,7 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
   if (opts.categoryIds?.length) q = q.in('category_id', opts.categoryIds);
   if (opts.excludeCategoryIds?.length) q = q.not('category_id', 'in', `(${opts.excludeCategoryIds.join(',')})`);
   if (opts.sourceSlug) q = q.eq('source.slug', opts.sourceSlug);
+  if (opts.sources?.length) q = q.in('source.slug', opts.sources);
   if (opts.kinds?.length) q = q.in('kind', opts.kinds);
   if (opts.important) q = q.eq('important', true);
   if (opts.search?.trim()) {
@@ -233,7 +238,7 @@ export async function getEvents(opts: EventQuery): Promise<EventItem[]> {
     q = q.or(`title.ilike.%${term}%,title_ar.ilike.%${term}%,location_text.ilike.%${term}%,organizer_name.ilike.%${term}%`);
   }
   if (opts.orderBy === 'popular') q = q.order('popularity', { ascending: false });
-  q = q.order('starts_at').limit(opts.limit ?? 300);
+  q = q.order('starts_at').limit(Math.min(opts.limit ?? 300, 1000));
 
   const { data, error } = await q.returns<EventItem[]>();
   if (error) throw error;
@@ -464,6 +469,13 @@ export type Interest = keyof typeof INTERESTS;
 
 export const NEIGHBORHOODS = ['east-dearborn', 'west-dearborn', 'downtown', 'fairlane', 'southend', 'camp-dearborn'] as const;
 export type Neighborhood = (typeof NEIGHBORHOODS)[number];
+
+/** Every date of it has ended (Date TBA events never have). */
+export function isPast(e: Pick<EventItem, 'date_status' | 'starts_at' | 'ends_at' | 'sessions'>): boolean {
+  if (e.date_status === 'tba' || !e.starts_at) return false;
+  const ends = [e.ends_at ?? e.starts_at, ...(e.sessions ?? []).map((s) => s.ends_at ?? s.starts_at)];
+  return ends.every((d) => new Date(d).getTime() < Date.now());
+}
 
 /** Events by id, in the order given. Unpublished or missing ids drop out. */
 export async function getEventsByIds(ids: string[]): Promise<EventItem[]> {

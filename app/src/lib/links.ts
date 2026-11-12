@@ -13,11 +13,11 @@ import { parseLink, type Route } from '@/shared/deep-links';
 const DOMAIN = App.appDomain;
 
 /** A relative path or full link → the route it names (null: unknown, go Home). */
-export function routeFor(link: string): Route | { screen: 'tab'; path: '/circle' | '/me' | '/activity' | '/plan' | '/map' } | null {
+export function routeFor(link: string): Route | { screen: 'tab'; path: '/circle' | '/me' | '/activity' | '/city' | '/map' } | null {
   const full = link.startsWith('/') ? `https://${DOMAIN}${link}` : link;
   try {
     const u = new URL(full);
-    if (['/circle', '/me', '/activity', '/plan', '/map'].includes(u.pathname)) return { screen: 'tab', path: u.pathname as '/circle' };
+    if (['/circle', '/me', '/activity', '/city', '/map', '/plan'].includes(u.pathname)) return { screen: 'tab', path: (u.pathname === '/plan' ? '/circle' : u.pathname) as '/circle' };
   } catch {
     return null;
   }

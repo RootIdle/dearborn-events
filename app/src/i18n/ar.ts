@@ -444,8 +444,11 @@ export const ar: Dictionary = {
     'faith-culture': 'إيمان وثقافة',
   },
   city: {
+    events: 'فعاليات',
+    typeEvent: 'فعالية للمدينة',
+    typeHoliday: 'عطلة',
     title: 'المدينة',
-    sub: 'الاجتماعات وجمع النفايات والإغلاقات والانتخابات وجولات العمدة في الأحياء، من المدينة مباشرة. تطبيق Explore Dearborn غير تابع للمدينة.',
+    sub: 'الفعاليات والاجتماعات ومواعيد الجمع والإغلاقات والانتخابات من تقويم مدينة ديربورن نفسه. Explore Dearborn ليس تابعاً للمدينة.',
     filters: { all: 'الكل', meetings: 'اجتماعات', walks: 'جولات العمدة', notices: 'إشعارات', elections: 'انتخابات' },
     emptyTitle: 'لا شيء في تقويم المدينة',
     emptyMsg: 'جرّب فلترًا آخر.',
@@ -489,7 +492,7 @@ export const ar: Dictionary = {
   a11y: { save: 'حفظ', unsave: 'إزالة من المحفوظات', like: 'إعجاب', unlike: 'إلغاء الإعجاب', share: 'مشاركة', doubleTapLike: 'انقر لعرض الصورة كاملة، وانقر مرتين للإعجاب', closePhoto: 'إغلاق الصورة' },
   // ---- الإصدار 2 ----
   seasonShort: { spring: 'الربيع', summer: 'الصيف', fall: 'الخريف', winter: 'الشتاء' },
-  nav: { home: 'الرئيسية', map: 'الخريطة', plan: 'الخطة', circle: 'الدائرة', me: 'أنا', trending: 'الرائج' },
+  nav: { home: 'الرئيسية', map: 'الخريطة', plan: 'الخطة', city: 'المدينة', circle: 'الدائرة', me: 'أنا', trending: 'الرائج', feed: 'الأحدث', plans: 'الخطط' },
   pills: { dateTba: 'الموعد لاحقاً', live: 'مباشر', changed: 'تغيّر', cancelled: 'أُلغي', ended: 'انتهى', soldOut: 'نفدت التذاكر', new: 'جديد', en: 'EN' },
   states: {
     detailsSoon: 'التفاصيل قريباً',

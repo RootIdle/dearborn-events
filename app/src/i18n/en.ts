@@ -388,7 +388,10 @@ export const en = {
   // "Why go" when an event has no story of its own, by category.
   city: {
     title: 'City',
-    sub: 'Meetings, pickups, closures, elections and the Mayor’s neighborhood walks, straight from the city. Explore Dearborn isn’t affiliated with the City.',
+    sub: 'Events, meetings, pickups, closures and elections from the City of Dearborn’s own calendar. Explore Dearborn isn’t affiliated with the City.',
+    events: 'Events',
+    typeEvent: 'City event',
+    typeHoliday: 'Holiday',
     filters: { all: 'All', meetings: 'Meetings', walks: 'Mayor’s walks', notices: 'Notices', elections: 'Elections' },
     emptyTitle: 'Nothing on the city calendar',
     emptyMsg: 'Try another filter.',
@@ -433,7 +436,7 @@ export const en = {
   a11y: { save: 'Save', unsave: 'Remove from saved', like: 'Like', unlike: 'Unlike', share: 'Share', doubleTapLike: 'Tap to see the whole photo, double-tap to like', closePhoto: 'Close photo' },
   // ---- Version 2 (docs/v2-spec). No em dashes in UI copy. ----
   seasonShort: { spring: 'Spring', summer: 'Summer', fall: 'Fall', winter: 'Winter' },
-  nav: { home: 'Home', map: 'Map', plan: 'Plan', circle: 'Circle', me: 'Me', trending: 'Trending' },
+  nav: { home: 'Home', map: 'Map', plan: 'Plan', city: 'City', circle: 'Circle', me: 'Me', trending: 'Trending', feed: 'Feed', plans: 'Plans' },
   pills: { dateTba: 'Date TBA', live: 'Live', changed: 'Changed', cancelled: 'Cancelled', ended: 'Ended', soldOut: 'Sold out', new: 'New', en: 'EN' },
   states: {
     detailsSoon: 'Details coming soon',

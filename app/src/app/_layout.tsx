@@ -11,6 +11,7 @@ import { trackAppOpens } from '@/lib/activity';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { refreshRegistration, startNotifications } from '@/lib/notifications';
 import { isOnboarded } from '@/lib/onboarding';
+import { LikesProvider } from '@/lib/likes';
 import { SavedProvider } from '@/lib/saved';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
@@ -52,6 +53,7 @@ function AppNavigator() {
   return (
     <AuthProvider>
       <SavedProvider>
+        <LikesProvider>
         <PushAccountLink />
         <NavThemeProvider value={navTheme}>
           <View style={{ flex: 1, backgroundColor: p.bg }}>
@@ -74,6 +76,7 @@ function AppNavigator() {
             </Stack>
           </View>
         </NavThemeProvider>
+        </LikesProvider>
       </SavedProvider>
     </AuthProvider>
   );

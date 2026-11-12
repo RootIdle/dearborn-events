@@ -4,33 +4,40 @@
  * the overflow menu. Friend requests show on top.
  */
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PersonRow } from '@/components/person-row';
+import { PlansList } from '@/components/plans-list';
 import { FeedCard } from '@/components/post-card';
 import { Text } from '@/components/themed-text';
 import { Button, Card, IconButton, Skeleton, StateMessage } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t } from '@/i18n';
-import { getEventsByIds } from '@/lib/api';
+import { getEventsByIds, isPast } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { getCircleFeed, getMyPeople, momentUrl } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
 export default function CircleTab() {
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const p = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { data, loading, refreshing, refresh } = useAsync(async () => {
     const [feed, people] = await Promise.all([getCircleFeed(), getMyPeople()]);
     const events = await getEventsByIds([...new Set(feed.map((f) => f.event_id).filter(Boolean) as string[])]);
-    return { feed, people, events: new Map(events.map((e) => [e.id, e])) };
+    const byId = new Map(events.map((e) => [e.id, e]));
+    // "Going to" an event that has already happened isn't news; leave those out.
+    const live = feed.filter((f) => !(f.kind === 'going' && f.event_id && (!byId.get(f.event_id) || isPast(byId.get(f.event_id)!))));
+    return { feed: live, people, events: byId };
   }, [user?.id ?? null]);
   const moments = (data?.feed ?? []).filter((f) => f.kind === 'moment');
+  const [section, setSection] = useState<'feed' | 'plans'>(tab === 'plans' ? 'plans' : 'feed');
 
   return (
     <ScrollView
@@ -50,7 +57,21 @@ export default function CircleTab() {
         ) : null}
       </View>
 
-      {!user ? (
+      {user ? (
+        <View style={[styles.segment, { backgroundColor: p.card, borderColor: p.line }]} accessibilityRole="tablist">
+          {(['feed', 'plans'] as const).map((k) => (
+            <Pressable key={k} onPress={() => setSection(k)} accessibilityRole="tab" accessibilityState={{ selected: section === k }} style={[styles.segmentItem, section === k && { backgroundColor: p.activeBg }]}>
+              <Text variant="smallStrong" style={{ color: section === k ? p.activeText : p.muted }}>
+                {t(`nav.${k}`)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {user && section === 'plans' ? (
+        <PlansList />
+      ) : !user ? (
         <Card style={{ marginHorizontal: Spacing.gutter, gap: 12 }}>
           <Text variant="headline">{t('me.signInTitle')}</Text>
           <Text variant="small" color="muted">
@@ -123,6 +144,8 @@ export default function CircleTab() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: Spacing.gutter },
+  segment: { flexDirection: 'row', padding: 4, borderRadius: 16, borderWidth: 1, marginHorizontal: Spacing.gutter },
+  segmentItem: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   moments: { gap: 12, paddingHorizontal: Spacing.gutter },
   momentItem: { alignItems: 'center', gap: 6, width: 72 },
   momentRing: { width: 64, height: 64, borderRadius: 32, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

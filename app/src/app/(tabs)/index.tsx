@@ -11,6 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateTile, EventRow, friendsLine, HeroCard, LiveCard, RankCard, type FriendsGoing } from '@/components/event-card';
 import { SeasonArt, bannerColors } from '@/components/season-art';
+import { WeatherChip } from '@/components/weather-chip';
+import { FallingLeaves } from '@/components/falling-leaves';
 import { Text } from '@/components/themed-text';
 import { AvatarStack, Button, Card, Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -23,6 +25,7 @@ import {
   getEvents,
   getEventsByIds,
   getLiveNow,
+  isPast,
   getPicks,
   getTrendingRanked,
   onePerTitle,
@@ -68,7 +71,7 @@ export default function HomeScreen() {
     const feed = await getCircleFeed().catch(() => []);
     const circleIds = [...new Set(feed.filter((f) => f.kind === 'going' && f.event_id).map((f) => f.event_id as string))].slice(0, 3);
     const [friends, circleEvents] = await Promise.all([getFriendsGoing([...trending.map((r) => r.event.id), ...circleIds]), getEventsByIds(circleIds)]);
-    return { live, trending, tba, friends, circleEvents };
+    return { live, trending, tba, friends, circleEvents: circleEvents.filter((e) => !isPast(e)) };
   }, [theme.season, lang, user?.id ?? null]);
 
   const list = useAsync(() => chipEvents(chip, interests), [chip, interests.join(','), user?.id ?? null]);
@@ -84,6 +87,7 @@ export default function HomeScreen() {
   const art = theme.holiday ?? theme.season;
 
   return (
+    <View style={{ flex: 1, backgroundColor: p.bg }}>
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
       contentInsetAdjustmentBehavior="never"
@@ -103,15 +107,7 @@ export default function HomeScreen() {
           </Text>
         </View>
         <IconButton icon="bell" label={t('home.notifications')} badge={unread > 0} onPress={() => router.push('/activity')} />
-        <Pressable
-          onPress={() => router.navigate('/me')}
-          accessibilityRole="button"
-          accessibilityLabel={t('nav.me')}
-          style={[styles.avatar, { backgroundColor: p.accent }]}>
-          <Text variant="bodyStrong" style={{ color: p.onAccent }} maxFontSizeMultiplier={1.2}>
-            {(profile?.username ?? user?.email ?? t('me.you')).charAt(0).toUpperCase()}
-          </Text>
-        </Pressable>
+        <WeatherChip />
       </View>
 
       {banner?.headline ? (
@@ -228,6 +224,9 @@ export default function HomeScreen() {
       {/* Date TBA */}
       {chip === 'forYou' && top.data?.tba.length ? <TbaSection events={top.data.tba} /> : null}
     </ScrollView>
+      {/* The opening flourish, once the season is known (not the offline fallback). */}
+      {theme.source !== 'fallback' ? <FallingLeaves theme={art} /> : null}
+    </View>
   );
 }
 

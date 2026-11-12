@@ -4,6 +4,7 @@
  * is always ink.
  */
 import { Image } from 'expo-image';
+import type { SFSymbol } from 'expo-symbols';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
@@ -11,7 +12,9 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { Text } from '@/components/themed-text';
 import { AvatarStack, Pill, RankBadge } from '@/components/ui';
-import { posterColor, Radius, Spacing } from '@/constants/theme';
+import { CATEGORY_ICON, posterColor, Radius, Spacing } from '@/constants/theme';
+import { LikeButton } from '@/components/like-button';
+import { shareEvent } from '@/lib/share';
 import { getLang, t } from '@/i18n';
 import { eventFacts, eventText, type EventItem } from '@/lib/api';
 import { asOfNextDate, compactWhen, dateBadge, isHappeningNow, runLine, timeRange, whenLine } from '@/lib/dates';
@@ -51,13 +54,39 @@ export function friendsLine(f: FriendsGoing): string {
 }
 
 /** A photo, or the event's poster color. Children sit on top (badges, titles). */
-export function Poster({ event, style, children, rounded = true }: { event: EventItem; style?: StyleProp<ViewStyle>; children?: ReactNode; rounded?: boolean }) {
+export function Poster({ event, style, children, rounded = true, iconSize }: { event: EventItem; style?: StyleProp<ViewStyle>; children?: ReactNode; rounded?: boolean; iconSize?: number }) {
+  const icon = (CATEGORY_ICON[event.category?.slug ?? ''] ?? 'calendar') as SFSymbol;
+  const flat = StyleSheet.flatten(style) ?? {};
+  const h = typeof flat.height === 'number' ? flat.height : typeof flat.minHeight === 'number' ? flat.minHeight : 120;
+  const size = iconSize ?? Math.round(Math.min(64, Math.max(20, h * 0.36)));
   return (
     <View style={[{ backgroundColor: posterColor(event), overflow: 'hidden' }, rounded && { borderRadius: Radius.card }, style]}>
       {event.image_url ? (
         <Image source={event.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-      ) : null}
+      ) : (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden>
+          <View style={styles.artBig}>
+            <SymbolView name={icon} tintColor="rgba(11,16,32,0.10)" size={size * 3} />
+          </View>
+          <View style={[styles.artIcon, children ? { justifyContent: 'flex-start', alignItems: 'flex-end', padding: 14 } : null]}>
+            <SymbolView name={icon} tintColor="rgba(11,16,32,0.55)" size={children ? Math.min(size, 40) : size} />
+          </View>
+        </View>
+      )}
       {children}
+    </View>
+  );
+}
+
+/** Heart (with how many) and share, for cards and rows. */
+export function EventActions({ event, onImage = false, vertical = false }: { event: EventItem; onImage?: boolean; vertical?: boolean }) {
+  const p = useTheme();
+  return (
+    <View style={{ flexDirection: vertical ? 'column' : 'row', alignItems: 'center', gap: vertical ? 2 : 14 }}>
+      <LikeButton eventId={event.id} count={event.likes ?? 0} onImage={onImage} size={vertical ? 18 : 20} />
+      <Pressable onPress={() => shareEvent(event)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('a11y.share')} style={{ minHeight: 32, minWidth: 32, alignItems: 'center', justifyContent: 'center' }}>
+        <SymbolView name="square.and.arrow.up" tintColor={onImage ? '#FFFFFF' : p.muted} size={vertical ? 16 : 18} />
+      </Pressable>
     </View>
   );
 }
@@ -159,6 +188,7 @@ export function HeroCard({ event, rank = 1, friends, badge }: { event: EventItem
               {priceOf(event)}
             </Text>
           ) : null}
+          <EventActions event={event} />
         </View>
         {friends?.count ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
@@ -226,7 +256,7 @@ export function EventRow({ event, right }: { event: EventItem; right?: ReactNode
         </Text>
         {live || event.status === 'cancelled' ? <Pill kind={event.status === 'cancelled' ? 'cancelled' : 'live'} /> : null}
       </View>
-      {right ?? null}
+      {right === undefined ? <EventActions event={event} vertical /> : right}
     </Pressable>
   );
 }
@@ -283,6 +313,8 @@ export function EnTag({ show }: { show: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  artBig: { position: 'absolute', end: -24, bottom: -30, transform: [{ rotate: '-12deg' }] },
+  artIcon: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
   live: { width: 240, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1 },
   hero: { borderRadius: Radius.xl, borderWidth: 1, overflow: 'hidden' },
   heroPoster: { height: 236, justifyContent: 'space-between' },

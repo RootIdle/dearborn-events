@@ -1,8 +1,7 @@
-/** Plan tab: my crew plans (open ones with their closing time, locked ones with the winning event). */
+/** My crew plans (open ones with their closing time, locked ones with the winning event), shown in Circle. */
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Poster } from '@/components/event-card';
 import { Text } from '@/components/themed-text';
@@ -16,27 +15,17 @@ import { getMyPlans } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 import { timeLeft } from '@/lib/time-left';
 
-export default function PlanTab() {
+export function PlansList() {
   const p = useTheme();
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { data, loading, refreshing, refresh } = useAsync(async () => {
+  const { data, loading } = useAsync(async () => {
     const plans = await getMyPlans();
     const events = await getEventsByIds([...new Set(plans.flatMap((x) => [x.winner_event_id, ...(x.event_ids ?? [])]).filter(Boolean) as string[])]);
     return { plans, events: new Map(events.map((e) => [e.id, e])) };
   }, [user?.id ?? null]);
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: p.bg }}
-      contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 16 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} />}>
-      <View style={styles.head}>
-        <Text variant="display" accessibilityRole="header">
-          {t('plan.title')}
-        </Text>
-      </View>
+    <View style={{ paddingHorizontal: Spacing.gutter, gap: 16 }}>
       {user ? <Button label={t('plan.new')} icon="plus" onPress={() => router.push('/plans/new')} /> : null}
 
       {!user ? (
@@ -81,7 +70,7 @@ export default function PlanTab() {
           );
         })
       )}
-    </ScrollView>
+    </View>
   );
 }
 

@@ -52,6 +52,23 @@ const CATEGORY_POSTER: Record<string, string> = {
   government: '#8CC8FF',
 };
 
+/** The artwork icon for an event without a photo, by category (as in 1.0). */
+export const CATEGORY_ICON: Record<string, string> = {
+  entertainment: 'music.note',
+  festivals: 'sparkles',
+  'arts-culture': 'paintpalette.fill',
+  family: 'figure.2.and.child.holdinghands',
+  'sports-rec': 'figure.run',
+  library: 'books.vertical.fill',
+  seniors: 'person.2.fill',
+  community: 'person.3.fill',
+  'faith-culture': 'moon.stars.fill',
+  'food-help': 'basket.fill',
+  elections: 'checkmark.seal.fill',
+  'city-services': 'building.2.fill',
+  government: 'building.columns.fill',
+};
+
 /** The event's own poster color, else its category's, else one picked from its id. */
 export function posterColor(e: { poster_color?: string | null; category?: { slug: string } | null; id?: string }): string {
   if (e.poster_color) return e.poster_color;

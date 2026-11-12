@@ -25,8 +25,8 @@ type Source = { id: number; slug: string; kind: string; url: string; default_loc
 const DRY = process.argv.includes('--dry');
 const DAY = 86_400_000;
 const LOOKBACK_DAYS = 1;
-// Venues and bands publish whole seasons; 300 days reaches the end of the spring season.
-const HORIZON_DAYS = 300;
+// Venues and bands publish whole seasons, and the City's calendar runs about a year out: 400 days covers all of it.
+const HORIZON_DAYS = 400;
 const DEFAULT_SOURCES: Source[] = [
   { id: 0, slug: 'dearborn-city-calendar', kind: 'ical', default_location: null,
     url: 'https://calendar.google.com/calendar/ical/websitecalendar%40dearborn.gov/public/basic.ics' },
