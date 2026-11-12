@@ -1,16 +1,17 @@
 /**
  * Home (docs/v2-spec/docs/03-screens.md, design/reference/Main.dc.html). In order: header, the season or holiday
- * headline and banner, search, chips, Live right now, Trending (#1 hero, #2 and #3), Your circle is going,
- * Picks for you (the chips filter it), Coming back next year (Date TBA).
+ * headline, search, chips, Live right now, Trending (on the first screen: the top spot is the paid Featured
+ * placement when one runs, labeled Sponsored; then Boosts; then the real ranking), the season banner, Your circle is
+ * going, Picks for you (the chips filter it), Coming back next year (Date TBA).
  */
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DateTile, EventRow, friendsLine, HeroCard, LiveCard, RankCard, type FriendsGoing } from '@/components/event-card';
+import { DateTile, EventRow, friendsLine, HeroCard, LiveCard, TrendCard, type FriendsGoing } from '@/components/event-card';
 import { SeasonArt, bannerColors } from '@/components/season-art';
 import { WeatherChip } from '@/components/weather-chip';
 import { FallingLeaves } from '@/components/falling-leaves';
@@ -29,7 +30,9 @@ import {
   getLiveNow,
   isPast,
   getPicks,
+  getPromotions,
   getTrendingRanked,
+  logPromotion,
   onePerTitle,
   type EventItem,
   type Interest,
@@ -51,6 +54,10 @@ const CHIPS: { key: ChipKey; label: () => string }[] = [
   { key: 'family', label: () => t('home.chipFamily') },
   { key: 'free', label: () => t('home.chipFree') },
 ];
+/** A Trending spot: paid (promotionId, shown as Sponsored) or earned (its real rank). */
+type Slot = { event: EventItem; rank?: number; promotionId?: string };
+const slotLabel = (s: Slot, place: number) => (s.promotionId ? t('home.sponsored') : t('home.rankBadge', { rank: s.rank ?? place }));
+
 const CHIP_CATEGORY: Partial<Record<ChipKey, string>> = { food: 'festivals', music: 'entertainment', family: 'family' };
 
 export default function HomeScreen() {
@@ -65,16 +72,32 @@ export default function HomeScreen() {
 
   const top = useAsync(async () => {
     const now = new Date();
-    const [live, trending, tba] = await Promise.all([
+    const [live, ranked, tba, promos] = await Promise.all([
       getLiveNow(10),
-      getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 3),
+      getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 6),
       getDateTba(theme.season),
+      getPromotions().catch(() => ({ featured: [], boosted: [] })),
     ]);
+    const ok = (e: EventItem) => !isPast(e) && e.status !== 'cancelled';
+    const featured = promos.featured.filter((x) => ok(x.event));
+    const sponsor = featured.length ? featured[Math.floor(Math.random() * featured.length)] : null;
+    const seen = new Set(sponsor ? [sponsor.event.id] : []);
+    const boosts = promos.boosted.filter((x) => ok(x.event) && !seen.has(x.event.id) && (seen.add(x.event.id), true));
+    const trending: Slot[] = [
+      ...(sponsor ? [{ event: sponsor.event, promotionId: sponsor.promotionId }] : []),
+      ...boosts.map((x) => ({ event: x.event, promotionId: x.promotionId })),
+      ...ranked.filter((r) => !seen.has(r.event.id)).map((r) => ({ event: r.event, rank: r.rank })),
+    ].slice(0, 6);
     const feed = await getCircleFeed().catch(() => []);
     const circleIds = [...new Set(feed.filter((f) => f.kind === 'going' && f.event_id).map((f) => f.event_id as string))].slice(0, 3);
     const [friends, circleEvents] = await Promise.all([getFriendsGoing([...trending.map((r) => r.event.id), ...circleIds]), getEventsByIds(circleIds)]);
     return { live, trending, tba, friends, circleEvents: circleEvents.filter((e) => !isPast(e)) };
   }, [theme.season, lang, user?.id ?? null]);
+  // Sponsored spots on screen count as a view in the sponsor's report (one per person per day, server side).
+  const shownPromos = (top.data?.trending ?? []).flatMap((s) => (s.promotionId ? [s.promotionId] : [])).join(',');
+  useEffect(() => {
+    for (const id of shownPromos ? shownPromos.split(',') : []) logPromotion(id, 'impression');
+  }, [shownPromos]);
 
   const list = useAsync(() => chipEvents(chip, interests), [chip, interests.join(','), user?.id ?? null]);
 
@@ -107,7 +130,7 @@ export default function HomeScreen() {
           {banner.headline}
         </Text>
       ) : (
-        <Skeleton height={76} style={{ marginHorizontal: Spacing.gutter, marginTop: 22, width: '70%' }} />
+        <Skeleton height={66} style={{ marginHorizontal: Spacing.gutter, marginTop: 10, width: '70%' }} />
       )}
 
       {/* Search */}
@@ -130,8 +153,6 @@ export default function HomeScreen() {
           </View>
         ))}
       </ScrollView>
-
-      {chip === 'forYou' ? <SeasonBanner theme={theme} art={art} /> : null}
 
       {/* A chip other than For you: its results right here, in place of the sections below. */}
       {chip !== 'forYou' ? (
@@ -169,20 +190,25 @@ export default function HomeScreen() {
         <SectionHeader title={t('home.trending')} action={t('common.seeAll')} onAction={() => router.push('/trending')} />
         {top.loading && !top.data ? (
           <View style={{ paddingHorizontal: Spacing.gutter, gap: 12 }}>
-            <Skeleton height={330} radius={Radius.xl} />
+            <Skeleton height={240} radius={Radius.xl} />
           </View>
         ) : top.error && !top.data ? (
           <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={top.refresh} icon="wifi.exclamationmark" />
         ) : top.data?.trending.length ? (
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 10 }}>
             <View style={{ paddingHorizontal: Spacing.gutter }}>
-              <HeroCard event={top.data.trending[0].event} friends={top.data.friends.get(top.data.trending[0].event.id)} />
+              <HeroCard
+                compact
+                event={top.data.trending[0].event}
+                badge={slotLabel(top.data.trending[0], 1)}
+                friends={top.data.friends.get(top.data.trending[0].event.id)}
+              />
             </View>
             {top.data.trending.length > 1 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.rail}>
-                {top.data.trending.slice(1).map((r) => (
-                  <View key={r.event.id} style={hScrollStyles().item}>
-                    <RankCard event={r.event} rank={r.rank} friends={top.data!.friends.get(r.event.id)} />
+                {top.data.trending.slice(1).map((s, i) => (
+                  <View key={s.event.id} style={hScrollStyles().item}>
+                    <TrendCard event={s.event} label={slotLabel(s, i + 2)} friends={top.data!.friends.get(s.event.id)} />
                   </View>
                 ))}
               </ScrollView>
@@ -193,6 +219,8 @@ export default function HomeScreen() {
         )}
       </View>
       ) : null}
+
+      {chip === 'forYou' ? <SeasonBanner theme={theme} art={art} /> : null}
 
       {/* Your circle */}
       {chip === 'forYou' ? <CircleSection friends={top.data?.friends} events={top.data?.circleEvents ?? []} /> : null}
@@ -410,13 +438,13 @@ function TbaSection({ events }: { events: EventItem[] }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: Spacing.gutter },
-  logo: { width: 46, height: 46 },
+  logo: { width: 42, height: 42 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  headline: { marginTop: 22, paddingHorizontal: Spacing.gutter },
+  headline: { marginTop: 10, paddingHorizontal: Spacing.gutter, fontSize: 28, lineHeight: 33 },
   banner: { marginTop: 20, marginHorizontal: Spacing.gutter, minHeight: 128, borderRadius: Radius.xl, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 18, justifyContent: 'center' },
-  search: { marginTop: 16, marginHorizontal: Spacing.gutter, minHeight: 52, borderRadius: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
-  chips: { gap: 8, paddingHorizontal: Spacing.gutter, paddingTop: 14 },
-  section: { marginTop: 28, gap: 14 },
+  search: { marginTop: 12, marginHorizontal: Spacing.gutter, minHeight: 46, borderRadius: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
+  chips: { gap: 8, paddingHorizontal: Spacing.gutter, paddingTop: 10 },
+  section: { marginTop: 18, gap: 10 },
   rail: { gap: 10, paddingHorizontal: Spacing.gutter },
   tbaCard: { width: 196, padding: 14, gap: 8, borderRadius: Radius.card, borderWidth: 1 },
   empty: { alignItems: 'center', gap: 10, padding: 24, borderRadius: Radius.xl },

@@ -154,7 +154,7 @@ export function LiveCard({ event }: { event: EventItem }) {
 }
 
 /** #1 trending: the big card. */
-export function HeroCard({ event, rank = 1, friends, badge }: { event: EventItem; rank?: number; friends?: FriendsGoing; badge?: string }) {
+export function HeroCard({ event, rank = 1, friends, badge, compact = false }: { event: EventItem; rank?: number; friends?: FriendsGoing; badge?: string; compact?: boolean }) {
   const p = useTheme();
   const { title } = eventText(event);
   const f = eventFacts(event);
@@ -165,7 +165,7 @@ export function HeroCard({ event, rank = 1, friends, badge }: { event: EventItem
       accessibilityRole="button"
       accessibilityLabel={`${badge ?? t('home.rankBadge', { rank })}. ${title}. ${when}`}
       style={({ pressed }) => [styles.hero, { backgroundColor: p.card, borderColor: p.line, transform: [{ scale: pressed ? 0.99 : 1 }] }]}>
-      <Poster event={event} style={styles.heroPoster} rounded={false}>
+      <Poster event={event} style={[styles.heroPoster, compact && { height: 142 }]} rounded={false}>
         <View style={{ padding: Spacing.three }}>
           <RankBadge rank={rank} label={badge ?? t('home.rankBadge', { rank })} />
         </View>
@@ -173,15 +173,16 @@ export function HeroCard({ event, rank = 1, friends, badge }: { event: EventItem
           <Text variant="eyebrow" style={{ color: event.image_url ? '#FFFFFF' : p.ink }} numberOfLines={1}>
             {when.toUpperCase()}
           </Text>
-          <Text variant="title" style={{ color: event.image_url ? '#FFFFFF' : p.ink, fontSize: 32, lineHeight: 34 }} numberOfLines={3}>
+          <Text variant="title" style={{ color: event.image_url ? '#FFFFFF' : p.ink, fontSize: compact ? 25 : 32, lineHeight: compact ? 29 : 34 }} numberOfLines={compact ? 2 : 3}>
             {title}
           </Text>
         </View>
       </Poster>
-      <View style={styles.heroFoot}>
+      <View style={[styles.heroFoot, compact && { paddingVertical: 8 }]}>
         <View style={styles.rowBetween}>
           <Text variant="small" color="muted" numberOfLines={1} style={{ flex: 1 }}>
-            {[f.venue, event.category ? t(`categories.${event.category.slug}` as never) : null].filter(Boolean).join(' · ')}
+            {[f.venue, compact && friends?.count ? null : event.category ? t(`categories.${event.category.slug}` as never) : null].filter(Boolean).join(' · ')}
+            {compact && friends?.count ? <Text variant="smallStrong" style={{ color: p.teal }}>{` · ${t('ev.friendsGoing', { count: friends.count })}`}</Text> : null}
           </Text>
           {priceOf(event) ? (
             <Text variant="smallStrong" numberOfLines={1}>
@@ -190,7 +191,7 @@ export function HeroCard({ event, rank = 1, friends, badge }: { event: EventItem
           ) : null}
           <EventActions event={event} />
         </View>
-        {friends?.count ? (
+        {friends?.count && !compact ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
             <AvatarStack people={friends.people} extra={Math.max(0, friends.count - friends.people.length)} />
             <Text variant="small" color="soft" style={{ flex: 1 }} numberOfLines={2}>
@@ -230,6 +231,32 @@ export function RankCard({ event, rank, friends, width = 200 }: { event: EventIt
             {t('ev.friendsGoing', { count: friends.count })}
           </Text>
         ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Trending #2 onward on Home: a compact card (thumbnail, rank or Sponsored, title, when). */
+export function TrendCard({ event, label, friends }: { event: EventItem; label: string; friends?: FriendsGoing }) {
+  const p = useTheme();
+  const { title } = eventText(event);
+  return (
+    <Pressable
+      onPress={() => openEvent(event.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${title}. ${whenLine(event)}`}
+      style={({ pressed }) => [styles.live, { width: 260, paddingVertical: 10, backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      <Poster event={event} style={{ width: 46, height: 46, borderRadius: 12 }} rounded={false} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="eyebrow" color="accentText" numberOfLines={1}>
+          {label}
+        </Text>
+        <Text variant="smallStrong" numberOfLines={1}>
+          {title}
+        </Text>
+        <Text variant="caption" color={friends?.count ? 'teal' : 'muted'} numberOfLines={1}>
+          {friends?.count ? t('ev.friendsGoing', { count: friends.count }) : [whenLine(event).split(' · ')[0], eventFacts(event).venue].filter(Boolean).join(' · ')}
+        </Text>
       </View>
     </Pressable>
   );

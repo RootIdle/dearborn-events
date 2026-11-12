@@ -521,6 +521,7 @@ export const ar: Dictionary = {
     now: 'الآن',
     trending: 'الأكثر رواجاً في ديربورن',
     rankBadge: 'الأكثر رواجاً #{rank}',
+    sponsored: 'برعاية',
     circleGoing: 'دائرتك ذاهبة',
     circleEmpty: 'أضف أصدقاء لترى أين يذهبون.',
     findFriends: 'ابحث عن أصدقاء',

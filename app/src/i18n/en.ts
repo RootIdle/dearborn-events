@@ -465,6 +465,7 @@ export const en = {
     now: 'Now',
     trending: 'Trending in Dearborn',
     rankBadge: '#{rank} TRENDING',
+    sponsored: 'SPONSORED',
     circleGoing: 'Your circle is going',
     circleEmpty: 'Add friends to see what they’re going to.',
     findFriends: 'Find friends',
