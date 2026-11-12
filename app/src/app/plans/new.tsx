@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EventRow } from '@/components/event-card';
+import { EventRow, Poster } from '@/components/event-card';
 import { PersonAvatar } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
 import { Button, Chip } from '@/components/ui';
@@ -16,7 +16,8 @@ import { fontFamilyFor } from '@/constants/fonts';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { t, useI18n } from '@/i18n';
-import { getEvent, getEvents, type EventItem } from '@/lib/api';
+import { eventFacts, eventText, getEvent, getEvents, getTrendingRanked, onePerTitle, type EventItem } from '@/lib/api';
+import { whenLine } from '@/lib/dates';
 import { createPlan, getMyPeople } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
@@ -26,6 +27,39 @@ const CLOSES = [
   { key: '3d', hours: 72 },
   { key: '1w', hours: 168 },
 ] as const;
+
+/** An event to add to the plan: its picture, title, when and where, and a + button. */
+function PickRow({ event, rank, onAdd }: { event: EventItem; rank?: number; onAdd: () => void }) {
+  const p = useTheme();
+  return (
+    <Pressable
+      onPress={onAdd}
+      accessibilityRole="button"
+      accessibilityLabel={`${t('plan.addOption')}: ${eventText(event).title}`}
+      style={({ pressed }) => [styles.pick, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      <Poster event={event} style={{ width: 56, height: 56, borderRadius: 12 }} rounded={false}>
+        {rank ? (
+          <View style={[styles.rank, { backgroundColor: p.ink }]}>
+            <Text variant="caption" style={{ color: '#FFFFFF', fontWeight: 700, fontSize: 11 }} maxFontSizeMultiplier={1}>
+              #{rank}
+            </Text>
+          </View>
+        ) : null}
+      </Poster>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyStrong" numberOfLines={2}>
+          {eventText(event).title}
+        </Text>
+        <Text variant="caption" color="muted" numberOfLines={1}>
+          {[whenLine(event), eventFacts(event).venue].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      <View style={[styles.addBtn, { backgroundColor: p.accent }]}>
+        <SymbolView name="plus" tintColor={p.onAccent} size={16} />
+      </View>
+    </Pressable>
+  );
+}
 
 export default function NewPlan() {
   const p = useTheme();
@@ -43,11 +77,27 @@ export default function NewPlan() {
     if (startId) getEvent(startId).then((e) => e && setOptions([e]));
   }, [startId]);
   const { data: people } = useAsync(() => getMyPeople(), []);
-  const { data: results } = useAsync(async () => {
-    if (q.trim().length < 2) return [];
-    const now = new Date();
-    return getEvents({ from: now, to: new Date(now.getTime() + 120 * 86_400_000), search: q.trim(), kinds: ['event'], limit: 8 });
+  // Before typing: the top 3 trending events. While typing: matching upcoming events (after a short pause).
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(q.trim()), 250);
+    return () => clearTimeout(id);
   }, [q]);
+  const { data: top } = useAsync(async () => {
+    const now = new Date();
+    return (await getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 6)).map((r) => r.event);
+  }, []);
+  const { data: results, loading: searching } = useAsync(async () => {
+    if (term.length < 2) return [];
+    const now = new Date();
+    return onePerTitle(await getEvents({ from: now, to: new Date(now.getTime() + 300 * 86_400_000), search: term, kinds: ['event'], limit: 30 })).slice(0, 8);
+  }, [term]);
+  const chosen = new Set(options.map((o) => o.id));
+  const add = (e: EventItem) => {
+    setOptions((o) => [...o, e].slice(0, 3));
+    setQ('');
+    setTerm('');
+  };
 
   const create = async () => {
     setBusy(true);
@@ -83,25 +133,41 @@ export default function NewPlan() {
         ))}
         {options.length < 3 ? (
           <View style={{ gap: 10 }}>
-            <TextInput keyboardAppearance={p.dark ? 'dark' : 'light'} value={q} onChangeText={setQ} placeholder={t('plan.addOption')} placeholderTextColor={p.nav} accessibilityLabel={t('plan.addOption')} style={inputStyle} />
-            {(results ?? [])
-              .filter((e) => !options.some((o) => o.id === e.id))
-              .slice(0, 5)
-              .map((e) => (
-                <Pressable
-                  key={e.id}
-                  onPress={() => {
-                    setOptions((o) => [...o, e].slice(0, 3));
-                    setQ('');
-                  }}
-                  accessibilityRole="button"
-                  style={[styles.result, { borderColor: p.line }]}>
-                  <SymbolView name="plus.circle.fill" tintColor={p.accentText} size={20} />
-                  <Text variant="small" style={{ flex: 1 }} numberOfLines={1}>
-                    {e.title}
-                  </Text>
-                </Pressable>
-              ))}
+            <View style={[styles.search, { backgroundColor: p.card, borderColor: p.line }]}>
+              <SymbolView name="magnifyingglass" tintColor={p.muted} size={17} />
+              <TextInput
+                keyboardAppearance={p.dark ? 'dark' : 'light'}
+                value={q}
+                onChangeText={setQ}
+                placeholder={t('plan.searchEvents')}
+                placeholderTextColor={p.nav}
+                returnKeyType="search"
+                clearButtonMode="while-editing"
+                accessibilityLabel={t('plan.searchEvents')}
+                style={{ flex: 1, minHeight: 48, color: p.text, fontSize: 16, textAlign: isRTL ? 'right' : 'left', fontFamily: fontFamilyFor(400, isRTL) }}
+              />
+            </View>
+            <Text variant="eyebrow" color="muted">
+              {(term.length >= 2 ? t('plan.results') : t('plan.topEvents')).toLocaleUpperCase()}
+            </Text>
+            {term.length >= 2 ? (
+              searching ? (
+                <Text variant="small" color="muted">
+                  {t('plan.searching')}
+                </Text>
+              ) : results?.filter((e) => !chosen.has(e.id)).length ? (
+                results.filter((e) => !chosen.has(e.id)).map((e) => <PickRow key={e.id} event={e} onAdd={() => add(e)} />)
+              ) : (
+                <Text variant="small" color="muted">
+                  {t('search.empty', { q: term })}
+                </Text>
+              )
+            ) : (
+              (top ?? [])
+                .filter((e) => !chosen.has(e.id))
+                .slice(0, 3)
+                .map((e, i) => <PickRow key={e.id} event={e} rank={i + 1} onAdd={() => add(e)} />)
+            )}
           </View>
         ) : null}
 
@@ -144,7 +210,10 @@ export default function NewPlan() {
 
 const styles = StyleSheet.create({
   input: { minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontSize: 17 },
-  result: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, borderWidth: 1 },
+  rank: { position: 'absolute', top: 4, start: 4, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6 },
+  addBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   friend: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, borderRadius: Radius.pill, borderWidth: 1.5 },
   footer: { position: 'absolute', start: 0, end: 0, bottom: 0, flexDirection: 'row', paddingHorizontal: Spacing.gutter, paddingTop: 12, borderTopWidth: 1 },
 });
