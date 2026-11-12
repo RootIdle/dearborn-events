@@ -28,11 +28,21 @@ export function EventsMap({ pins, selected, onSelect, center }: { pins: Pin[]; s
       showsUserLocation={!!center}
       showsPointsOfInterests={false}
       toolbarEnabled={false}
-      onPress={() => onSelect(null)}>
+      onPress={(e) => {
+        if (e.nativeEvent.action !== 'marker-press') onSelect(null);
+      }}>
       {pins.map((pin) => {
         const on = pin.key === selected;
         return (
-          <Marker key={pin.key} coordinate={{ latitude: pin.lat, longitude: pin.lng }} onPress={() => onSelect(pin.key)} accessibilityLabel={pin.label} tracksViewChanges={false}>
+          <Marker
+            key={pin.key}
+            coordinate={{ latitude: pin.lat, longitude: pin.lng }}
+            onPress={(e) => {
+              e.stopPropagation?.();
+              onSelect(pin.key);
+            }}
+            accessibilityLabel={pin.label}
+            tracksViewChanges={on}>
             <View style={[styles.pin, { backgroundColor: pin.color, borderColor: on ? p.text : p.card, transform: [{ scale: on ? 1.15 : 1 }] }]}>
               <Text variant="caption" style={{ color: p.ink, fontWeight: 700 }} maxFontSizeMultiplier={1}>
                 {pin.count > 1 ? String(pin.count) : ''}

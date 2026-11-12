@@ -809,6 +809,7 @@ export const ar: Dictionary = {
     family: 'عائلة',
     nearMe: 'بالقرب مني',
     offMapChip: 'كامب ديربورن · ميلفورد',
+    close: 'إغلاق',
     events: { zero: 'لا فعاليات', one: 'فعالية واحدة', two: 'فعاليتان', few: '{count} فعاليات', many: '{count} فعالية', other: '{count} فعالية' },
     empty: 'لا فعاليات على الخريطة لهذه الفلاتر.',
   },

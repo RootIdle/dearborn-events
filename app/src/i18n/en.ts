@@ -753,6 +753,7 @@ export const en = {
     family: 'Family',
     nearMe: 'Near me',
     offMapChip: 'Camp Dearborn · Milford',
+    close: 'Close',
     events: { one: '{count} event', other: '{count} events' },
     empty: 'No events on the map for these filters.',
   },

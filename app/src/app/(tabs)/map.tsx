@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EventRow } from '@/components/event-card';
 import { EventsMap, type Pin } from '@/components/events-map';
 import { Text } from '@/components/themed-text';
-import { Chip } from '@/components/ui';
+import { Chip, IconButton } from '@/components/ui';
 import { posterColor, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
@@ -117,7 +117,27 @@ export default function MapTab() {
 
       {shown.length ? (
         <View style={[styles.sheet, { backgroundColor: p.bg, borderColor: p.line }]}>
-          <ScrollView contentContainerStyle={{ gap: 10, padding: 16 }}>
+          <View style={styles.sheetHead}>
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyStrong" numberOfLines={1}>
+                {offMapOpen ? t('map.offMapChip') : selected ? (eventFacts(shown[0]).venue ?? '') : t('map.nearMe')}
+              </Text>
+              <Text variant="caption" color="muted">
+                {t('map.events', { count: shown.length })}
+              </Text>
+            </View>
+            <IconButton
+              icon="xmark"
+              label={t('map.close')}
+              size={36}
+              onPress={() => {
+                setSelected(null);
+                setOffMapOpen(false);
+                if (filters.has('near')) toggle('near');
+              }}
+            />
+          </View>
+          <ScrollView contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: 16 }}>
             {shown.map((e) => (
               <EventRow key={e.id} event={e} />
             ))}
@@ -138,6 +158,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, start: 0, end: 0, gap: 10 },
   chips: { gap: 8, paddingHorizontal: Spacing.gutter },
   offMap: { alignSelf: 'flex-start', marginStart: Spacing.gutter, minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
-  sheet: { position: 'absolute', start: 0, end: 0, bottom: 0, maxHeight: '45%', borderTopStartRadius: Radius.sheet, borderTopEndRadius: Radius.sheet, borderWidth: 1 },
+  sheet: { position: 'absolute', start: 12, end: 12, bottom: 12, maxHeight: '50%', borderRadius: Radius.sheet, borderWidth: 1, overflow: 'hidden' },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   empty: { position: 'absolute', bottom: 24, alignSelf: 'center', padding: 14, borderRadius: Radius.card, borderWidth: 1 },
 });
