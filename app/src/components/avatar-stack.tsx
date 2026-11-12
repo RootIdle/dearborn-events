@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { Text } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import type { Attendee } from '@/lib/api';
 
@@ -16,14 +16,16 @@ function colorFor(name: string) {
 }
 
 export function Avatar({ person, size = 36, ring }: { person: Pick<Attendee, 'name' | 'avatar_url'>; size?: number; ring?: string }) {
-  const style = [{ width: size, height: size, borderRadius: size / 2 }, ring ? { borderWidth: 2, borderColor: ring } : null];
-  return person.avatar_url ? (
-    <Image source={person.avatar_url} style={style} contentFit="cover" />
-  ) : (
-    <View style={[style, styles.initials, { backgroundColor: colorFor(person.name) }]}>
-      <ThemedText style={{ color: '#0B1020', fontSize: size * 0.42, lineHeight: size * 0.52, fontWeight: 700 }}>
-        {person.name.charAt(0).toUpperCase()}
-      </ThemedText>
+  // A circle that crops the photo to fit (never stretched or cut by the frame), or the initial, centered.
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colorFor(person.name) }, ring ? { borderWidth: 2, borderColor: ring } : null]}>
+      {person.avatar_url ? (
+        <Image source={person.avatar_url} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" />
+      ) : (
+        <Text style={{ color: '#0B1020', fontSize: size * 0.42, fontWeight: 700, includeFontPadding: false, textAlign: 'center' }} maxFontSizeMultiplier={1}>
+          {person.name.replace(/^@/, '').charAt(0).toUpperCase()}
+        </Text>
+      )}
     </View>
   );
 }

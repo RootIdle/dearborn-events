@@ -9,7 +9,8 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useCallback, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,13 +29,15 @@ import { useTheme } from '@/lib/theme';
 
 type Section = 'feed' | 'plans' | 'friends';
 
+const HOW_KEY = 'circle.how.dismissed';
+
 export default function CircleTab() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const p = useTheme();
   const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
   const [section, setSection] = useState<Section>(tab === 'plans' ? 'plans' : tab === 'requests' ? 'friends' : 'feed');
-  const { data, loading, refreshing, refresh } = useAsync(async () => {
+  const { data, loading, refreshing, refresh, reload } = useAsync(async () => {
     const [feed, people] = await Promise.all([getCircleFeed(), getMyPeople()]);
     const events = await getEventsByIds([...new Set(feed.map((f) => f.event_id).filter(Boolean) as string[])]);
     const byId = new Map(events.map((e) => [e.id, e]));
@@ -51,9 +54,19 @@ export default function CircleTab() {
         first.current = false;
         return;
       }
-      refresh();
-    }, [refresh]),
+      reload();
+    }, [reload]),
   );
+  const [howHidden, setHowHidden] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(HOW_KEY)
+      .then((v) => setHowHidden(v === '1'))
+      .catch(() => setHowHidden(false));
+  }, []);
+  const hideHow = () => {
+    setHowHidden(true);
+    AsyncStorage.setItem(HOW_KEY, '1').catch(() => {});
+  };
 
   const friends = data?.people.friends ?? [];
   const incoming = data?.people.incoming ?? [];
@@ -112,7 +125,7 @@ export default function CircleTab() {
           <PlansList />
         </View>
       ) : section === 'friends' ? (
-        <FriendsSection friends={friends} incoming={incoming} onChanged={refresh} />
+        <FriendsSection friends={friends} incoming={incoming} onChanged={reload} />
       ) : (
         <View style={{ gap: 8, paddingTop: 8 }}>
           <Composer me={me} />
@@ -132,13 +145,13 @@ export default function CircleTab() {
             [0, 1].map((i) => <Skeleton key={i} height={260} radius={0} />)
           ) : (
             <>
-              {!friends.length ? (
+              {!friends.length && !howHidden ? (
                 <View style={{ paddingHorizontal: Spacing.gutter, paddingTop: 8 }}>
-                  <HowItWorks />
+                  <HowItWorks onDismiss={hideHow} />
                 </View>
               ) : null}
               {posts.map((item, i) => (
-                <FeedCard key={`${item.kind}-${item.ref ?? item.event_id}-${item.person.id}-${i}`} item={item} events={data!.events} onChanged={refresh} />
+                <FeedCard key={`${item.kind}-${item.ref ?? item.event_id}-${item.person.id}-${i}`} item={item} events={data!.events} onChanged={reload} />
               ))}
               {friends.length && !posts.length ? <StateMessage title={t('circle.quiet')} body={t('circle.quietSub')} icon="bubble.left.and.bubble.right" /> : null}
             </>
@@ -226,7 +239,7 @@ function Stories({ me, moments }: { me: Pick<Person, 'name' | 'avatar_url'>; mom
 }
 
 /** The three steps, for anyone without friends yet. */
-function HowItWorks() {
+function HowItWorks({ onDismiss }: { onDismiss?: () => void }) {
   const p = useTheme();
   const steps: { icon: SFSymbol; title: string; body: string }[] = [
     { icon: 'person.badge.plus', title: t('circle.how1'), body: t('circle.how1Sub') },
@@ -235,7 +248,10 @@ function HowItWorks() {
   ];
   return (
     <View style={[styles.how, { backgroundColor: p.card, borderColor: p.line }]}>
-      <Text variant="section">{t('circle.howTitle')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="section">{t('circle.howTitle')}</Text>
+        {onDismiss ? <IconButton icon="xmark" label={t('circle.dismiss')} tone="plain" size={36} onPress={onDismiss} /> : null}
+      </View>
       {steps.map((s, i) => (
         <View key={s.title} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
           <View style={[styles.stepIcon, { backgroundColor: p.accent }]}>
@@ -252,6 +268,13 @@ function HowItWorks() {
         </View>
       ))}
       <Button label={t('circle.findFriends')} icon="magnifyingglass" variant="inverse" onPress={() => router.push('/friends')} />
+      {onDismiss ? (
+        <Pressable onPress={onDismiss} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
+          <Text variant="smallStrong" color="muted">
+            {t('circle.dismiss')}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

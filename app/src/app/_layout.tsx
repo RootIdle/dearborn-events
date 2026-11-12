@@ -2,9 +2,10 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider as NavThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 
+import { LaunchDrive } from '@/components/launch-drive';
 import { BrandFonts, fontFamilyFor } from '@/constants/fonts';
 import { getLang, I18nProvider, t } from '@/i18n';
 import { trackAppOpens } from '@/lib/activity';
@@ -40,7 +41,9 @@ function AppNavigator() {
   useEffect(() => startNotifications(), []);
   useEffect(() => {
     SplashScreen.hideAsync().catch(() => {});
-    // Until onboarding is finished or skipped, the app opens on it (and resumes its step after a language switch).
+  }, []);
+  // After the opening drive: until onboarding is finished or skipped, the app opens on it (and resumes its step after a language switch).
+  const launched = useCallback(() => {
     isOnboarded().then((done) => {
       if (!done) router.push('/onboarding');
     });
@@ -68,12 +71,14 @@ function AppNavigator() {
               <Stack.Screen name="search" options={{ title: t('search.title') }} />
               <Stack.Screen name="activity" options={{ title: t('activity.title') }} />
               <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+              <Stack.Screen name="blocked" options={{ title: t('settings.blockedPeople') }} />
               <Stack.Screen name="notifications" options={{ title: t('notif.title') }} />
               <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
               <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
               <Stack.Screen name="edit-profile" options={{ title: t('me.editProfile'), presentation: 'modal' }} />
             </Stack>
+            <LaunchDrive dark={p.dark} onDone={launched} />
           </View>
         </NavThemeProvider>
         </LikesProvider>

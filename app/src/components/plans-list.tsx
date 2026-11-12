@@ -1,5 +1,6 @@
 /** My crew plans (open ones with their closing time, locked ones with the winning event), shown in Circle. */
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -18,11 +19,22 @@ import { timeLeft } from '@/lib/time-left';
 export function PlansList() {
   const p = useTheme();
   const { user } = useAuth();
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, reload } = useAsync(async () => {
     const plans = await getMyPlans();
     const events = await getEventsByIds([...new Set(plans.flatMap((x) => [x.winner_event_id, ...(x.event_ids ?? [])]).filter(Boolean) as string[])]);
     return { plans, events: new Map(events.map((e) => [e.id, e])) };
   }, [user?.id ?? null]);
+  // Back from a plan (deleted, left, created): show the list as it is now, quietly.
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 
   return (
     <View style={{ paddingHorizontal: Spacing.gutter, gap: 16 }}>

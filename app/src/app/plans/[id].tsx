@@ -4,7 +4,7 @@
  * Ties go to the earliest event; the owner can lock early. Teens can't offer or take rides.
  */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,7 @@ import { useAsync } from '@/hooks/use-async';
 import { t, useI18n } from '@/i18n';
 import { eventFacts, eventText, getEventsByIds } from '@/lib/api';
 import { whenLine } from '@/lib/dates';
-import { claimSeat, getMyPeople, getPlan, inviteToPlan, joinPlan, lockPlan, offerRide, setMeetup, votePlan, type Plan } from '@/lib/social';
+import { getMyPeople, getPlan, inviteToPlan, joinPlan, lockPlan, setMeetup, setPlanStatus, votePlan, type Plan, type RollStatus } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 import { timeLeft } from '@/lib/time-left';
 
@@ -27,7 +27,7 @@ export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, loading, error, refreshing, refresh } = useAsync(async () => {
+  const { data, loading, error, refreshing, refresh, reload } = useAsync(async () => {
     const plan = await getPlan(id);
     const events = plan ? await getEventsByIds(plan.options.map((o) => o.event_id)) : [];
     return { plan, events: new Map(events.map((e) => [e.id, e])) };
@@ -36,7 +36,7 @@ export default function PlanScreen() {
 
   const act = (fn: () => Promise<unknown>) =>
     fn()
-      .then(refresh)
+      .then(reload)
       .catch((e) => Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e)));
 
   if (!plan) {
@@ -52,7 +52,7 @@ export default function PlanScreen() {
   const total = plan.options.reduce((n, o) => n + o.votes, 0);
   const winner = locked ? plan.options.find((o) => o.id === plan.locked_option_id) : null;
   const winnerEvent = winner ? data!.events.get(winner.event_id) : null;
-  const step = locked ? (plan.meetup_text ? 3 : 2) : 1;
+  const step = !locked ? 1 : plan.members.some((m) => m.status) ? 3 : 2;
 
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
@@ -69,11 +69,11 @@ export default function PlanScreen() {
           <Text variant="small" color="muted" style={{ flex: 1 }} numberOfLines={2}>
             {t('plan.by', { name: plan.owner.name })} · {t('plan.members', { count: plan.members.filter((m) => m.joined).length })}
           </Text>
-          <InviteButton plan={plan} onDone={refresh} />
+          <InviteButton plan={plan} onDone={reload} />
         </View>
 
         <View style={styles.steps} accessibilityLabel={`${step}/3`}>
-          {[t('plan.vote'), t('plan.meetup'), t('plan.rides')].map((label, i) => (
+          {[t('plan.vote'), t('plan.meetup'), t('plan.rollCall')].map((label, i) => (
             <View key={label} style={{ flex: 1, gap: 6 }}>
               <View style={{ height: 4, borderRadius: 2, backgroundColor: i < step ? p.accent : p.line }} />
               <Text variant="caption" color={i < step ? 'text' : 'muted'} numberOfLines={1}>
@@ -90,6 +90,11 @@ export default function PlanScreen() {
             {locked ? t('plan.locked') : new Date(plan.closes_at) > new Date() ? t('plan.closesIn', { time: timeLeft(plan.closes_at) }) : t('plan.closed')}
           </Text>
         </View>
+        {!locked ? (
+          <Text variant="small" color="muted" style={{ marginTop: -6 }}>
+            {t('plan.voteHow')}
+          </Text>
+        ) : null}
         {(locked && winnerEvent ? [winner!] : plan.options).map((o) => {
           const e = data!.events.get(o.event_id);
           if (!e) return null;
@@ -123,8 +128,8 @@ export default function PlanScreen() {
           );
         })}
 
-        {locked ? <Meetup plan={plan} onSaved={refresh} /> : null}
-        {locked ? <Rides plan={plan} act={act} /> : null}
+        {locked ? <Meetup plan={plan} onSaved={reload} /> : null}
+        {locked ? <RollCall plan={plan} onChange={reload} /> : null}
 
         <Button
           label={plan.is_owner ? t('plan.delete') : t('plan.leave')}
@@ -205,80 +210,101 @@ function Meetup({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
   );
 }
 
-function Rides({ plan, act }: { plan: Plan; act: (fn: () => Promise<unknown>) => void }) {
+const ROLL: { key: RollStatus; icon: SFSymbol; color: string }[] = [
+  { key: 'ready', icon: 'sparkles', color: '#B8A4FF' },
+  { key: 'on_way', icon: 'car.fill', color: '#FFC145' },
+  { key: 'here', icon: 'checkmark.circle.fill', color: '#2EC4B6' },
+  { key: 'late', icon: 'clock.fill', color: '#FF7AB6' },
+];
+
+/**
+ * Roll call: on plan day everyone taps where they're at. The crew sees it at a glance; nobody shares a location.
+ * When everyone who joined is Here, the whole crew earns the Crew Night stamp.
+ */
+function RollCall({ plan, onChange }: { plan: Plan; onChange: () => void }) {
   const p = useTheme();
-  const mine = plan.rides.find((r) => r.mine);
-  const covered = plan.rides.reduce((n, r) => n + r.riders.length, 0);
+  const joined = plan.members.filter((m) => m.joined);
+  const mine = plan.members.find((m) => m.me)?.status ?? null;
+  const allHere = joined.length >= 2 && joined.every((m) => m.status === 'here');
+  const set = (status: RollStatus) =>
+    setPlanStatus(plan.id, status)
+      .then((everyone) => {
+        if (everyone) Alert.alert(t('plan.rollAllHere'), t('plan.rollStamp'));
+        onChange();
+      })
+      .catch((e) => Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e)));
   return (
     <Card style={{ gap: 14 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Text variant="section">{t('plan.rides')}</Text>
-        {plan.rides.length ? (
-          <Text variant="caption" color="accentText" style={{ fontWeight: 700 }}>
-            {t('plan.seatsLeft', { count: plan.rides.reduce((n, r) => n + r.seats, 0) - covered })}
-          </Text>
-        ) : null}
-      </View>
-      {plan.teen ? (
+      <View style={{ gap: 4 }}>
+        <Text variant="section">{t('plan.rollCall')}</Text>
         <Text variant="small" color="muted">
-          {t('plan.teenNoRides')}
+          {t('plan.rollCallSub')}
         </Text>
+      </View>
+      {allHere ? (
+        <View style={[styles.allHere, { backgroundColor: p.accent }]}>
+          <SymbolView name="star.circle.fill" tintColor={p.onAccent} size={26} />
+          <View style={{ flex: 1 }}>
+            <Text variant="bodyStrong" style={{ color: p.onAccent }}>
+              {t('plan.rollAllHere')}
+            </Text>
+            <Text variant="caption" style={{ color: p.onAccent }}>
+              {t('plan.rollStamp')}
+            </Text>
+          </View>
+        </View>
       ) : null}
-      {plan.rides.map((r) => {
-        const left = r.seats - r.riders.length;
-        return (
-          <View key={r.id} style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <PersonAvatar person={r.driver} />
-              <View style={{ flex: 1 }}>
-                <Text variant="bodyStrong">{r.driver.name}</Text>
-                <Text variant="caption" color="muted">
-                  {r.note ?? t('plan.seatsLeft', { count: left })}
+      <View style={styles.rollGrid}>
+        {ROLL.map((r) => {
+          const on = mine === r.key;
+          return (
+            <Pressable
+              key={r.key}
+              onPress={() => set(r.key)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              style={[styles.rollBtn, { borderColor: on ? r.color : p.line, backgroundColor: on ? r.color : p.card }]}>
+              <SymbolView name={r.icon} tintColor={on ? p.ink : r.color} size={20} />
+              <Text variant="smallStrong" style={{ color: on ? p.ink : p.text }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                {t(`plan.roll.${r.key}`)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={{ gap: 10 }}>
+        {joined.map((m) => {
+          const r = ROLL.find((x) => x.key === m.status);
+          return (
+            <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <PersonAvatar person={m} size={36} />
+              <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+                {m.me ? t('me.you') : m.name}
+              </Text>
+              <View style={[styles.rollPill, { backgroundColor: r ? r.color : p.chip }]}>
+                {r ? <SymbolView name={r.icon} tintColor={p.ink} size={12} /> : null}
+                <Text variant="caption" style={{ color: r ? p.ink : p.muted, fontWeight: 700 }}>
+                  {r ? t(`plan.roll.${r.key}`) : t('plan.roll.none')}
                 </Text>
               </View>
-              <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={t('plan.seatsLeft', { count: left })}>
-                {Array.from({ length: r.seats }, (_, i) => (
-                  <View key={i} style={[styles.seat, i < r.riders.length ? { backgroundColor: p.accent } : { borderColor: p.line2, borderWidth: 1.5, borderStyle: 'dashed' }]} />
-                ))}
-              </View>
             </View>
-            {!r.mine && !plan.teen ? (
-              <Button
-                label={r.taken ? t('plan.leaveSeat') : left ? t('plan.claimSeat') : t('plan.full')}
-                variant={r.taken ? 'secondary' : 'ghost'}
-                disabled={!r.taken && !left}
-                onPress={() => act(() => claimSeat(r.id, !r.taken))}
-              />
-            ) : null}
-          </View>
-        );
-      })}
-      {!plan.teen ? (
-        <Button
-          label={mine ? t('plan.leaveSeat') : t('plan.offerRide')}
-          icon="car.fill"
-          variant="secondary"
-          onPress={() =>
-            mine
-              ? act(() => offerRide(plan.id, 0))
-              : Alert.alert(t('plan.offerRide'), undefined, [
-                  ...[1, 2, 3, 4].map((n) => ({ text: t('plan.seatsLeft', { count: n }), onPress: () => act(() => offerRide(plan.id, n)) })),
-                  { text: t('common.cancel'), style: 'cancel' as const },
-                ])
-          }
-        />
-      ) : null}
+          );
+        })}
+      </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   steps: { flexDirection: 'row', gap: 8 },
+  allHere: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14 },
+  rollGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  rollBtn: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5 },
+  rollPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: Radius.card, borderWidth: 1.5 },
   bar: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
   invite: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: Radius.button, borderWidth: 1 },
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
-  seat: { width: 18, height: 18, borderRadius: 5 },
   footer: { position: 'absolute', start: 0, end: 0, bottom: 0, flexDirection: 'row', paddingHorizontal: Spacing.gutter, paddingTop: 12, borderTopWidth: 1 },
 });
 

@@ -40,6 +40,14 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
       .finally(() => setRefreshing(false));
   }, [key]);
 
+  /** Reload without the pull-to-refresh spinner (after an action on the screen: a vote, a post, a delete). */
+  const reload = useCallback(() => {
+    fnRef.current().then(
+      (data) => setState({ data, error: null, loadedFor: key }),
+      (e) => setState((s) => ({ ...s, error: toError(e) })),
+    );
+  }, [key]);
+
   // Previous data stays visible while new filters load; `loading` is true until this key resolves.
-  return { data: state.data, error: state.error, loading: state.loadedFor !== key, refreshing, refresh };
+  return { data: state.data, error: state.error, loading: state.loadedFor !== key, refreshing, refresh, reload };
 }

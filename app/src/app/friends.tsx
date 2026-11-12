@@ -1,16 +1,16 @@
-/** Find friends by username, answer requests, and manage friends and blocked people. */
+/** Find friends by username, answer requests, and manage friends. Blocked people have their own screen. */
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { PersonRow } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
-import { Button, StateMessage } from '@/components/ui';
+import { StateMessage } from '@/components/ui';
 import { fontFamilyFor } from '@/constants/fonts';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { t, useI18n } from '@/i18n';
-import { blockUser, getMyPeople, removeFriend, searchPeople, unblockUser, type Person, type Relation } from '@/lib/social';
+import { blockUser, getMyPeople, removeFriend, searchPeople, type Person, type Relation } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
 export default function Friends() {
@@ -62,10 +62,6 @@ export default function Friends() {
       {data?.outgoing.length ? <Section title={t('circle.requested')} /> : null}
       {data?.outgoing.map((person) => <PersonRow key={person.id} person={{ ...person, relation: 'requested' }} />)}
 
-      {data?.blocked.length ? <Section title={t('circle.block')} /> : null}
-      {data?.blocked.map((person) => (
-        <PersonRow key={person.id} person={person} right={<Button label={t('circle.unblock')} variant="secondary" onPress={() => unblockUser(person.id).then(refresh)} style={{ minHeight: 40, paddingHorizontal: 14 }} />} />
-      ))}
     </ScrollView>
   );
 }

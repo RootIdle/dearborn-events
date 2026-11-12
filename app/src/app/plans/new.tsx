@@ -117,15 +117,26 @@ export default function NewPlan() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.bg }}>
       <Stack.Screen options={{ title: t('plan.new') }} />
       <ScrollView contentContainerStyle={{ padding: Spacing.gutter, gap: 14, paddingBottom: 140 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
+        <View style={{ gap: 4 }}>
+          <Text variant="section">{t('plan.nameLabel')}</Text>
+          <Text variant="small" color="muted">
+            {t('plan.nameHint')}
+          </Text>
+        </View>
         <TextInput keyboardAppearance={p.dark ? 'dark' : 'light'} value={title} onChangeText={setTitle} placeholder={t('plan.titlePlaceholder')} placeholderTextColor={p.nav} maxLength={80} accessibilityLabel={t('plan.title')} style={inputStyle} />
 
-        <Text variant="section">{t('plan.options')}</Text>
+        <View style={{ gap: 4 }}>
+          <Text variant="section">{t('plan.options')}</Text>
+          <Text variant="small" color="muted">
+            {t('plan.optionsHint')}
+          </Text>
+        </View>
         {options.map((e) => (
           <EventRow
             key={e.id}
             event={e}
             right={
-              <Pressable onPress={() => setOptions((o) => o.filter((x) => x.id !== e.id))} accessibilityRole="button" accessibilityLabel={t('circle.remove')} hitSlop={10}>
+              <Pressable onPress={() => setOptions((o) => o.filter((x) => x.id !== e.id))} accessibilityRole="button" accessibilityLabel={t('plan.removeOption')} hitSlop={10}>
                 <SymbolView name="xmark.circle.fill" tintColor={p.nav} size={22} />
               </Pressable>
             }
@@ -171,7 +182,12 @@ export default function NewPlan() {
           </View>
         ) : null}
 
-        <Text variant="section">{t('plan.closesAt')}</Text>
+        <View style={{ gap: 4 }}>
+          <Text variant="section">{t('plan.decideBy')}</Text>
+          <Text variant="small" color="muted">
+            {t('plan.decideBySub')}
+          </Text>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {CLOSES.map((c) => (
             <Chip key={c.key} label={t(`time.in${c.key}` as never)} selected={closes === c.key} onPress={() => setCloses(c.key)} />

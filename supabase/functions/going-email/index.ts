@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 
 import { cors, json, serviceClient, SITE } from '../_shared/common.ts';
 import { button, esc, sendEmail, shell } from '../_shared/email.ts';
+import { base64, eventIcs } from '../_shared/ics.ts';
 
 const TZ = 'America/Detroit';
 type Session = { starts_at: string; ends_at: string | null; all_day: boolean; status: string };
@@ -52,7 +53,6 @@ function calendarLinks(e: Ev, d: Pick<Ev, 'starts_at' | 'ends_at' | 'all_day'>, 
     google: `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${from}/${to}`, location: where, details })}`,
     outlook: `https://outlook.live.com/calendar/0/deeplink/compose?${new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: title, startdt: start.toISOString(), enddt: end.toISOString(), location: where, body: details })}`,
     yahoo: `https://calendar.yahoo.com/?${new URLSearchParams({ v: '60', title, st: from, et: to, in_loc: where, desc: details })}`,
-    ical: `${Deno.env.get('SUPABASE_URL')}/functions/v1/event-ics?id=${e.id}`,
   };
 }
 
@@ -68,6 +68,7 @@ function goingEmail(e: Ev, lang: 'en' | 'ar', username: string | null) {
   const address = place && raw.startsWith(`${place}, `) ? raw.slice(place.length + 2) : raw === place ? '' : raw;
   const where = [place, address].filter(Boolean).join(', ');
   const eventUrl = `${SITE()}/e/${e.id}`;
+  const openUrl = `${eventUrl}?open=1`;
   const mapUrl = `https://maps.apple.com/?q=${encodeURIComponent(where)}`;
   const hostUrl = e.organizer?.website ?? (e.url?.startsWith('http') ? e.url : null);
   const price = e.is_free ? (ar ? 'مجاني' : 'Free') : e.price_text?.trim() || null;
@@ -85,14 +86,14 @@ function goingEmail(e: Ev, lang: 'en' | 'ar', username: string | null) {
   const body = `<div${ar ? ' dir="rtl" style="text-align:right"' : ''}>
 <p style="margin:6px 0 22px;font-size:30px;line-height:1.2;font-weight:800;text-align:center">${t.head}</p>
 <p style="margin:0 0 16px;font-size:18px;font-weight:700;text-align:center">${t.sub}</p>
-<p style="margin:0 0 22px;text-align:center">${button(eventUrl, t.view)}</p>
+<p style="margin:0 0 22px;text-align:center">${button(openUrl, t.view)}</p>
 <p style="margin:0 0 26px;color:#4f6670;font-size:15px">${t.blurb}</p>
 ${rule}
 <p style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:600">${esc(title)}</p>
 ${img}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${price ? row('🎟️', esc(price)) : ''}
-${row('🗓️', `${esc(when)}<br><span style="font-size:14px;color:#4f6670">${t.add} ${a(cal.google, 'Google')} · ${a(cal.outlook, 'Outlook')} · ${a(cal.ical, 'iCal')} · ${a(cal.yahoo, 'Yahoo')}</span>`)}
+${row('🗓️', `${esc(when)}<br><span style="font-size:14px;color:#4f6670">${t.add} ${a(cal.google, 'Google')} · ${a(cal.outlook, 'Outlook')} · ${a(cal.yahoo, 'Yahoo')}</span>`)}
 ${where ? row('📍', `${place ? `<b style="font-weight:600">${esc(place)}</b><br>` : ''}${address ? `${esc(address)}<br>` : ''}${a(mapUrl, t.map)}`) : ''}
 </table>
 ${rule}
@@ -101,8 +102,9 @@ ${hostUrl ? `<p style="margin:0 0 4px">${a(hostUrl, t.host)}</p>` : ''}
 <p style="margin:0 0 18px">${a(eventUrl, t.details)}</p>
 <p style="margin:0;color:#4f6670;font-size:14px">${t.changed}</p></div>`;
   const footer = `<a href="${APP_STORE}" style="color:#0e4a5c;font-weight:600">${t.app}</a><br>${t.soon} · <a href="${SITE()}" style="color:#7a8a90">exploredearborn.com</a>`;
-  const text = `${title}\n${when}\n${where}\n${price ?? ''}\n\n${t.view}: ${eventUrl}\n\n${t.blurb}\n${t.changed}`;
-  return { subject: t.subject, html: shell(body, footer), text };
+  const text = `${title}\n${when}\n${where}\n${price ?? ''}\n\n${t.view}: ${openUrl}\n\n${t.blurb}\n${t.changed}`;
+  const ics = eventIcs({ id: e.id, title, starts_at: d.starts_at, ends_at: d.ends_at, all_day: d.all_day, where });
+  return { subject: t.subject, html: shell(body, footer), text, attachments: [{ filename: 'event.ics', content: base64(ics), content_type: 'text/calendar' }] };
 }
 
 Deno.serve(async (req) => {

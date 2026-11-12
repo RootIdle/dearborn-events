@@ -98,7 +98,7 @@ export default function Compose() {
         {photo ? (
           <View>
             <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} contentFit="cover" />
-            <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('map.close')} style={styles.removePhoto}>
+            <Pressable onPress={() => setPhoto(null)} accessibilityRole="button" accessibilityLabel={t('social.removePhoto')} style={styles.removePhoto}>
               <SymbolView name="xmark" tintColor="#FFFFFF" size={14} />
             </Pressable>
           </View>

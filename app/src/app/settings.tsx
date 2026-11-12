@@ -81,7 +81,14 @@ export default function SettingsScreen() {
               setRsvpPrivateDefault(v);
             }}
           />
-          <Row icon="hand.raised" label={t('settings.blocked')} onPress={() => router.push('/friends')} last />
+          <ToggleRow
+            label={t('settings.leaderboard')}
+            sub={t('settings.leaderboardSub')}
+            value={!profile?.leaderboard_opt_out}
+            onChange={(v) => savePreferences({ leaderboard_opt_out: !v }).then(refreshProfile)}
+          />
+          <Row icon="person.2" label={t('settings.friends')} onPress={() => router.push('/friends')} />
+          <Row icon="hand.raised" label={t('settings.blockedPeople')} onPress={() => router.push('/blocked')} last />
         </Group>
       ) : null}
 

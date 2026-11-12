@@ -49,7 +49,7 @@ export function moreMenu(person: Person, post: Pick<Post, 'id' | 'is_mine'> | nu
     ]);
   };
   const options = post?.is_mine
-    ? [{ label: t('plan.delete'), destructive: true, run: () => deletePost(post.id).then(onChanged) }]
+    ? [{ label: t('social.deletePost'), destructive: true, run: () => deletePost(post.id).then(onChanged) }]
     : [
         ...(post ? [{ label: t('circle.report'), destructive: false, run: report }] : []),
         { label: t('circle.mute'), destructive: false, run: () => setMute(person.id, true).then(onChanged) },
@@ -305,7 +305,7 @@ export function PostCard({ post, onChanged, pinAction }: { post: Post; onChanged
         person={post.author}
         at={post.created_at}
         scope={post.scope === 'event_wall' ? 'attendees' : 'friends'}
-        action={post.pinned ? `· ${t('host.pin')}` : undefined}
+        action={post.pinned ? `· ${t('host.pinned')}` : undefined}
         menu={() => moreMenu(post.author, post, onChanged)}
       />
       <PostBody post={post} />

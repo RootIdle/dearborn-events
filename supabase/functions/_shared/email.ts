@@ -5,7 +5,8 @@ export const FROM = 'Explore Dearborn <hello@exploredearborn.com>';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export type Email = { from?: string; to: string | string[]; reply_to?: string; subject: string; html: string; text: string; headers?: Record<string, string> };
+export type Attachment = { filename: string; content: string; content_type?: string };
+export type Email = { from?: string; to: string | string[]; reply_to?: string; subject: string; html: string; text: string; headers?: Record<string, string>; attachments?: Attachment[] };
 
 async function resend<T>(path: string, body: unknown): Promise<T> {
   const key = Deno.env.get('RESEND_API_KEY');

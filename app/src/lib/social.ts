@@ -173,7 +173,7 @@ export type Plan = {
   is_owner: boolean;
   teen: boolean;
   options: PlanOption[];
-  members: (Person & { joined: boolean })[];
+  members: (Person & { joined: boolean; status?: RollStatus | null; status_at?: string | null; me?: boolean })[];
   rides: Ride[];
 };
 export type PlanSummary = {
@@ -218,6 +218,13 @@ export async function setMeetup(planId: string, text: string) {
 }
 export async function offerRide(planId: string, seats: number, note?: string) {
   fail((await supabase.rpc('offer_ride', { p_plan: planId, p_seats: seats, p_note: note ?? null })).error);
+}
+export type RollStatus = 'ready' | 'on_way' | 'here' | 'late';
+/** Roll call: where I'm at for this plan. Resolves true when everyone is here (the crew stamp was awarded). */
+export async function setPlanStatus(planId: string, status: RollStatus): Promise<boolean> {
+  const { data, error } = await supabase.rpc('set_plan_status', { p_plan: planId, p_status: status });
+  fail(error);
+  return !!data;
 }
 export async function claimSeat(rideId: string, take: boolean) {
   fail((await supabase.rpc('claim_seat', { p_ride: rideId, p_take: take })).error);
@@ -329,7 +336,10 @@ export type Passport = {
   neighborhoods_total: number;
   streak_months: number;
   stamps: Stamp[];
-  leaderboard: (Person & { pts: number; me: boolean })[];
+  leaderboard: (Person & { pts: number; me: boolean; place?: number; friend?: boolean })[];
+  my_place?: number | null;
+  my_pts?: number;
+  opted_out?: boolean;
 };
 
 export async function getPassport(): Promise<Passport | null> {

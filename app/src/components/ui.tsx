@@ -76,6 +76,7 @@ export function IconButton({
   tone = 'card',
   badge,
   size = 44,
+  iconSize = 19,
 }: {
   icon: SFSymbol;
   label: string;
@@ -83,6 +84,7 @@ export function IconButton({
   tone?: 'card' | 'overlay' | 'plain';
   badge?: boolean;
   size?: number;
+  iconSize?: number;
 }) {
   const p = useTheme();
   const bg = tone === 'card' ? p.card : tone === 'overlay' ? 'rgba(11,16,32,0.55)' : 'transparent';
@@ -97,7 +99,7 @@ export function IconButton({
         { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: pressed ? 0.7 : 1 },
         tone === 'card' && { borderWidth: 1, borderColor: p.line },
       ]}>
-      <SymbolView name={icon} tintColor={fg} size={19} />
+      <SymbolView name={icon} tintColor={fg} size={iconSize} />
       {badge ? <View style={[styles.badge, { borderColor: bg === 'transparent' ? p.bg : bg }]} /> : null}
     </Pressable>
   );

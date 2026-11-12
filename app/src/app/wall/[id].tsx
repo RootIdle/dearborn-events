@@ -1,5 +1,6 @@
 /** An event's wall: people with an RSVP only. Pinned posts first; the organizer (or an admin) can pin. */
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +16,17 @@ export default function WallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, loading, refreshing, refresh } = useAsync(() => getWall(id), [id]);
+  const { data, loading, refreshing, refresh, reload } = useAsync(() => getWall(id), [id]);
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
       <Stack.Screen options={{ title: t('ev.wall') }} />
@@ -28,7 +39,7 @@ export default function WallScreen() {
         ) : !data ? (
           <StateMessage title={t('ev.wallLocked')} icon="lock.fill" />
         ) : data.length ? (
-          data.map((post) => <PostCard key={post.id} post={post} onChanged={refresh} />)
+          data.map((post) => <PostCard key={post.id} post={post} onChanged={reload} />)
         ) : (
           <StateMessage title={t('ev.wallEmpty')} icon="bubble.left.and.bubble.right" />
         )}

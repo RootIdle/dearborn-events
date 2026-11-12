@@ -19,7 +19,10 @@
         "CFBundleName": "Explore Dearborn",
         "NSRemindersUsageDescription": "Explore Dearborn doesn't use your reminders.",
         "NSRemindersFullAccessUsageDescription": "Explore Dearborn doesn't use your reminders."
-      }
+      },
+      "associatedDomains": [
+        "applinks:exploredearborn.com"
+      ]
     },
     "android": {
       "adaptiveIcon": {

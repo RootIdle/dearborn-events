@@ -4,10 +4,10 @@
  * Getting there, Event wall, organizer, similar events, and the Interested / I'm going bar.
  * Anything the source didn't say (events.needs) reads "Details coming soon", never a guess.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -45,12 +45,22 @@ export default function EventDetailScreen() {
   const [expanded, setExpanded] = useState(false);
   const [allDates, setAllDates] = useState(false);
 
-  const { data, loading, error, refresh } = useAsync(async () => {
+  const { data, loading, error, refresh, reload } = useAsync(async () => {
     const [event, promotionId, social] = await Promise.all([getEvent(id), promotionFor(id), getEventSocial(id)]);
     if (promotionId) logPromotion(promotionId, 'tap');
     return { event, promotionId, social };
   }, [id, version]);
   const event = data?.event ?? null;
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
   const ended = !!event && isEnded(event);
   const { data: related } = useAsync(() => (event && event.kind === 'event' ? getRelated(event, ended ? 6 : 4) : Promise.resolve([])), [event?.id, ended]);
 
@@ -249,7 +259,7 @@ export default function EventDetailScreen() {
           {attendable && !tba ? <WhoIsGoing event={event} social={social} /> : null}
 
           {/* Check in (on now, with an RSVP) */}
-          {attendable && rsvp && social?.live ? <CheckInCard eventId={event.id} checkedIn={social.checkedIn} onChange={refresh} /> : null}
+          {attendable && rsvp && social?.live ? <CheckInCard eventId={event.id} checkedIn={social.checkedIn} onChange={reload} /> : null}
 
           {/* Vibe check */}
           {attendable && !tba && next && isLiveOrToday(next) ? <VibeCheck social={social} /> : null}

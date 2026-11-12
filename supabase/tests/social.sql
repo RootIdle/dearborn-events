@@ -86,10 +86,13 @@ exception when others then perform pg_temp.ok('non-owner cannot lock early', tru
 select pg_temp.as_user('00000000-0000-4000-a000-00000000000b');
 select lock_plan(current_setting('t.plan')::uuid);
 select pg_temp.ok('tie goes to the earliest event', (plan_detail(current_setting('t.plan')::uuid) ->> 'locked_option_id')::uuid = pg_temp.opt('00000000-0000-4000-b000-000000000003'));
-select offer_ride(current_setting('t.plan')::uuid, 1);
+-- Roll call: B is here, A on the way; the crew stamp lands only when everyone who joined is here.
+select pg_temp.ok('not everyone here yet', set_plan_status(current_setting('t.plan')::uuid, 'here') = false);
 select pg_temp.as_user('00000000-0000-4000-a000-00000000000a');
-select claim_seat(((plan_detail(current_setting('t.plan')::uuid) -> 'rides' -> 0 ->> 'id')::uuid), true);
-select pg_temp.ok('seat taken', jsonb_array_length((plan_detail(current_setting('t.plan')::uuid) -> 'rides') -> 0 -> 'riders') = 1);
+select set_plan_status(current_setting('t.plan')::uuid, 'on_way');
+select pg_temp.ok('status shows', exists (select 1 from jsonb_array_elements(plan_detail(current_setting('t.plan')::uuid) -> 'members') m where m ->> 'status' = 'on_way'));
+select pg_temp.ok('everyone here', set_plan_status(current_setting('t.plan')::uuid, 'here') = true);
+select pg_temp.ok('crew stamp earned', exists (select 1 from jsonb_array_elements(my_passport() -> 'stamps') x where x ->> 'code' = 'crew-night' and x ->> 'earned_at' is not null));
 select pg_temp.as_user('00000000-0000-4000-a000-00000000000d');
 select pg_temp.ok('outsider sees nothing', plan_detail(current_setting('t.plan')::uuid) is null);
 

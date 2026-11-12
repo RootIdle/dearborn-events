@@ -111,6 +111,7 @@ $self = $cfg['url'] . '/e/' . $id;
   <?php // Held back while the import's typo check has open questions. ?>
   <?php if (!empty($event['description']) && empty($event['text_flags'])): ?><div class="event-text"><?= $rich($event['description']) ?></div><?php endif; ?>
 </main>
+<?php if (isset($_GET['open'])): ?><script>if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = <?= json_encode($appLink) ?>;</script><?php endif; ?>
 <footer class="site-footer"><div class="wrap"><span>Explore Dearborn is independent and not affiliated with the City of Dearborn.</span></div></footer>
 </body>
 </html>

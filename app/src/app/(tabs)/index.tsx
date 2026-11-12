@@ -35,7 +35,7 @@ import {
   type Interest,
 } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { dayRange, startOfDay, weekendRange } from '@/lib/dates';
+import { asOfNextDate, dayRange, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { getCircleFeed, getFriendsGoing } from '@/lib/social';
 import { bannerText, useSeason, useTheme, type ServerTheme } from '@/lib/theme';
@@ -227,11 +227,11 @@ async function chipEvents(chip: ChipKey, interests: Interest[]): Promise<EventIt
   const now = new Date();
   if (chip === 'forYou') {
     const picks = await getPicks(interests, 8);
-    if (picks.length) return onePerTitle(picks);
-    return onePerTitle(await getEvents({ from: now, to: new Date(now.getTime() + 14 * 86_400_000), kinds: ['event'], orderBy: 'popular', limit: 30 })).slice(0, 8);
+    if (picks.length) return bySoonest(onePerTitle(picks));
+    return bySoonest(onePerTitle(await getEvents({ from: now, to: new Date(now.getTime() + 14 * 86_400_000), kinds: ['event'], orderBy: 'popular', limit: 30 })).slice(0, 8));
   }
   // Months-long runs (museum exhibits listed as one span) would fill every list; the chips show dated events.
-  const dated = (list: EventItem[]) => onePerTitle(list.filter((e) => e.status !== 'cancelled' && !isLongRun(e))).slice(0, 20);
+  const dated = (list: EventItem[]) => bySoonest(onePerTitle(list.filter((e) => e.status !== 'cancelled' && !isLongRun(e)))).slice(0, 20);
   if (chip === 'tonight') return dated(await getEvents({ from: now, to: startOfDay(now, 1), kinds: ['event'], limit: 80 }));
   if (chip === 'weekend') return dated(await getEvents({ ...weekendRange(now), kinds: ['event'], orderBy: 'popular', limit: 80 }));
   const range = { from: now, to: new Date(now.getTime() + 30 * 86_400_000) };
@@ -241,6 +241,12 @@ async function chipEvents(chip: ChipKey, interests: Interest[]): Promise<EventIt
   }
   const { data: cat } = await (await import('@/lib/supabase')).supabase.from('categories').select('id').eq('slug', CHIP_CATEGORY[chip]!).maybeSingle();
   return cat ? dated(await getEvents({ ...range, kinds: ['event'], categoryIds: [cat.id], orderBy: 'popular', limit: 80 })) : [];
+}
+
+/** Soonest first: by each event's next date (a series counts from its next session). */
+function bySoonest(list: EventItem[]): EventItem[] {
+  const next = (e: EventItem) => (e.starts_at ? new Date(asOfNextDate(e).starts_at).getTime() : Number.MAX_SAFE_INTEGER);
+  return [...list].sort((a, b) => next(a) - next(b));
 }
 
 /** One listing that spans more than two days with no separate dates (an exhibit running for months). */

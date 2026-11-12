@@ -4,11 +4,14 @@
  * Every number is real; with no check-ins yet they read 0.
  */
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventRow } from '@/components/event-card';
+import { PersonAvatar } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
 import { Button, Card, IconButton, Skeleton, StateMessage } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -46,7 +49,7 @@ export default function MeScreen() {
         <Text variant="eyebrow" color="muted">
           {t('me.passport').toLocaleUpperCase()}
         </Text>
-        <IconButton icon="gearshape" label={t('me.settings')} onPress={() => router.push('/settings')} />
+        <IconButton icon="gearshape.fill" label={t('me.settings')} size={48} iconSize={26} onPress={() => router.push('/settings')} />
       </View>
 
       {!user ? (
@@ -159,12 +162,13 @@ function Stamps({ stamps }: { stamps: Stamp[] }) {
   const ar = getLang() === 'ar';
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <View style={{ gap: 4 }}>
         <Text variant="section">{t('me.stamps')}</Text>
-        <Text variant="caption" color="muted">
+        <Text variant="small" color="muted">
           {t('me.checkInToCollect')}
         </Text>
       </View>
+      <HowStamps />
       <View style={styles.grid}>
         {stamps.map((s) => {
           const earned = !!s.earned_at;
@@ -193,39 +197,89 @@ function Stamps({ stamps }: { stamps: Stamp[] }) {
   );
 }
 
+/** This month across Dearborn: the top 10, with you highlighted, and your place if you're further down. */
 function Leaderboard({ passport }: { passport: Passport }) {
   const p = useTheme();
-  const month = new Date().toLocaleDateString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US', { month: 'long', timeZone: 'America/Detroit' });
   const rows = passport.leaderboard;
+  const inTop = rows.some((r) => r.me);
   return (
     <Card style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <View style={{ gap: 2 }}>
         <Text variant="section">{t('me.leaderboard')}</Text>
         <Text variant="caption" color="muted">
-          {month}
+          {t('me.boardSub')}
         </Text>
       </View>
-      {rows.length <= 1 ? (
-        <View style={{ gap: 10 }}>
-          <Text variant="small" color="muted">
-            {t('me.leaderboardEmpty')}
+      {rows.map((r) => (
+        <View key={r.id} style={[styles.lbRow, r.me && { backgroundColor: p.chip }]}>
+          <Text variant="bodyStrong" color={r.place && r.place <= 3 ? 'accentText' : 'muted'} style={{ width: 28 }}>
+            {r.place ?? ''}
           </Text>
-          <Button label={t('home.findFriends')} variant="ghost" icon="person.badge.plus" onPress={() => router.push('/friends')} />
+          <PersonAvatar person={r} size={30} />
+          <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
+            {r.me ? t('me.you') : r.name}
+          </Text>
+          {r.friend ? <SymbolView name="person.2.fill" tintColor={p.teal} size={13} /> : null}
+          <Text variant="smallStrong">{t('me.pts', { n: r.pts })}</Text>
         </View>
-      ) : (
-        rows.map((r, i) => (
-          <View key={r.id} style={[styles.lbRow, r.me && { backgroundColor: p.chip }]}>
-            <Text variant="bodyStrong" color="muted" style={{ width: 22 }}>
-              {i + 1}
-            </Text>
-            <Text variant="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
-              {r.me ? t('me.you') : r.name}
-            </Text>
-            <Text variant="smallStrong">{t('me.pts', { n: r.pts })}</Text>
-          </View>
-        ))
-      )}
+      ))}
+      {!rows.length ? (
+        <Text variant="small" color="muted">
+          {t('me.boardEmpty')}
+        </Text>
+      ) : null}
+      {passport.opted_out ? (
+        <Text variant="caption" color="muted">
+          {t('me.optedOut')}
+        </Text>
+      ) : !inTop ? (
+        <View style={[styles.lbRow, { backgroundColor: p.chip }]}>
+          <Text variant="bodyStrong" style={{ flex: 1 }}>
+            {passport.my_place ? t('me.yourPlace', { n: passport.my_place }) : t('me.notRanked')}
+          </Text>
+          {passport.my_place ? <Text variant="smallStrong">{t('me.pts', { n: passport.my_pts ?? 0 })}</Text> : null}
+        </View>
+      ) : null}
     </Card>
+  );
+}
+
+/** Three steps on how stamps are collected, and a line on what happens with location. Folds away. */
+function HowStamps() {
+  const p = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={[styles.how, { backgroundColor: p.card, borderColor: p.line }]}>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.howHead}>
+        <SymbolView name="questionmark.circle.fill" tintColor={p.accentText} size={20} />
+        <Text variant="bodyStrong" style={{ flex: 1 }}>
+          {t('me.howStamps')}
+        </Text>
+        <SymbolView name={open ? 'chevron.up' : 'chevron.down'} tintColor={p.muted} size={13} />
+      </Pressable>
+      {open ? (
+        <View style={{ gap: 10, paddingHorizontal: 16, paddingBottom: 16 }}>
+          {[t('me.how1'), t('me.how2'), t('me.how3')].map((line, i) => (
+            <View key={line} style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={[styles.howNum, { backgroundColor: p.accent }]}>
+                <Text variant="caption" style={{ color: p.onAccent, fontWeight: 700 }} maxFontSizeMultiplier={1}>
+                  {i + 1}
+                </Text>
+              </View>
+              <Text variant="small" style={{ flex: 1 }}>
+                {line}
+              </Text>
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <SymbolView name="lock.fill" tintColor={p.muted} size={12} />
+            <Text variant="caption" color="muted" style={{ flex: 1 }}>
+              {t('me.howPrivacy')}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -238,5 +292,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   stamp: { width: '31.3%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: Radius.card, borderWidth: 1 },
   stampDisc: { width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
+  how: { borderRadius: Radius.card, borderWidth: 1 },
+  howHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, minHeight: 52 },
+  howNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   lbRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, minHeight: 48, borderRadius: 14 },
 });
