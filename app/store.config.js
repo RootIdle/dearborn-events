@@ -14,73 +14,71 @@ const disclaimer = {
 
 const en = {
   title: 'Explore Dearborn',
-  subtitle: 'Local events & city alerts',
+  subtitle: 'Local events with your friends',
   promoText: 'Find something to do in Dearborn today. Concerts, markets, festivals and city events, in English and Arabic.',
   keywords: ['things to do', 'concerts', 'festivals', 'family', 'weekend', 'michigan', 'calendar', 'markets', 'library', 'arab', 'community'],
-  description: `Everything happening in Dearborn, Michigan, in one simple app. Concerts, festivals, markets, library programs, family days and city events, plus the alerts that matter, like closures and election days.
+  description: `Everything happening in Dearborn, Michigan, and which of your friends are going. Concerts, festivals, markets, library programs, family days and city events, in English and Arabic.
 
 DISCOVER WHAT'S ON
-• See what's happening today, this weekend and what's popular
-• Browse by category: entertainment, festivals and markets, arts and culture, family and kids, sports, library, seniors, community and more
-• Every event shows the time, place, directions and a link to the organizer
+• Live right now, what's trending today, this weekend and this month, and picks for you
+• Season and holiday collections, from fall lights to Ramadan Nights
+• A map of what's on, and the City of Dearborn's own calendar in one tab: events, meetings, closures and pickups
+• Heart events you love and share them with one tap
 
-SAVE IT. SAY YOU'RE GOING.
-• Save events with one tap and find them later in your Saved tab
-• Mark yourself as Interested or Going, see who else is going, and send them a heart
-• Add a profile photo so friends recognize you
-• Add any event to your calendar
-• Share events with friends and family
+GO TOGETHER
+• See which friends are going (your RSVPs can stay private)
+• Start a crew plan: pick a few events, let friends vote, lock the winner, set a meetup spot and share rides
+• Circle: your friends' plans, check-ins and Moments, photos from events that disappear after 24 hours
 
-CITY ALERTS
-Closures, trash schedule changes, siren tests and election days, before they catch you off guard.
+YOUR DEARBORN PASSPORT
+Check in at events to collect neighborhood stamps and limited season and holiday stamps, keep a monthly streak, and see how you rank with friends.
+
+NEVER MISS A CHANGE
+Reminders before events you're going to, a heads-up if the time or place changes, and at most two social alerts a day, never late at night.
 
 ENGLISH AND ARABIC
-Use the whole app in English or العربية, with a full right-to-left layout.
+The whole app in English or العربية, with a full right-to-left layout, in light or dark mode.
 
-NO ACCOUNT NEEDED
-Browse every event as a guest. Sign in with Apple, Google or your email only when you want to save events or RSVP. No ad trackers and no third-party analytics.
-
-FOR LOCAL BUSINESSES
-Hosting an event? Boost it or feature it at the top of the app for 7 or 14 days. Visit exploredearborn.com/promote.
+FOR ORGANIZERS
+Host mode for event day: scan check-in codes, post updates to attendees and moderate your event wall. Boost or feature an event at exploredearborn.com/promote.
 
 ${disclaimer.en}`,
-  releaseNotes: 'Welcome to Explore Dearborn! Find events, save your plans and get city alerts, in English and Arabic.',
+  releaseNotes: 'Explore Dearborn 2.0 is here. A whole new look that changes with the seasons, friends and crew plans, Circle and Moments, your Dearborn passport, a map, the City tab, hearts and sharing, and light and dark mode, in English and Arabic.',
 };
 
 const ar = {
   // Apple keeps a name to one listing, so the Arabic listing has its own: Explore Dearborn, in Arabic.
   title: 'اكتشف ديربورن',
-  subtitle: 'فعاليات وتنبيهات ديربورن',
+  subtitle: 'فعاليات ديربورن مع أصدقائك',
   promoText: 'اكتشف ما يحدث في ديربورن اليوم. حفلات وأسواق ومهرجانات وفعاليات المدينة، بالعربية والإنجليزية.',
   keywords: ['ديربورن', 'فعاليات', 'مهرجانات', 'حفلات', 'عائلة', 'ميشيغان', 'أسواق', 'مكتبة', 'عطلة', 'عرب', 'مجتمع', 'ديترويت'],
-  description: `كل ما يحدث في ديربورن، ميشيغان، في تطبيق واحد سهل. حفلات ومهرجانات وأسواق وبرامج المكتبة وأيام العائلة وفعاليات المدينة، إضافة إلى التنبيهات المهمة مثل الإغلاقات وأيام الانتخابات.
+  description: `كل ما يحدث في ديربورن، ميشيغان، ومن من أصدقائك ذاهب. حفلات ومهرجانات وأسواق وبرامج المكتبة وأيام العائلة وفعاليات المدينة، بالعربية والإنجليزية.
 
 اكتشف ما يحدث
-• شاهد فعاليات اليوم وعطلة نهاية الأسبوع والأكثر شعبية
-• تصفح حسب الفئة: الترفيه، المهرجانات والأسواق، الفنون والثقافة، العائلة والأطفال، الرياضة، المكتبة، كبار السن، المجتمع والمزيد
-• لكل فعالية الوقت والمكان والاتجاهات ورابط الجهة المنظمة
+• ما يحدث الآن، والأكثر رواجاً اليوم وفي عطلة نهاية الأسبوع وهذا الشهر، واختيارات لك
+• مجموعات المواسم والأعياد، من أضواء الخريف إلى ليالي رمضان
+• خريطة لما يحدث، وتقويم مدينة ديربورن في تبويب واحد: الفعاليات والاجتماعات والإغلاقات ومواعيد الجمع
+• أعجب بالفعاليات وشاركها بلمسة واحدة
 
-احفظها وأخبرنا أنك ذاهب
-• احفظ الفعاليات بلمسة واحدة وستجدها لاحقًا في قائمة المحفوظات
-• اختر "مهتم" أو "ذاهب"، وشاهد من سيحضر وأرسل له قلبًا
-• أضف صورة شخصية ليتعرّف عليك أصدقاؤك
-• أضف أي فعالية إلى تقويمك
-• شارك الفعاليات مع الأصدقاء والعائلة
+اذهبوا معاً
+• شاهد من من أصدقائك ذاهب (ويمكنك إبقاء حضورك خاصاً)
+• ابدأ خطة مع أصدقائك: اختر بعض الفعاليات، دعهم يصوّتون، ثبّت الاختيار، حدّد مكان اللقاء وتشاركوا السيارات
+• الدائرة: خطط أصدقائك وحضورهم ولحظاتهم، صور من الفعاليات تختفي بعد 24 ساعة
 
-تنبيهات المدينة
-الإغلاقات وتغييرات مواعيد جمع النفايات واختبارات صفارات الإنذار وأيام الانتخابات، قبل أن تفاجئك.
+جواز ديربورن الخاص بك
+سجّل حضورك في الفعاليات لتجمع أختام الأحياء وأختام المواسم والأعياد المحدودة، وحافظ على سلسلتك الشهرية، وقارن ترتيبك مع أصدقائك.
+
+لا يفوتك أي تغيير
+تذكير قبل الفعاليات التي ستحضرها، وتنبيه إذا تغيّر الوقت أو المكان، وتنبيهان اجتماعيان في اليوم كحد أقصى، ولا شيء في وقت متأخر من الليل.
 
 بالعربية والإنجليزية
-استخدم التطبيق كاملًا بالعربية أو بالإنجليزية، مع تصميم كامل من اليمين إلى اليسار.
+التطبيق كاملاً بالعربية أو بالإنجليزية، مع تصميم كامل من اليمين إلى اليسار، بالوضع الفاتح أو الداكن.
 
-لا حاجة إلى حساب
-تصفح كل الفعاليات كضيف. سجّل الدخول عبر Apple أو Google أو بريدك الإلكتروني فقط عندما تريد حفظ الفعاليات أو تأكيد حضورك. لا متتبعات إعلانية ولا أدوات تحليل من أطراف خارجية.
-
-لأصحاب الأعمال المحلية
-هل تنظّم فعالية؟ عزّزها أو اجعلها مميزة في أعلى التطبيق لمدة 7 أو 14 يومًا. زر exploredearborn.com/ar/promote
+للمنظّمين
+وضع المنظّم ليوم الفعالية: امسح رموز الحضور، وأرسل تحديثات للحضور، وأشرف على حائط فعاليتك. عزّز فعاليتك أو اجعلها مميزة عبر exploredearborn.com/ar/promote
 
 ${disclaimer.ar}`,
-  releaseNotes: 'مرحبًا بك في Explore Dearborn! اكتشف الفعاليات واحفظ خططك واحصل على تنبيهات المدينة، بالعربية والإنجليزية.',
+  releaseNotes: 'وصل Explore Dearborn 2.0. تصميم جديد بالكامل يتغيّر مع المواسم، والأصدقاء وخطط الأصدقاء، والدائرة واللحظات، وجواز ديربورن، والخريطة، وتبويب المدينة، والإعجاب والمشاركة، والوضع الفاتح والداكن، بالعربية والإنجليزية.',
 };
 
 const urls = (lang) => ({
@@ -120,18 +118,21 @@ module.exports = {
       demoUsername: 'appreview@exploredearborn.com',
       demoPassword: process.env.APPLE_REVIEW_PASSWORD,
       demoRequired: true,
-      notes: `No account is needed to browse: tap "Explore as guest" on the welcome screen.
+      notes: `No account is needed to browse. On first launch, onboarding asks for a language, then a birth year (13+ only); tap "Just browse" to skip signing in.
 
-An account is needed to save events and RSVP (Interested / Going). Regular users sign in with Apple, Google, or a 6-digit code sent to their email. The demo account skips the email: enter appreview@exploredearborn.com, tap Continue with email, then enter the 6-digit password above in the code field.
+Sign in: Apple, Google, or a 6-digit code sent by email. The demo account skips the email: on the sign-in screen enter appreview@exploredearborn.com, tap Continue with email, then type the 6-digit password above in the code field. The demo account already has a username.
 
-Account deletion: Profile > Delete account (also deletes the profile photo).
+Account deletion: Me > Settings (gear) > Delete account.
 
-User content and moderation (Guideline 1.2): signed-in people can add a profile photo and appear on an event's Going list as first name + last initial (they can hide themselves in Edit profile). On any Going list, the "..." next to a person reports their photo or name, or blocks them (blocked people disappear from each other's lists). Reports go to our admin portal and are reviewed within 24 hours; a photo reported by two different people is removed automatically right away. Hearts on people going are anonymous (only a count is shown). There is no messaging or posting. Our Terms (exploredearborn.com/terms/) have a zero-tolerance policy for objectionable content.
-Language: Profile > Language switches the whole app to Arabic (right-to-left).
+User content and moderation (Guideline 1.2): signed-in people can post short text to friends (Circle), photos from events that expire after 24 hours (Moments), and posts on an event's wall (only people with an RSVP to that event can see it). There are no direct messages. Every post has a "..." menu to Report, Mute or Block the author; blocking hides both people from each other everywhere and ends any friendship. A blocked-words filter in English and Arabic refuses offensive text, and a post with 3 reports is hidden automatically until we review it. Reports appear in our admin portal, where we remove the post and can suspend the account; we act within 24 hours. Friends are added by username request and must accept. Accounts under 18 get private RSVPs, no ride sharing and no location stored with check-ins; adults cannot send friend requests to them. Our Terms (exploredearborn.com/terms/) have a zero-tolerance policy for objectionable content.
 
-Event data comes from public calendars (the City of Dearborn, the library, local venues) and from organizers who submit their events on our website, reviewed by us before publishing. The app is independent and not affiliated with the City; this is stated in the app, the listing and the website.
+Location: used only when the person taps "Check in here" at an event that is on now (to confirm they're within 300 m) or "Near me" on the Map. It is never tracked in the background. Camera: for taking a Moment photo and, for event organizers, scanning check-in codes in Host mode. Host mode only appears for organizer staff.
 
-"Featured" event cards and boosted events are paid placements sold on our website (not in the app); Featured cards carry a FEATURED label.`,
+Language: Me > Settings > Language switches the whole app to Arabic (right-to-left).
+
+Event data comes from public calendars (the City of Dearborn, the library, local venues) and from organizers, reviewed by us before publishing. The app is independent and not affiliated with the City; this is stated in the app (City tab), the listing and the website.
+
+Boosted and featured events are paid placements sold on our website, not in the app.`,
     },
   },
 };

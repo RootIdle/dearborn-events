@@ -37,6 +37,36 @@ const Link = ({ href, children }: { href: string | null; children?: React.ReactN
   return safe ? <a href={safe} target="_blank" rel="noreferrer noopener">{children ?? safe}</a> : <span className="faint">{href}</span>;
 };
 
+/** A post (Circle, Moment or event wall) with open reports. */
+type PostReport = {
+  post_id: string;
+  scope: 'circle' | 'event_wall' | 'moment';
+  body: string | null;
+  media_path: string | null;
+  state: string;
+  created_at: string;
+  author_id: string;
+  author: string | null;
+  event: string | null;
+  reports: number;
+  reasons: string[];
+  first_at: string;
+};
+
+/** A new event from a feed or an import, waiting for an admin before it shows in the app. */
+type Pending = {
+  id: string;
+  title: string;
+  starts_at: string | null;
+  date_status: 'confirmed' | 'tba';
+  location_text: string | null;
+  needs: string[];
+  source: { name: string } | null;
+  possible: { title: string; starts_at: string | null } | null;
+};
+
+const SCOPE_LABEL: Record<PostReport['scope'], string> = { circle: 'Circle post', moment: 'Moment (photo)', event_wall: 'Event wall' };
+
 type UserReport = { id: string; reported: string; reason: string; name_seen: string | null; photo_seen: string | null; created_at: string; event: { title: string } | null };
 const REPORT_LABEL: Record<string, string> = { photo: 'Photo', name: 'Name', spam: 'Spam', other: 'Other' };
 
@@ -45,6 +75,8 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [removed, setRemoved] = useState<Removed[]>([]);
   const [reports, setReports] = useState<UserReport[]>([]);
+  const [postReports, setPostReports] = useState<PostReport[]>([]);
+  const [pending, setPending] = useState<Pending[]>([]);
   const [filter, setFilter] = useState<string>('all');
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -54,7 +86,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const [openAlert, setOpenAlert] = useState<Alert | null>(null);
 
   const load = useCallback(async () => {
-    const [c, a, r, u] = await Promise.all([
+    const [c, a, r, u, pr, pe] = await Promise.all([
       supabase
         .from('event_corrections')
         .select('id, field, current_value, proposed_value, evidence_url, note, event:events(id, title, starts_at, ends_at, sessions)')
@@ -65,8 +97,17 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
       supabase.from('alerts').select('*').is('reviewed_at', null).gte('expires_at', new Date().toISOString()).order('starts_at').returns<Alert[]>(),
       supabase.from('events').select('id, title, starts_at, url, removed_at, source:sources(name)').not('removed_at', 'is', null).gte('starts_at', new Date().toISOString()).order('starts_at').returns<Removed[]>(),
       supabase.from('user_reports').select('id, reported, reason, name_seen, photo_seen, created_at, event:events(title)').is('resolved_at', null).order('created_at').returns<UserReport[]>(),
+      supabase.rpc('admin_post_reports'),
+      supabase
+        .from('events')
+        .select('id, title, starts_at, date_status, location_text, needs, source:sources(name), possible:events!possible_duplicate_of(title, starts_at)')
+        .eq('review_status', 'pending_review')
+        .order('starts_at', { nullsFirst: false })
+        .returns<Pending[]>(),
     ]);
     setReports(u.data ?? []);
+    setPostReports((pr.data as PostReport[] | null) ?? []);
+    setPending(pe.data ?? []);
     setItems(c.data ?? []);
     setAlerts(a.data ?? []);
     setRemoved(r.data ?? []);
@@ -135,6 +176,33 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
       return action === 'photo' ? 'Photo removed.' : action === 'hide' ? 'Taken off every Going list.' : 'Report dismissed.';
     });
 
+  const resolvePost = (r: PostReport, action: 'remove' | 'keep') =>
+    guard(async () => {
+      const { error } = await supabase.rpc('resolve_post_report', { p_post: r.post_id, p_action: action });
+      if (error) throw error;
+      return action === 'remove' ? 'Post removed from the app.' : 'Post kept; reports closed.';
+    });
+
+  const banAuthor = (r: PostReport) =>
+    guard(async () => {
+      const { error } = await supabase.rpc('admin_set_user_ban', { p_user: r.author_id, p_days: 30 });
+      if (error) throw error;
+      const { error: e2 } = await supabase.rpc('resolve_post_report', { p_post: r.post_id, p_action: 'remove' });
+      if (e2) throw e2;
+      return `Post removed and @${r.author ?? 'author'} suspended for 30 days.`;
+    });
+
+  const review = (ids: string[], decision: 'publish' | 'decline') =>
+    guard(async () => {
+      const reason = decision === 'decline' ? prompt('Why decline? (kept with the event, not shown in the app)') : null;
+      if (decision === 'decline' && !reason) return 'Nothing declined.';
+      const { data, error } = await supabase.rpc('review_events', { p_ids: ids, p_decision: decision, p_reason: reason });
+      if (error) throw error;
+      return decision === 'publish' ? `Published ${data} event${data === 1 ? '' : 's'}: live in the app now.` : `Declined ${data}.`;
+    });
+
+  const momentUrl = (path: string) => supabase.storage.from('moments').getPublicUrl(path).data.publicUrl;
+
   const editEvent = async (id: string) => {
     const e = await loadEventForEdit(id);
     if (e) setOpenEvent(e);
@@ -142,7 +210,7 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   };
 
   if (!items) return <p className="muted">Loading…</p>;
-  const nothing = !items.length && !alerts.length && !removed.length && !reports.length;
+  const nothing = !items.length && !alerts.length && !removed.length && !reports.length && !postReports.length && !pending.length;
   // Search by event name across every section.
   const term = q.trim().toLowerCase();
   const matches = (...texts: (string | null | undefined)[]) => !term || texts.some((t) => t?.toLowerCase().includes(term));
@@ -155,8 +223,8 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
   const pastCount = pastFixes.length;
   const kinds = [...new Set(fixes.map((c) => c.field))];
   const shown = filter === 'all' ? fixes : fixes.filter((c) => c.field === filter);
-  const noMatch = !nothing && !reports.length && !alertsShown.length && !removedShown.length && !fixes.length && !pastCount;
-  const upcomingNothing = !nothing && !noMatch && !term && !reports.length && !alertsShown.length && !removedShown.length && !fixes.length;
+  const noMatch = !nothing && !reports.length && !postReports.length && !pending.length && !alertsShown.length && !removedShown.length && !fixes.length && !pastCount;
+  const upcomingNothing = !nothing && !noMatch && !term && !reports.length && !postReports.length && !pending.length && !alertsShown.length && !removedShown.length && !fixes.length;
 
   // Clears Past events: their fixes are rejected (nothing left to fix on an event that's over).
   const clearPast = () =>
@@ -186,6 +254,68 @@ export function ReviewPage({ onChange }: { onChange: () => void }) {
       )}
       {noMatch ? <div className="card empty">Nothing in the queue matches “{q.trim()}”.</div> : null}
       {upcomingNothing ? <div className="card empty">All caught up on upcoming events. Only past ones are left, below.</div> : null}
+
+      {postReports.length ? (
+        <section style={{ marginBottom: 28 }}>
+          <h2>Reported posts ({postReports.length})</h2>
+          <p className="muted">Posts, Moments and wall posts people reported in the app. Three reports hide a post until you decide. Apple expects reports handled within a day.</p>
+          <div className="grid">
+            {postReports.map((r) => (
+              <div className="card" key={r.post_id}>
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div className="row" style={{ alignItems: 'flex-start' }}>
+                    {r.media_path ? <img src={momentUrl(r.media_path)} alt="" width={96} height={72} style={{ borderRadius: 8, objectFit: 'cover' }} /> : null}
+                    <div>
+                      <span className="tag red">{r.reports} report{r.reports === 1 ? '' : 's'} · {r.reasons.join(', ')}</span>
+                      {r.state === 'auto_hidden' ? <span className="tag amber">Hidden until reviewed</span> : null}
+                      <div><b>@{r.author ?? 'unknown'}</b> <span className="faint">{SCOPE_LABEL[r.scope]}{r.event ? ` on “${r.event}”` : ''} · posted {fmtDate(r.created_at)}</span></div>
+                      {r.body ? <p style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>{r.body}</p> : null}
+                    </div>
+                  </div>
+                  <div className="row">
+                    <button className="btn danger small" disabled={busy} onClick={() => resolvePost(r, 'remove')}>Remove post</button>
+                    <button className="btn danger small" disabled={busy} onClick={() => confirm(`Remove this post and suspend @${r.author ?? 'this person'} for 30 days?`) && banAuthor(r)}>Remove + suspend</button>
+                    <button className="btn small" disabled={busy} onClick={() => resolvePost(r, 'keep')}>Keep</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {pending.length ? (
+        <section style={{ marginBottom: 28 }}>
+          <h2>New events waiting for review ({pending.length})</h2>
+          <p className="muted">From imports and feeds that aren’t set to publish on their own. They aren’t in the app until you publish them. “Possible duplicate” means something similar is already listed; compare before publishing.</p>
+          <div className="toolbar">
+            <button className="btn ok small" disabled={busy} onClick={() => confirm(`Publish all ${pending.length}?`) && review(pending.map((e) => e.id), 'publish')}>Publish all</button>
+          </div>
+          <div className="grid">
+            {pending.map((e) => (
+              <div className="card" key={e.id}>
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <b>{e.title}</b>{' '}
+                    <span className="faint">
+                      {e.date_status === 'tba' ? 'Date TBA' : fmtDate(e.starts_at)}
+                      {e.location_text ? ` · ${e.location_text.split(',')[0]}` : ''}
+                      {e.source ? ` · ${e.source.name}` : ''}
+                    </span>
+                    {e.needs?.length ? <div className="faint">Missing: {e.needs.join(', ')} (shows “Details coming soon”)</div> : null}
+                    {e.possible ? <div><span className="tag amber">Possible duplicate</span> <span className="faint">“{e.possible.title}”{e.possible.starts_at ? ` on ${fmtDate(e.possible.starts_at)}` : ''}</span></div> : null}
+                  </div>
+                  <div className="row">
+                    <button className="btn ok small" disabled={busy} onClick={() => review([e.id], 'publish')}>Publish</button>
+                    <button className="btn small" disabled={busy} onClick={() => editEvent(e.id)}>Edit</button>
+                    <button className="btn danger small" disabled={busy} onClick={() => review([e.id], 'decline')}>Decline</button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {reports.length ? (
         <section style={{ marginBottom: 28 }}>

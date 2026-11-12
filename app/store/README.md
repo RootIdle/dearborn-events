@@ -87,3 +87,31 @@ Suggested set (English, then the same set in Arabic for the ar-SA listing):
 
 Avoid screenshots that show the fake local test data (e.g. "Live Jazz Night", Sarah Kassem).
 Use the hosted data in a preview or production build.
+
+## Version 2.0.0 (November 2026)
+
+### App Privacy: add these to the existing answers (App Store Connect > App Privacy)
+| Data type | Collected | Linked to the person | Tracking | Purpose |
+| --- | --- | --- | --- | --- |
+| Precise Location | Yes, only when the person taps "Check in here" (kept 30 days, never for under-18s). "Near me" on the Map stays on the phone. | Yes | No | App Functionality |
+| Photos or Videos | Yes, Moments photos they choose to post (deleted after 24 hours) | Yes | No | App Functionality |
+| Other User Content | Yes, Circle posts, event wall posts, crew plans | Yes | No | App Functionality |
+| Contacts | No (friends are found by username) | | | |
+Everything already declared for 1.0.2 (email, user ID, name/username, profile photo, product interaction) stays.
+
+### Age rating (App Store Connect > App Information > Age Rating)
+- User-generated content: Yes (Circle posts, Moments, event walls), with reporting, blocking and moderation.
+- Messaging and chat: No (no direct messages).
+- The app's own minimum age is 13 (onboarding asks for a birth year).
+
+### Screenshots
+The files in store/screenshots/ show the 1.0 design. Replace them with 2.0 screens taken from TestFlight
+build 33 on a 6.9" or 6.7" iPhone (1320 x 2868 or 1290 x 2796), English and Arabic. Suggested set: Home,
+event page, City tab, Circle, crew plan, Passport. Until they're replaced, don't run `eas metadata:push`
+(it uploads whatever is in that folder); edit text in App Store Connect instead, or ask Claude to push text only.
+
+### Release steps
+1. Build 33 to TestFlight (`eas build -p ios --profile production --auto-submit`), test it.
+2. App Store Connect: + Version 2.0.0, choose build 33, paste What's New / description from store.config.js
+   (or push metadata once screenshots are ready), update App Privacy and Age Rating above, review notes.
+3. Submit for review. Release is manual (`automaticRelease: false`): press Release when approved.

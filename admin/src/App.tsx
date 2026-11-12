@@ -105,12 +105,14 @@ function Shell({ email }: { email: string }) {
 
   const refreshPending = useCallback(async () => {
     // Past events' fixes don't count: they wait in the queue's Past events section.
-    const [q, c, r] = await Promise.all([
+    const [q, c, r, pr, pe] = await Promise.all([
       countUpcomingQueue(),
       supabase.from('alerts').select('id', { count: 'exact', head: true }).is('reviewed_at', null).gte('expires_at', new Date().toISOString()),
       supabase.from('events').select('id', { count: 'exact', head: true }).not('removed_at', 'is', null).gte('starts_at', new Date().toISOString()),
+      supabase.rpc('admin_post_reports'),
+      supabase.from('events').select('id', { count: 'exact', head: true }).eq('review_status', 'pending_review'),
     ]);
-    setPending(q.fixes + (c.count ?? 0) + (r.count ?? 0));
+    setPending(q.fixes + (c.count ?? 0) + (r.count ?? 0) + ((pr.data as unknown[] | null)?.length ?? 0) + (pe.count ?? 0));
     const s = await supabase.from('event_submissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
     setSubmitted(s.count ?? 0);
     const m = await supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('status', 'new');
