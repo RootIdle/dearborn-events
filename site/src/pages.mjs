@@ -190,7 +190,7 @@ export function privacyPage(cfg) {
   const body = `
 <article class="legal">
 <h1>Privacy Policy</h1>
-<p class="meta">Effective November 6, 2026</p>
+<p class="meta">Effective November 15, 2026</p>
 
 <p>This Privacy Policy explains how Spectecle LLC (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual) collects, uses and shares information through spectecle.com, The Loop client portal, and Spectecle apps, software and online services, including Explore Dearborn (together, the “Services”). It does not cover websites we build or host for clients. Each client is responsible for its own website’s privacy practices.</p>
 
@@ -203,6 +203,7 @@ export function privacyPage(cfg) {
 <tr><td><strong>Usage and device data</strong></td><td>Pages viewed, features used, app version, device type, operating system, IP address, crash logs</td><td>Automatically, through cookies, SDKs and server logs</td></tr>
 <tr><td><strong>Approximate location</strong></td><td>City-level location derived from IP address; precise location only if you allow it in your device settings</td><td>Automatically or with your permission</td></tr>
 <tr><td><strong>App profile and activity</strong></td><td>The username and profile photo you choose (shown on events you’re going to, unless you turn that off), events you like, save or mark Going, hearts you send to people going, and people you block or report. Others only ever see how many hearts someone got, never who sent them</td><td>You, in the app; we use your activity to suggest events you may like, inside the app only, and never share it for advertising</td></tr>
+<tr><td><strong>Circle and Dearborn Pulse</strong></td><td>People in your circle (up to 25, added by request or invite link), your plans, votes and quick replies, and the tips you post to Dearborn Pulse with the votes on them. Tips are public but never show who posted them; your circle sees your username, photo, plans and the events you mark Going or save (unless you hide that). We do not collect or store your location for tips: a tip is attached to an event, not to where you are. Tips are deleted automatically within a day after they expire</td><td>You, in the app</td></tr>
 <tr><td><strong>Organizer account information</strong></td><td>Full name, email, phone number, organization and website, plus the events, photos and links you submit</td><td>Organizers who create an account to submit events; we use it to review submissions and contact you about them, and we do not show your phone or email in the app</td></tr>
 <tr><td><strong>Business listing data</strong></td><td>Business name, address, hours, images and descriptions submitted for featured listings</td><td>Businesses that submit them</td></tr>
 <tr><td><strong>Public event information</strong></td><td>Event names, dates, locations and descriptions</td><td>Public calendars and websites</td></tr>
@@ -245,7 +246,7 @@ export function termsPage(cfg) {
   const body = `
 <article class="legal">
 <h1>Explore Dearborn Terms of Use</h1>
-<p class="meta">Effective November 6, 2026</p>
+<p class="meta">Effective November 15, 2026</p>
 
 <p>These Terms of Use (“Terms”) are a binding agreement between you and Spectecle LLC, a Michigan limited liability company (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual), and govern your use of Explore Dearborn, a product developed by Spectecle LLC, and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 13 that affect your legal rights.</strong></p>
 
@@ -265,7 +266,8 @@ export function termsPage(cfg) {
 <p>If you submit reviews, photos, events, comments or other content, you keep ownership and grant us a worldwide, non-exclusive, royalty-free, sublicensable license to host, display, reproduce, modify for formatting and distribute it in connection with the Product. You confirm you have the right to submit it and that it is lawful and accurate. We may remove any content at any time for any reason.</p>
 
 <h2>5. Acceptable use</h2>
-<p>We have zero tolerance for objectionable content or abusive users. In the app you can report a person’s username or photo, or block them, from any Going list. We review reports within 24 hours and remove content or accounts that break these Terms.</p>
+<p>We have zero tolerance for objectionable content or abusive users. In the app you can report a person’s username or photo, or block them, from any Going list, and report or block from any Dearborn Pulse tip, plan or person in your circle. Tips are checked before they post: tips with curse words, slurs, insults, accusations about people, phone numbers, license plates or @names are refused. Three reports hide a tip, plan or person’s tips until we review it. We review reports within 24 hours and remove content or ban accounts that break these Terms.</p>
+<p>Dearborn Pulse tips are about places and events, not people. Do not name, photograph or describe private people, and do not post anything you know to be false. Tips are shared “as is” by other users; we do not check them and are not responsible for them.</p>
 <p>You will not: break the law; post false, defamatory, hateful, harassing, sexual or infringing content; impersonate anyone; scrape, copy or resell the Product or its data; reverse engineer it except as law allows; interfere with its security or operation; use bots or automated access; or use it to send spam.</p>
 
 <h2>6. Purchases and subscriptions</h2>
@@ -510,7 +512,7 @@ export function supportPage(cfg) {
 <p>Go to <strong>Profile → Language</strong> and choose العربية. The whole app switches to Arabic with a right-to-left layout.</p>
 
 <h2>Deleting your account</h2>
-<p>Go to <strong>Profile → Delete account</strong>. This permanently removes your account, profile, saved events and RSVPs. You can also email us and we’ll do it for you. See our <a href="/privacy/">Privacy Policy</a> for details.</p>
+<p>Go to <strong>Profile → Delete account</strong>. This permanently removes your account, profile, saved events and RSVPs, your circle, plans, votes and Pulse tips. You can also email us and we’ll do it for you. See our <a href="/privacy/">Privacy Policy</a> for details.</p>
 
 <h2>Featuring your business</h2>
 <p>See <a href="/advertise/">For businesses</a>.</p>

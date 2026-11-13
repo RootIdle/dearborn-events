@@ -96,7 +96,7 @@ write(
 if (cfg.appleTeamId) {
   write(
     '.well-known/apple-app-site-association',
-    JSON.stringify({ applinks: { details: [{ appIDs: [`${cfg.appleTeamId}.${cfg.bundleId}`], components: ['/e/*', '/event/*', '/events/*', '/plans/*', '/posts/*', '/collections/*'].map((p) => ({ '/': p })) }] } }, null, 2),
+    JSON.stringify({ applinks: { details: [{ appIDs: [`${cfg.appleTeamId}.${cfg.bundleId}`], components: ['/e/*', '/event/*', '/events/*', '/plans/*', '/posts/*', '/collections/*', '/i/*'].map((p) => ({ '/': p })) }] } }, null, 2),
   );
 }
 

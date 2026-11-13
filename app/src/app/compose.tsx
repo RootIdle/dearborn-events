@@ -6,7 +6,7 @@
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,6 +28,10 @@ export default function Compose() {
   const { isRTL } = useI18n();
   const { profile, user } = useAuth();
   const { event, moment } = useLocalSearchParams<{ event?: string; moment?: string }>();
+  // Circle posts and Moments are gone (the Circle is Pulse tips and plans now); this only posts to an event wall.
+  useEffect(() => {
+    if (!event) router.replace('/circle');
+  }, [event]);
   const [body, setBody] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

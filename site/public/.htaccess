@@ -14,6 +14,9 @@ ErrorDocument 404 /404.html
   # Shareable event links: /e/<uuid> → e.php
   RewriteRule ^e/([0-9a-fA-F-]{36})/?$ e.php?id=$1 [L,QSA]
 
+  # Circle invite links: /i/<code> → i.php
+  RewriteRule ^i/([A-Za-z0-9]{8})/?$ i.php?code=$1 [L,QSA]
+
   # Settings file is only for PHP includes
   RewriteRule ^config\.php$ - [F]
 

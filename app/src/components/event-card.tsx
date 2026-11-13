@@ -272,7 +272,7 @@ export function TrendCard({ event, label, friends }: { event: EventItem; label: 
       onPress={() => openEvent(event.id)}
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${title}. ${whenLine(event)}`}
-      style={({ pressed }) => [styles.live, { width: 260, paddingVertical: 10, backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [styles.live, { width: 260, flex: 1, paddingVertical: 10, backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
       <Poster event={event} style={{ width: 46, height: 46, borderRadius: 12 }} rounded={false} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="eyebrow" color="accentText" numberOfLines={1}>

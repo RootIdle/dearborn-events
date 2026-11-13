@@ -1,6 +1,6 @@
 /**
  * Event detail (docs/v2-spec 03, design/reference/Event.dc.html): poster hero, host, When / Where / Entry,
- * banners (Date TBA, changed, cancelled, ended), About, dates, Who's going with "Go with your crew", Vibe check,
+ * your circle (who's going, Ask my circle), banners (Date TBA, changed, cancelled, ended), About, dates, Who's going, Pulse here,
  * Getting there, Event wall, organizer, similar events, and the Interested / I'm going bar.
  * Anything the source didn't say (events.needs) reads "Details coming soon", never a guess.
  */
@@ -12,12 +12,14 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CheckInCard } from '@/components/check-in-card';
+import { CircleStrip, PulseHere } from '@/components/circle-strip';
+import { ImageViewer } from '@/components/image-viewer';
 import { LikeButton } from '@/components/like-button';
 import { Collapse } from '@/components/collapse';
 import { EnTag, EventRow, Poster, priceDetailOf } from '@/components/event-card';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
 import { Text } from '@/components/themed-text';
-import { AvatarStack, Button, Card, IconButton, Pill, SectionHeader } from '@/components/ui';
+import { Button, Card, IconButton, Pill } from '@/components/ui';
 import { VenueMap } from '@/components/venue-map';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
@@ -43,6 +45,7 @@ export default function EventDetailScreen() {
   const { statuses, setStatus, version } = useSaved();
   const { user, profile } = useAuth();
   const [expanded, setExpanded] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [allDates, setAllDates] = useState(false);
 
   const { data, loading, error, refresh, reload } = useAsync(async () => {
@@ -148,8 +151,12 @@ export default function EventDetailScreen() {
         {/* Hero */}
         <Poster event={event} style={{ height: HERO + insets.top }} rounded={false}>
           <View style={[styles.heroShade, event.image_url && { backgroundColor: 'rgba(11,16,32,0.5)' }]} />
-          <View style={[styles.heroBody, { paddingTop: insets.top + 8 }]}>
-            <View style={styles.topBar}>
+          {/* Tap the photo (anywhere but the buttons) to see all of it. */}
+          {event.image_url ? (
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setPhotoOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={t('common.viewPhoto')} />
+          ) : null}
+          <View style={[styles.heroBody, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
+            <View style={styles.topBar} pointerEvents="box-none">
               <IconButton icon="chevron.backward" label={t('onboarding.back')} tone="overlay" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={[styles.heartPill, { backgroundColor: 'rgba(11,16,32,0.55)' }]}>
@@ -166,7 +173,7 @@ export default function EventDetailScreen() {
                 ) : null}
               </View>
             </View>
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 10 }} pointerEvents="none">
               {heroChip ? <Pill kind="accent" label={heroChip} /> : null}
               <Text variant="display" style={{ color: event.image_url ? '#FFFFFF' : p.ink }} accessibilityRole="header">
                 {text.title}
@@ -174,8 +181,12 @@ export default function EventDetailScreen() {
             </View>
           </View>
         </Poster>
+        {event.image_url ? <ImageViewer uri={event.image_url} label={text.title} visible={photoOpen} onClose={() => setPhotoOpen(false)} /> : null}
 
         <View style={styles.body}>
+          {/* Your circle: who's going, and Ask my circle */}
+          {attendable && !tba ? <CircleStrip eventId={event.id} canPlan={!ended && !cancelled} /> : null}
+
           {/* Banners */}
           {cancelled ? <Banner tone="danger" icon="xmark.octagon.fill" text={t('ev.cancelledBanner')} /> : null}
           {!cancelled && ended ? <Banner tone="muted" icon="clock.badge.checkmark" text={t('ev.endedBanner')} /> : null}
@@ -256,13 +267,13 @@ export default function EventDetailScreen() {
           <GoodToKnow event={event} priceLine={priceLine} registration={facts.registration} details={details} />
 
           {/* Who's going */}
-          {attendable && !tba ? <WhoIsGoing event={event} social={social} /> : null}
+          {attendable && !tba ? <WhoIsGoing event={event} /> : null}
 
           {/* Check in (on now, with an RSVP) */}
           {attendable && rsvp && social?.live ? <CheckInCard eventId={event.id} checkedIn={social.checkedIn} onChange={reload} /> : null}
 
-          {/* Vibe check */}
-          {attendable && !tba && next && isLiveOrToday(next) ? <VibeCheck social={social} /> : null}
+          {/* Pulse here: tips from people on the ground */}
+          {attendable && !tba ? <PulseHere eventId={event.id} live={!!next && isLiveOrToday(next) && !cancelled} /> : null}
 
           {/* Getting there */}
           {!tba ? <GettingThere event={event} /> : null}
@@ -480,73 +491,15 @@ function saleLines(e: EventItem): string[] {
   return lines;
 }
 
-function WhoIsGoing({ event, social }: { event: EventItem; social?: EventSocial }) {
-  const p = useTheme();
-  const { user } = useAuth();
-  const friends = social?.friends ?? [];
+function WhoIsGoing({ event }: { event: EventItem }) {
+  if (!event.going && !event.interested) return null;
   return (
-    <Card style={{ gap: 16 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Text variant="section">{t('ev.whosGoing')}</Text>
-        {event.going || event.interested ? (
-          <Text variant="caption" color="muted">
-            {[event.going ? t('cards.going', { count: event.going }) : null, event.interested ? t('cards.interested', { count: event.interested }) : null].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
-      </View>
-      {friends.length ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <AvatarStack people={friends} extra={Math.max(0, (social?.friendCount ?? 0) - friends.length)} size={36} />
-          <Text variant="small" color="soft" style={{ flex: 1 }}>
-            {t('ev.friendsGoing', { count: social?.friendCount ?? friends.length })}
-          </Text>
-        </View>
-      ) : (
-        <Text variant="small" color="muted">
-          {user ? t('ev.noFriends') : t('ev.signInFriends')}
-        </Text>
-      )}
-      <Pressable
-        onPress={() => (user ? startPlan(event.id) : router.push('/sign-in'))}
-        accessibilityRole="button"
-        style={({ pressed }) => [styles.crew, { borderColor: p.line2, opacity: pressed ? 0.85 : 1 }]}>
-        <View style={[styles.crewIcon, { backgroundColor: p.accent }]}>
-          <SymbolView name="person.3.fill" tintColor={p.onAccent} size={18} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyStrong">{t('ev.crewTitle')}</Text>
-          <Text variant="caption" color="muted">
-            {t('ev.crewSub')}
-          </Text>
-        </View>
-        <SymbolView name="chevron.forward" tintColor={p.muted} size={13} />
-      </Pressable>
+    <Card style={{ gap: 6 }}>
+      <Text variant="section">{t('ev.whosGoing')}</Text>
+      <Text variant="small" color="muted">
+        {[event.going ? t('cards.going', { count: event.going }) : null, event.interested ? t('cards.interested', { count: event.interested }) : null].filter(Boolean).join(' · ')}
+      </Text>
     </Card>
-  );
-}
-
-function VibeCheck({ social }: { social?: EventSocial }) {
-  const v = social?.vibe;
-  return (
-    <View style={{ gap: 12 }}>
-      <SectionHeader title={t('ev.vibe')} live />
-      {v ? (
-        <>
-          <Text variant="caption" color="muted" style={{ marginTop: -6 }}>
-            {t('ev.vibeFrom', { count: v.reports, time: v.ago })}
-          </Text>
-          <View style={styles.tiles}>
-            <Tile label={t('ev.crowd')} title={v.crowd} />
-            <Tile label={t('ev.line')} title={v.line} />
-            <Tile label={t('ev.energy')} title={v.energy} />
-          </View>
-        </>
-      ) : (
-        <Text variant="small" color="muted">
-          {t('ev.vibeNotEnough')}
-        </Text>
-      )}
-    </View>
   );
 }
 

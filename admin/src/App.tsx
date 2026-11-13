@@ -10,11 +10,12 @@ import { SubmissionsPage } from './pages/Submissions';
 import { EventsPage } from './pages/Events';
 import { PromotionsPage } from './pages/Promotions';
 import { ReviewPage } from './pages/Review';
+import { ModerationPage } from './pages/Moderation';
 import { SettingsPage } from './pages/Settings';
 import { countUpcomingQueue } from './queue';
 import { errorText, supabase } from './supabase';
 
-const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', submissions: 'Submissions', messages: 'Messages', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
+const PAGES = { dashboard: 'Dashboard', insights: 'Insights', review: 'Review queue', moderation: 'Circle moderation', submissions: 'Submissions', messages: 'Messages', events: 'Events', promotions: 'Promotions', alerts: 'City alerts', notifications: 'Notifications', settings: 'Settings' } as const;
 export type PageKey = keyof typeof PAGES;
 
 /** Signed out after this long without activity in any open portal tab. */
@@ -177,6 +178,7 @@ function Shell({ email }: { email: string }) {
         {page === 'dashboard' && <Dashboard go={go} />}
         {page === 'insights' && <InsightsPage />}
         {page === 'review' && <ReviewPage onChange={refreshPending} />}
+        {page === 'moderation' && <ModerationPage />}
         {page === 'submissions' && <SubmissionsPage onChange={refreshPending} />}
         {page === 'messages' && <MessagesPage onChange={refreshPending} />}
         {page === 'events' && <EventsPage />}

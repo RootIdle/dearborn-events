@@ -14,8 +14,8 @@ import { supabase } from '@/lib/supabase';
 
 export type Person = { id: string; name: string; username: string | null; avatar_url: string | null };
 
-function fail(error: { message: string } | null) {
-  if (error) throw new Error(error.message);
+function fail(error: { message: string; hint?: string | null } | null) {
+  if (error) throw Object.assign(new Error(error.message), { hint: error.hint ?? null });
 }
 
 async function signedIn(): Promise<boolean> {
@@ -173,7 +173,7 @@ export type Plan = {
   is_owner: boolean;
   teen: boolean;
   options: PlanOption[];
-  members: (Person & { joined: boolean; status?: RollStatus | null; status_at?: string | null; me?: boolean })[];
+  members: (Person & { joined: boolean; reply?: 'in' | 'late' | 'out' | null; status?: RollStatus | null; status_at?: string | null; me?: boolean })[];
   rides: Ride[];
 };
 export type PlanSummary = {

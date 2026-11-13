@@ -1,6 +1,7 @@
 /**
- * New crew plan: a title, 1 to 3 events (the one it started from, plus any from search), when voting closes,
+ * New crew plan: a title, 1 to 4 events (the one it started from, plus any from search), when voting closes,
  * and which friends to invite. Votes start at 0.
+ * With ?addTo=<plan id> it is "Add an event from Explore" for an open plan: pick one and it joins the vote.
  */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -19,6 +20,7 @@ import { t, useI18n } from '@/i18n';
 import { eventFacts, eventText, getEvent, getEvents, getTrendingRanked, onePerTitle, type EventItem } from '@/lib/api';
 import { whenLine } from '@/lib/dates';
 import { createPlan, getMyPeople } from '@/lib/social';
+import { addPlanOption } from '@/lib/pulse';
 import { showFailure } from '@/lib/failure';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/lib/theme';
@@ -67,7 +69,7 @@ export default function NewPlan() {
   const p = useTheme();
   const insets = useSafeAreaInsets();
   const { isRTL } = useI18n();
-  const { event: startId } = useLocalSearchParams<{ event?: string }>();
+  const { event: startId, addTo } = useLocalSearchParams<{ event?: string; addTo?: string }>();
   const [title, setTitle] = useState('');
   const [options, setOptions] = useState<EventItem[]>([]);
   const [closes, setCloses] = useState<(typeof CLOSES)[number]['key']>('1d');
@@ -95,9 +97,13 @@ export default function NewPlan() {
     return onePerTitle(await getEvents({ from: now, to: new Date(now.getTime() + 300 * 86_400_000), search: term, kinds: ['event'], limit: 30 })).slice(0, 8);
   }, [term]);
   const chosen = new Set(options.map((o) => o.id));
-  const allowLeave = useConfirmLeave(!!title.trim() || invite.length > 0 || options.length > (startId ? 1 : 0));
+  const allowLeave = useConfirmLeave(!addTo && (!!title.trim() || invite.length > 0 || options.length > (startId ? 1 : 0)));
   const add = (e: EventItem) => {
-    setOptions((o) => [...o, e].slice(0, 3));
+    if (addTo) {
+      addPlanOption(addTo, e.id).then(() => router.back(), showFailure);
+      return;
+    }
+    setOptions((o) => [...o, e].slice(0, 4));
     setQ('');
     setTerm('');
   };
@@ -119,8 +125,10 @@ export default function NewPlan() {
   const inputStyle = [styles.input, { backgroundColor: p.card, borderColor: p.line, color: p.text, textAlign: isRTL ? ('right' as const) : ('left' as const), fontFamily: fontFamilyFor(500, isRTL) }];
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: p.bg }}>
-      <Stack.Screen options={{ title: t('plan.new') }} />
+      <Stack.Screen options={{ title: addTo ? t('cir.addEvent') : t('plan.new') }} />
       <ScrollView contentContainerStyle={{ padding: Spacing.gutter, gap: 14, paddingBottom: 140 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic">
+        {addTo ? null : (
+        <>
         <View style={{ gap: 4 }}>
           <Text variant="section">{t('plan.nameLabel')}</Text>
           <Text variant="small" color="muted">
@@ -147,7 +155,9 @@ export default function NewPlan() {
             }
           />
         ))}
-        {options.length < 3 ? (
+        </>
+        )}
+        {addTo || options.length < 4 ? (
           <View style={{ gap: 10 }}>
             <View style={[styles.search, { backgroundColor: p.card, borderColor: p.line }]}>
               <SymbolView name="magnifyingglass" tintColor={p.muted} size={17} />
@@ -187,6 +197,8 @@ export default function NewPlan() {
           </View>
         ) : null}
 
+        {addTo ? null : (
+        <>
         <View style={{ gap: 4 }}>
           <Text variant="section">{t('plan.decideBy')}</Text>
           <Text variant="small" color="muted">
@@ -221,10 +233,14 @@ export default function NewPlan() {
         ) : (
           <Button label={t('home.findFriends')} variant="ghost" icon="person.badge.plus" onPress={() => router.push('/friends')} />
         )}
+        </>
+        )}
       </ScrollView>
+      {addTo ? null : (
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: p.bg, borderTopColor: p.line }]}>
         <Button label={t('plan.create')} onPress={create} loading={busy} disabled={!options.length} style={{ flex: 1 }} />
       </View>
+      )}
     </KeyboardAvoidingView>
   );
 }

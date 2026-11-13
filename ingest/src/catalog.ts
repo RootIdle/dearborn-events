@@ -4,7 +4,7 @@
  *
  * Reviewed by hand. Every fact here was checked against the organizer's own site or a
  * reliable source (Oct 2026); keep it that way. Copy voice: short and playful, no em dashes.
- * Images must come from the organizer's own website (never stock photos).
+ * Images come from the organizer's own website first; STOCK_IMAGES (CC0) only fill in when an event has none.
  * Instagram handles are the ones linked from each organizer's own website.
  *
  * `npm run enrich` applies this to upcoming events (see enrich.ts).
@@ -677,6 +677,12 @@ export function kindOf(title: string, categorySlug: string | null, sourceSlug: s
 /** Event series and days of the year that need no organizer. Matched against the title. */
 export const SERIES: Series[] = [
   {
+    // The city's own Wanderlights page (dearborn.gov/wanderlights), Nov 2026.
+    match: /wanderlights/i,
+    image: 'https://dearborn.gov/sites/default/files/styles/block_card_image/public/2026-10/DW25-13_websize.jpg',
+    story: {},
+  },
+  {
     match: /nutcracker/i,
     story: {
       why: 'Sugar Plum season is officially here.',
@@ -924,6 +930,63 @@ export const HOLIDAY_IMAGES: { match: RegExp; image: string; license: string }[]
   { match: /first day of fall|fall begins|first day of autumn/i, image: 'https://live.staticflickr.com/4492/37340422850_9d7e8303df_b.jpg', license: 'CC0 · https://www.flickr.com/photos/151415985@N06/37340422850' },
   { match: /daylight saving/i, image: 'https://live.staticflickr.com/7731/17623616424_2c26dac516_b.jpg', license: 'CC0 · https://www.flickr.com/photos/132795455@N08/17623616424' },
 ];
+
+/**
+ * Stock photos by category, for events that still have no image after the feed, the catalog and the
+ * event's own page (see enrich.ts). All CC0 from Wikimedia Commons (Unsplash mirrors and Dearborn photos),
+ * so no credit line is needed. Copied into our bucket. Events in a series always get the same one.
+ */
+export const STOCK_IMAGES: Record<string, { image: string; license: string }[]> = {
+  entertainment: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cheering_concertgoers_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Cheering_concertgoers_(Unsplash).jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Front_row_audience_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Front_row_audience_(Unsplash).jpg' },
+  ],
+  festivals: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Farmer%27s_Market_Produce_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Farmer%27s_Market_Produce_(Unsplash).jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Produce%2C_Farmers%27_Market_-_Twickenham_-_London%2C_UK_-_DSC07025.jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Produce%2C_Farmers%27_Market_-_Twickenham_-_London%2C_UK_-_DSC07025.jpg' },
+  ],
+  'arts-culture': [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/789_art_museum_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:789_art_museum_(Unsplash).jpg' },
+  ],
+  family: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Children_playing_by_the_map_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Children_playing_by_the_map_(Unsplash).jpg' },
+  ],
+  'sports-rec': [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Wanna_play%3F_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Wanna_play%3F_(Unsplash).jpg' },
+  ],
+  library: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Library_Books_Bookshelves_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Library_Books_Bookshelves_(Unsplash).jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Smiling_in_the_library_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Smiling_in_the_library_(Unsplash).jpg' },
+  ],
+  seniors: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Coffee_in_Montreal_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Coffee_in_Montreal_(Unsplash).jpg' },
+  ],
+  community: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Golden_park_trees_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Golden_park_trees_(Unsplash).jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Autumn_park_path_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Autumn_park_path_(Unsplash).jpg' },
+  ],
+  'faith-culture': [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Golden_park_trees_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Golden_park_trees_(Unsplash).jpg' },
+  ],
+  'food-help': [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Produce%2C_Farmers%27_Market_-_Twickenham_-_London%2C_UK_-_DSC07025.jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Produce%2C_Farmers%27_Market_-_Twickenham_-_London%2C_UK_-_DSC07025.jpg' },
+  ],
+  elections: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arnaud_Jaegers_2017-05-07_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Arnaud_Jaegers_2017-05-07_(Unsplash).jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/UK_Polling_Booth_2011.JPG?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:UK_Polling_Booth_2011.JPG' },
+  ],
+  'city-services': [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dearborn%2C_Michigan_skyline.jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Dearborn%2C_Michigan_skyline.jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Metro_Detroit_from_Dearborn_2022.jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Metro_Detroit_from_Dearborn_2022.jpg' },
+  ],
+  government: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Large_meeting_room_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Large_meeting_room_(Unsplash).jpg' },
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Chairs_in_a_meeting_room_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Chairs_in_a_meeting_room_(Unsplash).jpg' },
+  ],
+  default: [
+    { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dearborn%2C_Michigan_skyline.jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Dearborn%2C_Michigan_skyline.jpg' },
+  ],
+};
 
 export type FacilityHours = {
   /** Open periods per weekday (0 = Sunday), 24-hour Dearborn time. A missing day is closed. */

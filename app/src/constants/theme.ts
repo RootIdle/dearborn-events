@@ -58,6 +58,21 @@ export const Swatch = {
   alert: '#FF5A3C',
 } as const;
 
+/**
+ * The Circle's tokens (Social Circle Changes/circle/design/tokens.json): brand teal and amber, ink, surfaces.
+ * Sizes follow the same file: 12pt caps labels, 13pt captions, 16pt body, 18pt subtitles, 28/34 screen title;
+ * spacing 8/16/24/40; radius 8 (chips), 16 (cards, buttons), full (pills, avatars). Text stays in Roboto.
+ */
+export const CircleTokens = {
+  light: { teal: '#0e4a5c', amber: '#f2a93b', ink: '#12232b', inkMuted: '#4f6670', surface: '#ffffff', tint: '#e8f1f3', onBrand: '#ffffff' },
+  dark: { teal: '#2f8aa3', amber: '#f2a93b', ink: '#eef4f6', inkMuted: '#a7bcc3', surface: '#0b1a20', tint: '#16303a', onBrand: '#0b1a20' },
+  /** Text on amber is always the light ink, in both modes. */
+  onAmber: '#12232b',
+  space: { s2: 8, s4: 16, s6: 24, s10: 40 },
+  radius: { sm: 8, md: 16, full: 9999 },
+  type: { title: { fontSize: 28, lineHeight: 34 }, subtitle: { fontSize: 18, lineHeight: 24 }, body: { fontSize: 16, lineHeight: 24 }, caption: { fontSize: 13, lineHeight: 18 }, label: { fontSize: 12, lineHeight: 16, letterSpacing: 0.5 } },
+} as const;
+
 const CATEGORY_POSTER: Record<string, string> = {
   entertainment: '#B8A4FF',
   festivals: '#FFC145',

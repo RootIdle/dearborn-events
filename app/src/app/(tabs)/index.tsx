@@ -11,22 +11,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EventRow, friendsLine, HeroCard, LiveCard, TrendCard, type FriendsGoing } from '@/components/event-card';
+import { EventRow, HeroCard, LiveCard, TrendCard } from '@/components/event-card';
 import { SeasonArt, bannerColors } from '@/components/season-art';
 import { WeatherChip } from '@/components/weather-chip';
 import { FallingLeaves } from '@/components/falling-leaves';
 import { Text } from '@/components/themed-text';
-import { AvatarStack, Button, Card, Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
+import { Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
 import { App } from '@/constants/app';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
 import {
 
-  eventText,
   getDateTba,
   getEvents,
-  getEventsByIds,
   getLiveNow,
   isPast,
   getPicks,
@@ -40,7 +38,7 @@ import {
 import { useAuth } from '@/lib/auth';
 import { asOfNextDate, dayRange, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
-import { getCircleFeed, getFriendsGoing } from '@/lib/social';
+import { getFriendsGoing } from '@/lib/social';
 import { bannerText, useSeason, useTheme, type ServerTheme } from '@/lib/theme';
 import { useUnreadActivity } from '@/lib/activity-feed';
 
@@ -88,10 +86,8 @@ export default function HomeScreen() {
       ...boosts.map((x) => ({ event: x.event, promotionId: x.promotionId })),
       ...ranked.filter((r) => !seen.has(r.event.id)).map((r) => ({ event: r.event, rank: r.rank })),
     ].slice(0, 6);
-    const feed = await getCircleFeed().catch(() => []);
-    const circleIds = [...new Set(feed.filter((f) => f.kind === 'going' && f.event_id).map((f) => f.event_id as string))].slice(0, 3);
-    const [friends, circleEvents] = await Promise.all([getFriendsGoing([...trending.map((r) => r.event.id), ...circleIds]), getEventsByIds(circleIds)]);
-    return { live, trending, tba, friends, circleEvents: circleEvents.filter((e) => !isPast(e)) };
+    const friends = await getFriendsGoing(trending.map((r) => r.event.id));
+    return { live, trending, tba, friends };
   }, [theme.season, lang, user?.id ?? null]);
   // Sponsored spots on screen count as a view in the sponsor's report (one per person per day, server side).
   const shownPromos = (top.data?.trending ?? []).flatMap((s) => (s.promotionId ? [s.promotionId] : [])).join(',');
@@ -244,7 +240,6 @@ export default function HomeScreen() {
       {chip === 'forYou' ? <SeasonBanner theme={theme} art={art} /> : null}
 
       {/* Your circle */}
-      {chip === 'forYou' ? <CircleSection friends={top.data?.friends} events={top.data?.circleEvents ?? []} /> : null}
 
       {/* Picks for you */}
       {chip === 'forYou' ? (
@@ -367,53 +362,6 @@ function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {
   );
 }
 
-function CircleSection({ friends, events }: { friends?: Map<string, FriendsGoing>; events: EventItem[] }) {
-  const p = useTheme();
-  const { user } = useAuth();
-  const going = events.filter((e) => friends?.get(e.id)?.count);
-  return (
-    <View style={styles.section}>
-      <Card style={{ marginHorizontal: Spacing.gutter, gap: Spacing.three }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text variant="section">{t('home.circleGoing')}</Text>
-          <Pressable onPress={() => router.navigate('/circle')} accessibilityRole="button" hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text variant="smallStrong" color="accentText">
-              {t('common.seeAll')}
-            </Text>
-          </Pressable>
-        </View>
-        {going.length ? (
-          going.map((e) => {
-            const f = friends!.get(e.id)!;
-            return (
-              <Pressable key={e.id} onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })} accessibilityRole="button" style={styles.circleRow}>
-                <AvatarStack people={f.people} extra={Math.max(0, f.count - f.people.length)} size={30} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text variant="smallStrong" numberOfLines={2}>
-                    {eventText(e).title}
-                  </Text>
-                  <Text variant="caption" style={{ color: p.teal, fontWeight: 600 }} numberOfLines={1}>
-                    {friendsLine(f)}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })
-        ) : (
-          <Text variant="small" color="muted">
-            {user ? t('home.circleEmpty') : t('ev.signInFriends')}
-          </Text>
-        )}
-        <Button
-          label={user ? t('home.startPlan') : t('me.signIn')}
-          onPress={() => (user ? router.push('/plans/new') : router.push('/sign-in'))}
-          style={{ backgroundColor: p.accent }}
-        />
-      </Card>
-    </View>
-  );
-}
-
 function TbaSection({ events }: { events: EventItem[] }) {
   const p = useTheme();
   const { statuses, setStatus } = useSaved();
@@ -460,6 +408,5 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 10, padding: 24, borderRadius: Radius.xl },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  circleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   notify: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

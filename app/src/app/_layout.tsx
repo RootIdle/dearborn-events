@@ -76,6 +76,9 @@ function AppNavigator() {
               <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
               <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
+              <Stack.Screen name="tip" options={{ presentation: 'modal', headerShown: false }} />
+              <Stack.Screen name="pulse" options={{ title: t('cir.pulseAll') }} />
+              <Stack.Screen name="i/[code]" options={{ title: t('cir.title'), presentation: 'modal' }} />
               <Stack.Screen name="edit-profile" options={{ title: t('me.editProfile'), presentation: 'modal' }} />
             </Stack>
             <LaunchDrive dark={p.dark} onDone={launched} />

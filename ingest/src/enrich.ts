@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
-import { DEARBORN_FACTS, EVENT_OVERRIDES, VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, TEXT_FIXES, type Story } from './catalog.js';
+import { DEARBORN_FACTS, EVENT_OVERRIDES, VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, STOCK_IMAGES, TEXT_FIXES, type Story } from './catalog.js';
 import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
@@ -69,6 +69,41 @@ async function geocode(address: string): Promise<{ lat: number; lng: number } | 
   } catch {
     return null;
   }
+}
+
+/** Pages whose preview image is the site's logo or a login wall, never the event (the city calendar, Facebook, Instagram). */
+const NO_PAGE_IMAGE = /(^|\.)(dearborn\.gov|cityofdearborn\.org|facebook\.com|fb\.me|instagram\.com)$/i;
+const STOCK_URLS = new Set(Object.values(STOCK_IMAGES).flat().map((s) => s.image));
+
+/** The photo an event's own web page shares for link previews (og:image / twitter:image), or null. */
+async function pageImage(url: string, cache: Map<string, string | null>): Promise<string | null> {
+  if (cache.has(url)) return cache.get(url)!;
+  let found: string | null = null;
+  try {
+    if (!NO_PAGE_IMAGE.test(new URL(url).hostname)) {
+      const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: AbortSignal.timeout(15_000) });
+      const html = res.ok ? (await res.text()).slice(0, 300_000) : '';
+      const meta = (name: string) =>
+        html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)`, 'i'))?.[1] ??
+        html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${name}["']`, 'i'))?.[1];
+      const raw = meta('og:image') ?? meta('og:image:url') ?? meta('twitter:image');
+      // A logo, icon or placeholder says nothing about the event.
+      if (raw && !/logo|favicon|icon|placeholder|default|blank|spacer/i.test(raw)) found = new URL(raw.replace(/&amp;/g, '&'), res.url || url).href;
+    }
+  } catch {
+    found = null;
+  }
+  cache.set(url, found);
+  return found;
+}
+
+/** A stock photo for the event's category; a series (same title) always gets the same one. */
+function stockImage(e: Pick<Row, 'title' | 'category'>): string {
+  const list = STOCK_IMAGES[e.category?.slug ?? ''] ?? STOCK_IMAGES.default;
+  const key = e.title.toLowerCase().replace(/[^a-z]+/g, '');
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return list[h % list.length].image;
 }
 
 const where = (e: Row) => [e.venue?.name, e.venue?.address, e.location_text].filter(Boolean).join(' ');
@@ -360,6 +395,7 @@ export async function enrich(db: SupabaseClient) {
 
   // 3 + 4. Organizer, story, image
   const images = new Map<string, string | null>();
+  const pages = new Map<string, string | null>();
   let withStory = 0;
   let withImage = 0;
   const usedFacts = new Set<string>();
@@ -368,8 +404,15 @@ export async function enrich(db: SupabaseClient) {
     // Where it shows: Discover (events) or only the City tab (notices, observances).
     const kind = kindOf(e.title, e.category?.slug ?? null, e.source.slug);
     if (e.source.slug === 'admin' || kind !== e.kind || important.has(e.id) !== e.important) await db.from('events').update({ kind, important: important.has(e.id) }).eq('id', e.id);
-    // Added in the admin portal: written by hand, so no catalog story or text cleanup.
-    if (e.source.slug === 'admin') continue;
+    // Added in the admin portal: written by hand, so no catalog story or text cleanup. Still never without a photo.
+    if (e.source.slug === 'admin') {
+      if (!e.image_url) {
+        const origin = stockImage(e);
+        const stored = await storeImage(db, origin, images);
+        if (stored) await db.from('events').update({ image_url: stored, image_source: 'organizer', image_origin_url: origin }).eq('id', e.id);
+      }
+      continue;
+    }
     // A series organizer (e.g. the Symphony) beats the venue whose feed listed it.
     const organizer =
       ORGANIZERS.find((o) => o.match?.test(e.title)) ??
@@ -420,7 +463,14 @@ export async function enrich(db: SupabaseClient) {
 
     // City banners are already ours; otherwise use the feed's image, then the catalog's.
     // A holiday's photo comes from the catalog, so changing it there changes it here.
-    const origin = e.image_source === 'city' ? null : ((kind === 'observance' && image) || (e.image_origin_url ?? image));
+    // Still nothing: the photo the event's own page shares (its website or ticket page), then a stock photo.
+    // A stock photo is only a stand-in, so a real one replaces it as soon as one turns up.
+    const own = e.image_origin_url && !STOCK_URLS.has(e.image_origin_url) ? e.image_origin_url : null;
+    let origin = e.image_source === 'city' ? null : ((kind === 'observance' && image) || (own ?? image));
+    if (!origin && !(e.image_source === 'city' && e.image_url)) {
+      for (const u of [e.ticket_url, e.url]) if (!origin && u) origin = await pageImage(u, pages);
+      origin ??= stockImage(e);
+    }
     if (origin && (e.image_source !== 'organizer' || !e.image_url || e.image_origin_url !== origin || !e.image_url.includes(BUCKET))) {
       const stored = await storeImage(db, origin, images);
       if (stored) Object.assign(patch, { image_url: stored, image_source: 'organizer', image_origin_url: origin });

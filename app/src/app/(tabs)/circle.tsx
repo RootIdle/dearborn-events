@@ -1,53 +1,49 @@
 /**
- * Circle: you and your friends, laid out like a social feed.
- *   Header     title, find friends, new post
- *   Tabs       Feed, Plans, Friends (with a count when requests are waiting)
- *   Feed       "What's on your mind?" with Photo / Plan / Friends shortcuts, Moments as story cards (photos that
- *              disappear after 24 hours), then friends' posts and activity, edge to edge.
- * Only friends see what you post. With no friends yet, the feed shows how Circle works. Reloads on return.
+ * The Circle (Social Circle Changes/circle/HANDOFF.md §2.1), top to bottom:
+ *   Header          "Circle", caption, Invite (shares a link)
+ *   Dearborn Pulse  the 3 most useful live tips (confirmed first, then newest), See all, Share a tip. Everyone sees it.
+ *   Your circle     avatars (amber ring: has a plan this weekend), Invite disc, "X of your Y are going out"
+ *   Plans           open plans with inline votes; the chevron opens the plan
+ *   Circle activity the last 3 things your people did
+ *   Guide level     tips of yours that 3+ people confirmed this month
+ * Reloads when you come back to it. Colors, sizes and spacing come from the Circle tokens.
  */
-import { Image } from 'expo-image';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PersonAvatar, PersonRow } from '@/components/person-row';
-import { PlansList } from '@/components/plans-list';
-import { FeedCard } from '@/components/post-card';
+import { PersonAvatar } from '@/components/person-row';
+import { TipCard } from '@/components/pulse-card';
 import { Text } from '@/components/themed-text';
-import { Button, IconButton, Skeleton, StateMessage } from '@/components/ui';
-import { Radius, Spacing, Swatch } from '@/constants/theme';
+import { Skeleton, StateMessage } from '@/components/ui';
+import { CircleTokens } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t } from '@/i18n';
-import { getEventsByIds, isPast } from '@/lib/api';
+import { eventText, getEventsByIds, type EventItem } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { attempt } from '@/lib/failure';
-import { blockUser, getCircleFeed, getMyPeople, momentUrl, removeFriend, type FeedItem, type Person } from '@/lib/social';
-import { useTheme } from '@/lib/theme';
+import { useCircleColors } from '@/lib/circle-theme';
+import { showFailure } from '@/lib/failure';
+import { closesLabel, getCircleHome, getPulse, guideLevel, shareInvite, type CircleActivity, type CircleHome, type CirclePlan } from '@/lib/pulse';
+import { votePlan } from '@/lib/social';
 
-type Section = 'feed' | 'plans' | 'friends';
-
-const HOW_KEY = 'circle.how.dismissed';
+const T = CircleTokens;
 
 export default function CircleTab() {
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const p = useTheme();
+  const c = useCircleColors();
   const insets = useSafeAreaInsets();
-  const { user, profile } = useAuth();
-  const [section, setSection] = useState<Section>(tab === 'plans' ? 'plans' : tab === 'requests' ? 'friends' : 'feed');
+  const { user } = useAuth();
   const { data, loading, error, refreshing, refresh, reload } = useAsync(async () => {
-    const [feed, people] = await Promise.all([getCircleFeed(), getMyPeople()]);
-    const events = await getEventsByIds([...new Set(feed.map((f) => f.event_id).filter(Boolean) as string[])]);
-    const byId = new Map(events.map((e) => [e.id, e]));
-    // "Going to" an event that has already happened isn't news; leave those out.
-    const live = feed.filter((f) => !(f.kind === 'going' && f.event_id && (!byId.get(f.event_id) || isPast(byId.get(f.event_id)!))));
-    return { feed: live, people, events: byId };
+    const [tips, home] = await Promise.all([getPulse(null, 3), getCircleHome()]);
+    const ids = new Set<string>();
+    for (const pl of home?.plans ?? []) for (const o of pl.options) ids.add(o.event_id);
+    for (const a of home?.activity ?? []) if (a.event_id) ids.add(a.event_id);
+    const events = await getEventsByIds([...ids]);
+    return { tips, home, events: new Map(events.map((e) => [e.id, e])) };
   }, [user?.id ?? null]);
 
-  // Back from posting (or anywhere): show what's new without a pull.
+  // Back from sharing a tip or a plan: show what's new without a pull.
   const first = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -58,281 +54,267 @@ export default function CircleTab() {
       reload();
     }, [reload]),
   );
-  const [howHidden, setHowHidden] = useState(true);
-  useEffect(() => {
-    AsyncStorage.getItem(HOW_KEY)
-      .then((v) => setHowHidden(v === '1'))
-      .catch(() => setHowHidden(false));
-  }, []);
-  const hideHow = () => {
-    setHowHidden(true);
-    AsyncStorage.setItem(HOW_KEY, '1').catch(() => {});
-  };
 
-  const friends = data?.people.friends ?? [];
-  const incoming = data?.people.incoming ?? [];
-  const moments = (data?.feed ?? []).filter((f) => f.kind === 'moment');
-  const posts = (data?.feed ?? []).filter((f) => f.kind !== 'moment');
-  const me = { name: profile?.username ? `@${profile.username}` : (user?.email ?? ''), avatar_url: profile?.avatar_url ?? null };
+  const invite = () => (user ? shareInvite().catch(showFailure) : router.push('/sign-in'));
+  const home = data?.home ?? null;
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: p.bg }}
+      style={{ flex: 1, backgroundColor: c.surface }}
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.six }}
-      refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} /> : undefined}>
-      <View style={[styles.top, { backgroundColor: p.card }]}>
-        <View style={styles.titleRow}>
-          <Text variant="title" accessibilityRole="header">
-            {t('circle.title')}
+      contentContainerStyle={{ paddingTop: insets.top + T.space.s2, paddingBottom: T.space.s10, paddingHorizontal: T.space.s4, gap: T.space.s10 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.inkMuted} />}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={[T.type.title, { color: c.ink, fontWeight: 600 }]} accessibilityRole="header">
+            {t('cir.title')}
           </Text>
-          {user ? (
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <IconButton icon="magnifyingglass" label={t('circle.findFriends')} tone="card" onPress={() => router.push('/friends')} />
-              <IconButton icon="plus" label={t('circle.newPost')} tone="card" onPress={() => router.push('/compose')} />
-            </View>
-          ) : null}
+          <Text style={[T.type.caption, { color: c.inkMuted }]}>{t('cir.caption')}</Text>
         </View>
-        {user ? (
-          <View style={[styles.tabs, { borderBottomColor: p.line }]} accessibilityRole="tablist">
-            {(['feed', 'plans', 'friends'] as const).map((k) => (
-              <Pressable key={k} onPress={() => setSection(k)} accessibilityRole="tab" accessibilityState={{ selected: section === k }} style={styles.tab}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text variant="bodyStrong" style={{ color: section === k ? p.accentText : p.muted }}>
-                    {t(`circle.sections.${k}`)}
-                  </Text>
-                  {k === 'friends' && incoming.length ? (
-                    <View style={[styles.badge, { backgroundColor: p.live }]}>
-                      <Text variant="caption" style={{ color: '#FFFFFF', fontWeight: 700, fontSize: 11 }} maxFontSizeMultiplier={1}>
-                        {incoming.length}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <View style={[styles.underline, { backgroundColor: section === k ? p.accentText : 'transparent' }]} />
-              </Pressable>
-            ))}
+        <Pressable onPress={invite} accessibilityRole="button" accessibilityLabel={t('cir.inviteA11y')} style={({ pressed }) => [styles.invitePill, { backgroundColor: c.teal, opacity: pressed ? 0.85 : 1 }]}>
+          <SymbolView name="person.badge.plus" tintColor={c.onBrand} size={16} />
+          <Text style={[T.type.caption, { color: c.onBrand, fontWeight: 600 }]} numberOfLines={1}>
+            {t('cir.invite')}
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Dearborn Pulse */}
+      <View style={{ gap: T.space.s4 }}>
+        <View style={styles.sectionHead}>
+          <Text style={[T.type.subtitle, { color: c.ink, fontWeight: 600, flexShrink: 1 }]} accessibilityRole="header">
+            {t('cir.pulse')}
+          </Text>
+          <View style={[styles.badge, { backgroundColor: c.tint }]}>
+            <Text style={[T.type.label, { color: c.teal, fontWeight: 600 }]} maxFontSizeMultiplier={1.3}>
+              {t('cir.last3')}
+            </Text>
           </View>
-        ) : null}
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => router.push('/pulse')} accessibilityRole="button" style={styles.link}>
+            <Text style={[T.type.caption, { color: c.teal, fontWeight: 600 }]}>{t('common.seeAll')}</Text>
+          </Pressable>
+        </View>
+        {loading && !data ? (
+          <Skeleton height={150} radius={T.radius.md} />
+        ) : error && !data ? (
+          <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
+        ) : data?.tips.length ? (
+          data.tips.map((tip, i) => <TipCard key={tip.id} tip={tip} top={i === 0} />)
+        ) : (
+          <Text style={[T.type.body, { color: c.inkMuted }]}>{t('cir.pulseEmpty')}</Text>
+        )}
+        <Pressable onPress={() => (user ? router.push('/tip') : router.push('/sign-in'))} accessibilityRole="button" style={({ pressed }) => [styles.primary, { backgroundColor: c.teal, opacity: pressed ? 0.85 : 1 }]}>
+          <SymbolView name="plus.bubble.fill" tintColor={c.onBrand} size={18} />
+          <Text style={[T.type.body, { color: c.onBrand, fontWeight: 600 }]}>{t('cir.shareTip')}</Text>
+        </Pressable>
       </View>
 
       {!user ? (
-        <View style={{ padding: Spacing.gutter, gap: 16 }}>
-          <HowItWorks />
-          <Button label={t('me.signIn')} onPress={() => router.push('/sign-in')} />
+        <View style={[styles.card, { backgroundColor: c.tint, gap: T.space.s4 }]}>
+          <Text style={[T.type.body, { color: c.ink }]}>{t('cir.signedOut')}</Text>
+          <Pressable onPress={() => router.push('/sign-in')} accessibilityRole="button" style={({ pressed }) => [styles.primary, { backgroundColor: c.teal, opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={[T.type.body, { color: c.onBrand, fontWeight: 600 }]}>{t('me.signIn')}</Text>
+          </Pressable>
         </View>
-      ) : section === 'plans' ? (
-        <View style={{ paddingTop: 16 }}>
-          <PlansList />
-        </View>
-      ) : section === 'friends' ? (
-        <FriendsSection friends={friends} incoming={incoming} onChanged={reload} />
-      ) : (
-        <View style={{ gap: 8, paddingTop: 8 }}>
-          <Composer me={me} />
-          <Stories me={me} moments={moments} />
-          {incoming.length ? (
-            <Pressable onPress={() => setSection('friends')} accessibilityRole="button" style={[styles.requests, { backgroundColor: p.card }]}>
-              <View style={[styles.reqIcon, { backgroundColor: p.accent }]}>
-                <SymbolView name="person.badge.plus" tintColor={p.onAccent} size={18} />
-              </View>
-              <Text variant="bodyStrong" style={{ flex: 1 }}>
-                {t('circle.requestsWaiting', { count: incoming.length })}
-              </Text>
-              <SymbolView name="chevron.forward" tintColor={p.muted} size={13} />
-            </Pressable>
-          ) : null}
-          {loading && !data ? (
-            [0, 1].map((i) => <Skeleton key={i} height={260} radius={0} />)
-          ) : error && !data ? (
-            <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
-          ) : (
-            <>
-              {!friends.length && !howHidden ? (
-                <View style={{ paddingHorizontal: Spacing.gutter, paddingTop: 8 }}>
-                  <HowItWorks onDismiss={hideHow} />
-                </View>
-              ) : null}
-              {posts.map((item, i) => (
-                <FeedCard key={`${item.kind}-${item.ref ?? item.event_id}-${item.person.id}-${i}`} item={item} events={data!.events} onChanged={reload} />
-              ))}
-              {friends.length && !posts.length ? <StateMessage title={t('circle.quiet')} body={t('circle.quietSub')} icon="bubble.left.and.bubble.right" /> : null}
-            </>
-          )}
-        </View>
-      )}
+      ) : home ? (
+        <>
+          <YourCircle home={home} onInvite={invite} />
+          <Plans plans={home.plans} events={data!.events} onChange={reload} />
+          {home.activity.length ? <Activity items={home.activity} events={data!.events} /> : null}
+          <GuideCard home={home} />
+        </>
+      ) : loading ? (
+        <Skeleton height={220} radius={T.radius.md} />
+      ) : null}
     </ScrollView>
   );
 }
 
-/** "What's on your mind?" and shortcuts: Photo (a Moment), Plan, Friends. */
-function Composer({ me }: { me: Pick<Person, 'name' | 'avatar_url'> }) {
-  const p = useTheme();
-  const shortcuts: { icon: SFSymbol; color: string; label: string; go: () => void }[] = [
-    { icon: 'photo.on.rectangle.angled', color: Swatch.greenIcon, label: t('circle.photo'), go: () => router.push({ pathname: '/compose', params: { moment: '1' } }) },
-    { icon: 'person.3.fill', color: Swatch.blue, label: t('circle.plan'), go: () => router.push('/plans/new') },
-    { icon: 'person.badge.plus', color: Swatch.orangeIcon, label: t('circle.sections.friends'), go: () => router.push('/friends') },
-  ];
+function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const c = useCircleColors();
   return (
-    <View style={{ backgroundColor: p.card, paddingTop: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
-        <PersonAvatar person={me} size={42} />
-        <Pressable onPress={() => router.push('/compose')} accessibilityRole="button" style={[styles.mind, { borderColor: p.line2 }]}>
-          <Text variant="body" color="muted" numberOfLines={1}>
-            {t('circle.mind')}
-          </Text>
-        </Pressable>
-      </View>
-      <View style={[styles.shortcuts, { borderTopColor: p.line }]}>
-        {shortcuts.map((s) => (
-          <Pressable key={s.label} onPress={s.go} accessibilityRole="button" style={({ pressed }) => [styles.shortcut, pressed && { backgroundColor: p.chip }]}>
-            <SymbolView name={s.icon} tintColor={s.color} size={19} />
-            <Text variant="smallStrong" color="soft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-              {s.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/** Moments as story cards: yours first (add one), then friends'. */
-function Stories({ me, moments }: { me: Pick<Person, 'name' | 'avatar_url'>; moments: FeedItem[] }) {
-  const p = useTheme();
-  return (
-    <View style={{ backgroundColor: p.card, paddingVertical: 12, gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16 }}>
-        <Text variant="bodyStrong">{t('circle.moments')}</Text>
-        <Text variant="caption" color="muted">
-          {t('circle.momentsSub')}
-        </Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-        <View style={hScrollStyles().item}>
-          <Pressable onPress={() => router.push({ pathname: '/compose', params: { moment: '1' } })} accessibilityRole="button" accessibilityLabel={t('circle.addMoment')} style={[styles.story, { backgroundColor: p.chip, borderColor: p.line }]}>
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <PersonAvatar person={me} size={56} />
-            </View>
-            <View style={[styles.storyAdd, { backgroundColor: p.accent, borderColor: p.card }]}>
-              <SymbolView name="plus" tintColor={p.onAccent} size={16} />
-            </View>
-            <Text variant="caption" style={{ textAlign: 'center', fontWeight: 700, paddingBottom: 10, paddingTop: 16 }} numberOfLines={2}>
-              {t('circle.addMoment')}
-            </Text>
-          </Pressable>
-        </View>
-        {moments.map((m) => (
-          <View key={m.ref!} style={hScrollStyles().item}>
-            <Pressable onPress={() => router.push({ pathname: '/posts/[id]', params: { id: m.ref! } })} accessibilityRole="button" accessibilityLabel={`${m.person.name}, ${t('circle.moments')}`} style={[styles.story, { backgroundColor: p.chip }]}>
-              {m.extra?.media_path ? <Image source={momentUrl(m.extra.media_path)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-              <View style={styles.storyShade} />
-              <View style={[styles.storyRing, { borderColor: p.accent }]}>
-                <PersonAvatar person={m.person} size={34} />
-              </View>
-              <Text variant="caption" style={styles.storyName} numberOfLines={2}>
-                {m.person.name}
-              </Text>
-            </Pressable>
-          </View>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
-/** The three steps, for anyone without friends yet. */
-function HowItWorks({ onDismiss }: { onDismiss?: () => void }) {
-  const p = useTheme();
-  const steps: { icon: SFSymbol; title: string; body: string }[] = [
-    { icon: 'person.badge.plus', title: t('circle.how1'), body: t('circle.how1Sub') },
-    { icon: 'eye', title: t('circle.how2'), body: t('circle.how2Sub') },
-    { icon: 'person.3.fill', title: t('circle.how3'), body: t('circle.how3Sub') },
-  ];
-  return (
-    <View style={[styles.how, { backgroundColor: p.card, borderColor: p.line }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="section">{t('circle.howTitle')}</Text>
-        {onDismiss ? <IconButton icon="xmark" label={t('circle.dismiss')} tone="plain" size={36} onPress={onDismiss} /> : null}
-      </View>
-      {steps.map((s, i) => (
-        <View key={s.title} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-          <View style={[styles.stepIcon, { backgroundColor: p.chip }]}>
-            <SymbolView name={s.icon} tintColor={p.accentText} size={17} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="bodyStrong">
-              {i + 1}. {s.title}
-            </Text>
-            <Text variant="small" color="muted">
-              {s.body}
-            </Text>
-          </View>
-        </View>
-      ))}
-      <Button label={t('circle.findFriends')} icon="magnifyingglass" variant="inverse" onPress={() => router.push('/friends')} />
-      {onDismiss ? (
-        <Pressable onPress={onDismiss} accessibilityRole="button" style={{ alignSelf: 'center', minHeight: 36, justifyContent: 'center' }}>
-          <Text variant="smallStrong" color="muted">
-            {t('circle.dismiss')}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-function FriendsSection({ friends, incoming, onChanged }: { friends: Person[]; incoming: Person[]; onChanged: () => void }) {
-  const manage = (f: Person) =>
-    Alert.alert(f.name, undefined, [
-      { text: t('circle.remove'), onPress: () => void attempt(removeFriend(f.id)).then(onChanged) },
-      { text: t('circle.block'), style: 'destructive', onPress: () => void attempt(blockUser(f.id)).then(onChanged) },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
-  return (
-    <View style={{ padding: Spacing.gutter, gap: 10 }}>
-      <Button label={t('circle.findFriends')} icon="magnifyingglass" onPress={() => router.push('/friends')} />
-      {incoming.length ? (
-        <>
-          <Text variant="section" style={{ marginTop: 8 }}>
-            {t('circle.requests')}
-          </Text>
-          {incoming.map((person) => (
-            <PersonRow key={person.id} person={{ ...person, relation: 'incoming' }} />
-          ))}
-        </>
-      ) : null}
-      <Text variant="section" style={{ marginTop: 8 }}>
-        {t('circle.friendsCount', { count: friends.length })}
+    <View style={styles.sectionHead}>
+      <Text style={[T.type.subtitle, { color: c.ink, fontWeight: 600, flex: 1 }]} accessibilityRole="header">
+        {title}
       </Text>
-      {friends.length ? (
-        friends.map((f) => <PersonRow key={f.id} person={f} right={<IconButton icon="ellipsis" label={t('social.moreFor', { name: f.name })} tone="plain" onPress={() => manage(f)} />} />)
-      ) : (
-        <Text variant="small" color="muted">
-          {t('home.circleEmpty')}
+      {action ? (
+        <Pressable onPress={onAction} accessibilityRole="button" style={styles.link}>
+          <Text style={[T.type.caption, { color: c.teal, fontWeight: 600 }]}>{action}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function YourCircle({ home, onInvite }: { home: CircleHome; onInvite: () => void }) {
+  const c = useCircleColors();
+  return (
+    <View style={{ gap: T.space.s4 }}>
+      <SectionTitle title={t('cir.yourCircle')} action={t('cir.size', { count: home.size })} onAction={() => router.push('/friends')} />
+      {home.incoming.length ? (
+        <Pressable onPress={() => router.push('/friends')} accessibilityRole="button" style={[styles.row, { backgroundColor: c.tint, borderRadius: T.radius.md, paddingHorizontal: T.space.s4 }]}>
+          <SymbolView name="person.badge.plus" tintColor={c.teal} size={18} />
+          <Text style={[T.type.body, { color: c.ink, fontWeight: 600, flex: 1 }]}>{t('cir.requests', { count: home.incoming.length })}</Text>
+          <SymbolView name="chevron.forward" tintColor={c.inkMuted} size={13} />
+        </Pressable>
+      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ marginHorizontal: -T.space.s4 }, hScrollStyles().scroller]} contentContainerStyle={{ gap: 12, paddingHorizontal: T.space.s4 }}>
+        {home.members.map((m) => (
+          <View key={m.id} style={[styles.member, hScrollStyles().item]} accessible accessibilityLabel={m.weekend ? `${m.name}. ${t('cir.legend')}` : m.name}>
+            <View style={[styles.ring, { borderColor: m.weekend ? c.amber : 'transparent' }]}>
+              <PersonAvatar person={m} size={56} />
+            </View>
+            <Text style={[T.type.caption, { color: c.inkMuted }]} numberOfLines={1}>
+              {m.name.replace(/^@/, '')}
+            </Text>
+          </View>
+        ))}
+        <Pressable onPress={onInvite} accessibilityRole="button" accessibilityLabel={t('cir.inviteA11y')} style={styles.member}>
+          <View style={[styles.ring, { borderColor: 'transparent' }]}>
+            <View style={[styles.inviteDisc, { borderColor: c.teal }]}>
+              <SymbolView name="plus" tintColor={c.teal} size={20} />
+            </View>
+          </View>
+          <Text style={[T.type.caption, { color: c.teal, fontWeight: 600 }]} numberOfLines={1}>
+            {t('cir.invite')}
+          </Text>
+        </Pressable>
+      </ScrollView>
+      <View style={{ gap: 4 }}>
+        <Text style={[T.type.body, { color: c.ink }]}>
+          {!home.size ? t('cir.emptyCircle') : home.going_out ? t('cir.goingOut', { count: home.going_out, total: home.size }) : t('cir.goingOutNone')}
         </Text>
-      )}
+        {home.size ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={[styles.legendDot, { borderColor: c.amber }]} />
+            <Text style={[T.type.caption, { color: c.inkMuted, flex: 1 }]}>{t('cir.legend')}</Text>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function Plans({ plans, events, onChange }: { plans: CirclePlan[]; events: Map<string, EventItem>; onChange: () => void }) {
+  const c = useCircleColors();
+  const [busy, setBusy] = useState<string | null>(null);
+  const vote = (plan: CirclePlan, optionId: string) => {
+    setBusy(plan.id);
+    votePlan(plan.id, optionId).then(onChange, showFailure).finally(() => setBusy(null));
+  };
+  return (
+    <View style={{ gap: T.space.s4 }}>
+      <SectionTitle title={t('cir.plans')} />
+      {!plans.length ? <Text style={[T.type.body, { color: c.inkMuted }]}>{t('cir.plansEmpty')}</Text> : null}
+      {plans.map((plan) => {
+        const total = plan.options.reduce((n, o) => n + o.votes, 0);
+        const locked = !!plan.locked_option_id;
+        const options = locked ? plan.options.filter((o) => o.id === plan.locked_option_id) : plan.options;
+        return (
+          <View key={plan.id} style={[styles.card, { borderColor: c.tint, borderWidth: 1, gap: 12 }]}>
+            <Pressable onPress={() => router.push({ pathname: '/plans/[id]', params: { id: plan.id } })} accessibilityRole="button" accessibilityHint={t('cir.openPlan')} style={styles.planHead}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[T.type.body, { color: c.ink, fontWeight: 600 }]}>{plan.title}</Text>
+                <Text style={[T.type.caption, { color: c.inkMuted }]}>{locked ? t('cir.decided') : t('cir.votesClose', { time: closesLabel(plan.closes_at) })}</Text>
+              </View>
+              <SymbolView name="chevron.forward" tintColor={c.inkMuted} size={14} />
+            </Pressable>
+            <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+              {options.map((o) => {
+                const e = events.get(o.event_id);
+                if (!e) return null;
+                const share = total ? o.votes / total : 0;
+                return (
+                  <Pressable
+                    key={o.id}
+                    disabled={locked || busy === plan.id}
+                    onPress={() => vote(plan, o.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: o.mine, disabled: locked }}
+                    accessibilityLabel={t('cir.votesA11y', { count: o.votes, title: eventText(e).title })}
+                    style={[styles.voteRow, { borderColor: o.mine ? c.teal : c.tint }]}>
+                    <View style={[StyleSheet.absoluteFill, { width: `${Math.round(share * 100)}%`, backgroundColor: c.tint, borderRadius: T.radius.sm }]} />
+                    <View style={[styles.radio, { borderColor: o.mine ? c.teal : c.inkMuted }]}>{o.mine ? <View style={[styles.radioDot, { backgroundColor: c.teal }]} /> : null}</View>
+                    <Text style={[T.type.caption, { color: c.ink, flex: 1, fontWeight: 600 }]} numberOfLines={2}>
+                      {eventText(e).title}
+                    </Text>
+                    {!locked ? <Text style={[T.type.caption, { color: c.inkMuted }]}>{o.votes}</Text> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function Activity({ items, events }: { items: CircleActivity[]; events: Map<string, EventItem> }) {
+  const c = useCircleColors();
+  return (
+    <View style={{ gap: T.space.s4 }}>
+      <SectionTitle title={t('cir.activity')} />
+      {items.map((a, i) => {
+        const e = a.event_id ? events.get(a.event_id) : undefined;
+        const name = a.person.name.replace(/^@/, '');
+        const ev = e ? eventText(e).title : '';
+        const line =
+          a.kind === 'going' ? t('cir.actGoing', { name, event: ev })
+          : a.kind === 'saved' ? t('cir.actSaved', { name, event: ev })
+          : a.kind === 'plan' ? t('cir.actPlan', { name, title: a.title ?? '' })
+          : t('cir.actTip', { name, count: a.yes ?? 3 });
+        const go = a.kind === 'plan' && a.ref ? () => router.push({ pathname: '/plans/[id]', params: { id: a.ref! } }) : e ? () => router.push({ pathname: '/event/[id]', params: { id: e.id } }) : undefined;
+        return (
+          <Pressable key={`${a.kind}-${a.ref ?? a.event_id}-${i}`} onPress={go} disabled={!go} accessibilityRole={go ? 'button' : 'text'} style={styles.row}>
+            <PersonAvatar person={a.person} size={36} />
+            <Text style={[T.type.caption, { color: c.ink, flex: 1 }]}>{line}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function GuideCard({ home }: { home: CircleHome }) {
+  const c = useCircleColors();
+  const g = guideLevel(home.guide.this_month);
+  const best = guideLevel(home.guide.best_month);
+  return (
+    <View style={[styles.card, { backgroundColor: c.teal, gap: 10 }]} accessible accessibilityLabel={`${t('cir.guide')}: ${t(`cir.levels.${g.level}` as never)}`}>
+      <Text style={[T.type.label, { color: c.onBrand, fontWeight: 600, textTransform: 'uppercase', opacity: 0.85 }]}>{t('cir.guide')}</Text>
+      <Text style={[T.type.subtitle, { color: c.onBrand, fontWeight: 600 }]}>{t(`cir.levels.${g.level}` as never)}</Text>
+      <View style={[styles.bar, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
+        <View style={{ width: `${Math.round(g.progress * 100)}%`, height: '100%', backgroundColor: c.amber, borderRadius: 4 }} />
+      </View>
+      <Text style={[T.type.caption, { color: c.onBrand }]}>
+        {t('cir.guideLine', { count: home.guide.this_month })} {g.next ? t('cir.guideNext', { count: g.remaining, level: t(`cir.levels.${g.next}` as never) }) : t('cir.guideTop')}
+      </Text>
+      {home.guide.best_month > home.guide.this_month && best.level !== 'newcomer' ? (
+        <Text style={[T.type.caption, { color: c.onBrand, opacity: 0.85 }]}>{t('cir.guideBest', { level: t(`cir.levels.${best.level}` as never) })}</Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: 16, paddingTop: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
-  tabs: { flexDirection: 'row', borderBottomWidth: 1 },
-  tab: { flex: 1, alignItems: 'center', paddingTop: 10, gap: 10 },
-  underline: { height: 3, alignSelf: 'stretch', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
-  badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  mind: { flex: 1, minHeight: 42, borderRadius: 21, borderWidth: 1, justifyContent: 'center', paddingHorizontal: 16 },
-  shortcuts: { flexDirection: 'row', marginTop: 12, marginHorizontal: 8, borderTopWidth: 1, paddingVertical: 4 },
-  shortcut: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 8 },
-  story: { width: 108, height: 184, borderRadius: 14, overflow: 'hidden', borderWidth: 0 },
-  storyAdd: { position: 'absolute', alignSelf: 'center', bottom: 44, width: 32, height: 32, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  storyShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,16,32,0.5)' },
-  storyRing: { position: 'absolute', top: 8, start: 8, borderWidth: 3, borderRadius: 22, padding: 1 },
-  storyName: { position: 'absolute', start: 8, end: 8, bottom: 8, color: '#FFFFFF', fontWeight: 700 },
-  requests: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  reqIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  how: { borderRadius: Radius.card, borderWidth: 1, padding: 20, gap: 16 },
-  stepIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  invitePill: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 999 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: T.radius.sm },
+  link: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
+  primary: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: T.radius.md, paddingHorizontal: 16 },
+  card: { padding: T.space.s4, borderRadius: T.radius.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  member: { width: 68, alignItems: 'center', gap: 6 },
+  ring: { padding: 3, borderRadius: 999, borderWidth: 2.5 },
+  inviteDisc: { width: 56, height: 56, borderRadius: 28, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  legendDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
+  planHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  voteRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, borderRadius: T.radius.sm, borderWidth: 1, overflow: 'hidden' },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
 });
