@@ -20,6 +20,7 @@ import { t, useI18n } from '@/i18n';
 import { eventText, getEvent } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import type { Person, Post } from '@/lib/social';
+import { showFailure } from '@/lib/failure';
 import { useTheme } from '@/lib/theme';
 
 type Tab = 'scan' | 'update' | 'crowd' | 'wall';
@@ -87,7 +88,7 @@ function Scan({ eventId, summary, onScanned }: { eventId: string; summary: Summa
       setCode('');
       onScanned();
     } catch (e) {
-      Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e));
+      showFailure(e);
     } finally {
       setTimeout(() => (busy.current = false), 1500);
     }
@@ -120,7 +121,13 @@ function Scan({ eventId, summary, onScanned }: { eventId: string; summary: Summa
       {last ? (
         <Card style={{ borderColor: last.result === 'ok' ? p.teal : p.danger }}>
           <Text variant="bodyStrong">
-            {last.result === 'ok' ? `${t('checkIn.done')}: ${last.person?.name ?? ''}` : last.result === 'already' ? `${last.person?.name ?? ''} · ${t('checkIn.done')}` : t('host.enterCode')}
+            {last.result === 'ok'
+              ? `${t('checkIn.done')}: ${last.person?.name ?? ''}`
+              : last.result === 'already'
+                ? `${last.person?.name ?? ''} · ${t('checkIn.done')}`
+                : last.result === 'not_live'
+                  ? t('host.notLiveCode')
+                  : t('host.invalidCode')}
           </Text>
         </Card>
       ) : null}
@@ -151,10 +158,10 @@ function Update({ eventId }: { eventId: string }) {
     setBusy(true);
     const { error } = await supabase.rpc('host_post_update', { p_event: eventId, p_body: body });
     setBusy(false);
-    if (error) Alert.alert(t('states.loadError'), error.message);
+    if (error) showFailure(error);
     else {
       setBody('');
-      Alert.alert(t('host.send'), '✓');
+      Alert.alert(t('host.sentTitle'), t('host.sentMsg'));
     }
   };
   return (
@@ -183,7 +190,7 @@ function Crowd({ eventId, level, onSet }: { eventId: string; level: number | nul
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable
           key={n}
-          onPress={() => supabase.rpc('host_set_crowd', { p_event: eventId, p_level: n }).then(onSet)}
+          onPress={() => void supabase.rpc('host_set_crowd', { p_event: eventId, p_level: n }).then(({ error }) => (error ? showFailure(error) : onSet()))}
           accessibilityRole="radio"
           accessibilityState={{ checked: level === n }}
           style={[styles.level, { backgroundColor: level === n ? p.accent : p.card, borderColor: level === n ? p.accent : p.line }]}>
@@ -207,8 +214,14 @@ function Wall({ posts, onChanged }: { posts: Post[]; onChanged: () => void }) {
           onChanged={onChanged}
           pinAction={
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label={post.pinned ? t('host.unpin') : t('host.pin')} variant="ghost" onPress={() => supabase.rpc('host_moderate', { p_post: post.id, p_action: post.pinned ? 'unpin' : 'pin' }).then(onChanged)} style={{ flex: 1, minHeight: 40 }} />
-              <Button label={t('host.hide')} variant="danger" onPress={() => supabase.rpc('host_moderate', { p_post: post.id, p_action: 'hide' }).then(onChanged)} style={{ flex: 1, minHeight: 40 }} />
+              <Button label={post.pinned ? t('host.unpin') : t('host.pin')} variant="ghost" onPress={() => void supabase.rpc('host_moderate', { p_post: post.id, p_action: post.pinned ? 'unpin' : 'pin' }).then(({ error }) => (error ? showFailure(error) : onChanged()))} style={{ flex: 1, minHeight: 44 }} />
+              <Button label={t('host.hide')} variant="danger" onPress={() =>
+                  Alert.alert(t('host.hideConfirm'), t('host.hideConfirmMsg'), [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    { text: t('host.hide'), style: 'destructive', onPress: () => void supabase.rpc('host_moderate', { p_post: post.id, p_action: 'hide' }).then(({ error }) => (error ? showFailure(error) : onChanged())) },
+                  ])
+                }
+                style={{ flex: 1, minHeight: 44 }} />
             </View>
           }
         />

@@ -509,12 +509,13 @@ export async function getLiveNow(limit = 10): Promise<EventItem[]> {
   const events = await getEvents({ from: now, to: new Date(end), kinds: ['event'], limit: 120 });
   const LONG = 2 * 86_400_000;
   type S = { starts_at: string; ends_at: string | null; status?: string };
-  const soon = (s: S) => {
+  // On right now: started, not over, and a real time window (all-day listings and month-long runs aren't "live").
+  const soon = (s: S & { all_day?: boolean }) => {
     const a = new Date(s.starts_at).getTime();
     const b = new Date(s.ends_at ?? s.starts_at).getTime();
-    return s.status !== 'cancelled' && b - a < LONG && a < end && (b > t || a >= t);
+    return s.status !== 'cancelled' && !s.all_day && !!s.ends_at && b - a < LONG && a <= t && b > t;
   };
-  const next = (e: EventItem): S | undefined => (e.sessions?.length ? e.sessions.find(soon) : soon(e) ? e : undefined);
+  const next = (e: EventItem): S | undefined => (e.sessions?.length ? e.sessions.find((s) => soon({ ...s, all_day: s.all_day ?? e.all_day })) : soon(e) ? e : undefined);
   const live = events.flatMap((e) => {
     const s = e.status === 'cancelled' ? undefined : next(e);
     return s ? [{ ...e, starts_at: s.starts_at, ends_at: s.ends_at }] : [];

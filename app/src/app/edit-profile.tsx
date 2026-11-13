@@ -14,6 +14,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/i18n';
 import { updateMyProfile, useAuth } from '@/lib/auth';
 import { saveUsername } from '@/lib/username';
+import { friendlyError } from '@/lib/failure';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { pickProfilePhoto, removeProfilePhoto } from '@/lib/avatar';
 
 export default function EditProfileScreen() {
@@ -36,12 +38,13 @@ export default function EditProfileScreen() {
       else if (!(await pickProfilePhoto(user.id))) return;
       await refreshProfile();
     } catch (e) {
-      Alert.alert(t('editProfile.photoFailed'), e instanceof Error ? e.message : String(e));
+      Alert.alert(t('editProfile.photoFailed'), friendlyError(e));
     } finally {
       setPhotoBusy(false);
     }
   };
 
+  const allowLeave = useConfirmLeave(username !== (profile?.username ?? '') || visible !== (profile?.show_attendance ?? true));
   const save = async () => {
     if (!user) return;
     setBusy(true);
@@ -50,9 +53,10 @@ export default function EditProfileScreen() {
       if (username !== profile?.username) await saveUsername(username);
       await updateMyProfile(user.id, { show_attendance: visible });
       await refreshProfile();
+      allowLeave();
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -71,11 +75,11 @@ export default function EditProfileScreen() {
           </View>
         </Pressable>
         <View style={{ flex: 1, gap: Spacing.two }}>
-          <Pressable onPress={() => changePhoto()} disabled={photoBusy} hitSlop={6}>
+          <Pressable onPress={() => changePhoto()} disabled={photoBusy} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
             <ThemedText style={[styles.photoAction, { color: theme.tint }]}>{profile?.avatar_url ? t('editProfile.changePhoto') : t('editProfile.addPhoto')}</ThemedText>
           </Pressable>
           {profile?.avatar_url ? (
-            <Pressable onPress={() => changePhoto(true)} disabled={photoBusy} hitSlop={6}>
+            <Pressable onPress={() => changePhoto(true)} disabled={photoBusy} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
               <ThemedText style={[styles.photoAction, { color: theme.danger }]}>{t('editProfile.removePhoto')}</ThemedText>
             </Pressable>
           ) : null}
@@ -100,7 +104,7 @@ export default function EditProfileScreen() {
             {t('editProfile.showMeHint')}
           </ThemedText>
         </View>
-        <Switch value={visible} onValueChange={setVisible} trackColor={{ true: theme.tint }} />
+        <Switch value={visible} onValueChange={setVisible} trackColor={{ true: theme.tint }} accessibilityLabel={t('editProfile.showMe')} />
       </View>
 
       {error ? <ThemedText style={{ color: theme.danger }}>{error}</ThemedText> : null}

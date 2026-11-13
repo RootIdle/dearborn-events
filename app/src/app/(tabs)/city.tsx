@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/themed-text';
 import { Chip, Skeleton, StateMessage } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Swatch } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n, type TKey } from '@/i18n';
 import { eventText, getEvents, type EventItem } from '@/lib/api';
@@ -23,15 +23,15 @@ const WALKS = 'mayors-neighborhood-walks';
 
 type CityType = 'event' | 'walk' | 'meeting' | 'election' | 'pickup' | 'closure' | 'roads' | 'holiday' | 'notice';
 const TYPES: Record<CityType, { icon: SFSymbol; color: string }> = {
-  event: { icon: 'sparkles', color: '#FFC145' },
-  walk: { icon: 'figure.walk', color: '#FF8A3D' },
-  meeting: { icon: 'building.columns.fill', color: '#8CC8FF' },
-  election: { icon: 'checkmark.seal.fill', color: '#B8A4FF' },
-  pickup: { icon: 'leaf.fill', color: '#7BD389' },
-  closure: { icon: 'xmark.octagon.fill', color: '#FF7AB6' },
-  roads: { icon: 'wrench.and.screwdriver.fill', color: '#2EC4B6' },
-  holiday: { icon: 'star.fill', color: '#F2B279' },
-  notice: { icon: 'megaphone.fill', color: '#4D7CFE' },
+  event: { icon: 'sparkles', color: Swatch.yellow },
+  walk: { icon: 'figure.walk', color: Swatch.orange },
+  meeting: { icon: 'building.columns.fill', color: Swatch.sky },
+  election: { icon: 'checkmark.seal.fill', color: Swatch.violet },
+  pickup: { icon: 'leaf.fill', color: Swatch.green },
+  closure: { icon: 'xmark.octagon.fill', color: Swatch.pink },
+  roads: { icon: 'wrench.and.screwdriver.fill', color: Swatch.teal },
+  holiday: { icon: 'star.fill', color: Swatch.peach },
+  notice: { icon: 'megaphone.fill', color: Swatch.blue },
 };
 
 function typeOf(e: EventItem): CityType {
@@ -101,24 +101,24 @@ export default function CityTab() {
         </Text>
       </View>
       {data ? (
-        <View style={[styles.today, { backgroundColor: p.accent, marginHorizontal: Spacing.gutter }]}>
-          <View style={[styles.todayIcon, { backgroundColor: p.ink }]}>
-            <SymbolView name="building.columns.fill" tintColor={p.accent} size={20} />
+        <View style={[styles.today, { backgroundColor: p.card, borderColor: p.line, borderWidth: 1, marginHorizontal: Spacing.gutter }]}>
+          <View style={[styles.todayIcon, { backgroundColor: p.accent }]}>
+            <SymbolView name="building.columns.fill" tintColor={p.onAccent} size={20} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="eyebrow" style={{ color: p.ink }}>
+            <Text variant="eyebrow" color="accentText">
               {t('city.todayKicker').toLocaleUpperCase()}
             </Text>
-            <Text variant="headline" style={{ color: p.ink }}>
+            <Text variant="headline">
               {today.length ? t('city.todayCount', { count: today.length }) : t('city.todayQuiet')}
             </Text>
           </View>
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={{ gap: 8, paddingHorizontal: Spacing.gutter }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={{ gap: 8, paddingHorizontal: Spacing.gutter }} accessibilityRole="tablist">
         {(Object.keys(FILTERS) as FilterKey[]).map((k) => (
           <View key={k} style={hScrollStyles().item}>
-            <Chip label={k === 'events' ? t('city.events') : t(`city.filters.${k}` as TKey)} selected={filter === k} onPress={() => setFilter(k)} />
+            <Chip tab label={k === 'events' ? t('city.events') : t(`city.filters.${k}` as TKey)} selected={filter === k} onPress={() => setFilter(k)} />
           </View>
         ))}
       </ScrollView>
@@ -177,10 +177,10 @@ function CityRow({ event, now }: { event: EventItem; now: number }) {
       accessibilityLabel={`${eventText(event).title}. ${formatShortDate(at)}, ${time}`}
       style={({ pressed }) => [styles.row, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
       <View style={styles.date}>
-        <Text variant="eyebrow" color="muted" style={{ fontSize: 10 }} maxFontSizeMultiplier={1}>
+        <Text variant="eyebrow" color="muted" style={{ fontSize: 11 }} maxFontSizeMultiplier={1.3}>
           {b.month}
         </Text>
-        <Text variant="headline" maxFontSizeMultiplier={1}>
+        <Text variant="headline" maxFontSizeMultiplier={1.3}>
           {b.day}
         </Text>
       </View>
@@ -203,6 +203,6 @@ const styles = StyleSheet.create({
   today: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: Radius.xl, padding: 16 },
   todayIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginHorizontal: Spacing.gutter, borderRadius: Radius.card, borderWidth: 1, minHeight: 68 },
-  date: { width: 34, alignItems: 'center' },
+  date: { minWidth: 36, alignItems: 'center' },
   icon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

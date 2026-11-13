@@ -16,6 +16,7 @@ import { getLang, t, useI18n, type Lang } from '@/i18n';
 import { deleteAccount, savePreferences, signOut, useAuth } from '@/lib/auth';
 import { getRsvpPrivateDefault, setRsvpPrivateDefault } from '@/lib/saved';
 import { useSeason, useTheme } from '@/lib/theme';
+import { attempt, friendlyError } from '@/lib/failure';
 import { useEffect, useState } from 'react';
 
 export default function SettingsScreen() {
@@ -39,7 +40,7 @@ export default function SettingsScreen() {
       {
         text: t('settings.delete'),
         style: 'destructive',
-        onPress: () => deleteAccount().catch((e) => Alert.alert(t('settings.deleteFailed'), String(e.message ?? e))),
+        onPress: () => deleteAccount().catch((e) => Alert.alert(t('settings.deleteFailed'), friendlyError(e))),
       },
     ]);
 
@@ -71,7 +72,7 @@ export default function SettingsScreen() {
             label={t('settings.hideFromFriendsGoing')}
             sub={t('settings.hideFromFriendsGoingSub')}
             value={!!profile?.hide_from_friends_going}
-            onChange={(v) => savePreferences({ hide_from_friends_going: v }).then(refreshProfile)}
+            onChange={(v) => void attempt(savePreferences({ hide_from_friends_going: v })).then(refreshProfile)}
           />
           <ToggleRow
             label={t('settings.rsvpPrivateDefault')}
@@ -85,7 +86,7 @@ export default function SettingsScreen() {
             label={t('settings.leaderboard')}
             sub={t('settings.leaderboardSub')}
             value={!profile?.leaderboard_opt_out}
-            onChange={(v) => savePreferences({ leaderboard_opt_out: !v }).then(refreshProfile)}
+            onChange={(v) => void attempt(savePreferences({ leaderboard_opt_out: !v })).then(refreshProfile)}
           />
           <Row icon="person.2" label={t('settings.friends')} onPress={() => router.push('/friends')} />
           <Row icon="hand.raised" label={t('settings.blockedPeople')} onPress={() => router.push('/blocked')} last />
@@ -102,7 +103,16 @@ export default function SettingsScreen() {
       {user ? (
         <Group title={t('settings.account')}>
           <Row icon="person.crop.circle" label={t('me.editProfile')} onPress={() => router.push('/edit-profile')} />
-          <Row icon="rectangle.portrait.and.arrow.right" label={t('settings.signOut')} onPress={() => signOut()} />
+          <Row
+            icon="rectangle.portrait.and.arrow.right"
+            label={t('settings.signOut')}
+            onPress={() =>
+              Alert.alert(t('settings.signOutConfirm'), undefined, [
+                { text: t('common.cancel'), style: 'cancel' },
+                { text: t('settings.signOut'), style: 'destructive', onPress: () => void signOut() },
+              ])
+            }
+          />
           <Row icon="trash" label={t('settings.deleteAccount')} destructive onPress={confirmDelete} last />
         </Group>
       ) : null}
@@ -185,6 +195,6 @@ function ToggleRow({ label, sub, value, onChange }: { label: string; sub?: strin
 const styles = StyleSheet.create({
   group: { borderRadius: Radius.card, borderWidth: 1, overflow: 'hidden' },
   segment: { flexDirection: 'row', margin: 12, padding: 3, borderRadius: 12 },
-  segmentItem: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  segmentItem: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, minHeight: 56, paddingVertical: 10 },
 });

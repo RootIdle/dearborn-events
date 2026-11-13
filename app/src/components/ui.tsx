@@ -9,7 +9,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components/themed-text';
-import { MinTarget, Radius, Spacing } from '@/constants/theme';
+import { MinTarget, Radius, Spacing, Swatch } from '@/constants/theme';
 import { t } from '@/i18n';
 import { useTheme } from '@/lib/theme';
 
@@ -105,12 +105,12 @@ export function IconButton({
   );
 }
 
-export function Chip({ label, selected, onPress, icon }: { label: string; selected?: boolean; onPress?: () => void; icon?: SFSymbol }) {
+export function Chip({ label, selected, onPress, icon, tab = false }: { label: string; selected?: boolean; onPress?: () => void; icon?: SFSymbol; tab?: boolean }) {
   const p = useTheme();
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole={tab ? 'tab' : 'button'}
       accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => [
         styles.chip,
@@ -213,7 +213,7 @@ export function RankBadge({ rank, label }: { rank: number; label?: string }) {
   );
 }
 
-const AVATAR_COLORS = ['#FF7AB6', '#2EC4B6', '#FFC145', '#B8A4FF', '#7BD389', '#8CC8FF'];
+const AVATAR_COLORS = [Swatch.pink, Swatch.teal, Swatch.yellow, Swatch.violet, Swatch.green, Swatch.sky];
 
 /** Overlapping initials (or photos later) with a "+n" bubble. People only; never placeholder names. */
 export function AvatarStack({ people, extra = 0, size = 28 }: { people: { name: string; avatar_url?: string | null }[]; extra?: number; size?: number }) {
@@ -275,8 +275,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.two,
   },
-  badge: { position: 'absolute', top: 10, end: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF5A3C', borderWidth: 2 },
-  chip: { minHeight: 38, paddingHorizontal: 16, borderRadius: Radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  badge: { position: 'absolute', top: 10, end: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: Swatch.alert, borderWidth: 2 },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: Radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.pill },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three, paddingHorizontal: Spacing.gutter },

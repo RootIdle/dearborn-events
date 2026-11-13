@@ -21,6 +21,7 @@ import { formatDayHeading, formatTime, whenLine } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
 import { blockUser, deletePost, momentUrl, reportPost, setMute, startPlan, togglePostLike, type FeedItem, type Person, type Post, type ReportReason } from '@/lib/social';
+import { attempt, showFailure } from '@/lib/failure';
 import { useTheme } from '@/lib/theme';
 import { timeLeft } from '@/lib/time-left';
 
@@ -44,16 +45,33 @@ export function moreMenu(person: Person, post: Pick<Post, 'id' | 'is_mine'> | nu
       ['other', t('circle.reasonOther')],
     ];
     Alert.alert(t('circle.report'), undefined, [
-      ...reasons.map(([r, label]) => ({ text: label, onPress: () => void reportPost(post.id, r).then(() => Alert.alert(t('circle.reportThanks'))).then(onChanged) })),
+      ...reasons.map(([r, label]) => ({
+        text: label,
+        onPress: () =>
+          void reportPost(post.id, r).then(() => {
+            Alert.alert(t('circle.reportThanks'));
+            onChanged();
+          }, showFailure),
+      })),
       { text: t('common.cancel'), style: 'cancel' as const },
     ]);
   };
   const options = post?.is_mine
-    ? [{ label: t('social.deletePost'), destructive: true, run: () => deletePost(post.id).then(onChanged) }]
+    ? [
+        {
+          label: t('social.deletePost'),
+          destructive: true,
+          run: () =>
+            Alert.alert(t('social.deleteConfirm'), t('social.deleteConfirmMsg'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('social.deletePost'), style: 'destructive', onPress: () => void attempt(deletePost(post.id)).then(onChanged) },
+            ]),
+        },
+      ]
     : [
         ...(post ? [{ label: t('circle.report'), destructive: false, run: report }] : []),
-        { label: t('circle.mute'), destructive: false, run: () => setMute(person.id, true).then(onChanged) },
-        { label: t('circle.block'), destructive: true, run: () => blockUser(person.id).then(onChanged) },
+        { label: t('circle.mute'), destructive: false, run: () => attempt(setMute(person.id, true)).then(onChanged) },
+        { label: t('circle.block'), destructive: true, run: () => attempt(blockUser(person.id)).then(onChanged) },
       ];
   if (Platform.OS === 'ios') {
     ActionSheetIOS.showActionSheetWithOptions(
@@ -173,7 +191,7 @@ function EventPreview({ event }: { event: EventItem }) {
   );
 }
 
-function PostBody({ post, big }: { post: Post; big?: boolean }) {
+function PostBody({ post, big, by }: { post: Post; big?: boolean; by: string }) {
   return (
     <>
       {post.body ? (
@@ -181,7 +199,7 @@ function PostBody({ post, big }: { post: Post; big?: boolean }) {
           {post.body}
         </Text>
       ) : null}
-      {post.media_path ? <Image source={momentUrl(post.media_path)} style={styles.photo} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
+      {post.media_path ? <Image source={momentUrl(post.media_path)} style={styles.photo} contentFit="cover" accessibilityIgnoresInvertColors accessible accessibilityRole="image" accessibilityLabel={t('social.photoBy', { name: by })} /> : null}
     </>
   );
 }
@@ -210,7 +228,7 @@ function PostItem({ item, events, onChanged }: { item: FeedItem; events: Map<str
           <Pill kind="accent" label={t('circle.momentLeft', { time: timeLeft(post.expires_at) })} />
         </View>
       ) : null}
-      <PostBody post={post} big />
+      <PostBody post={post} big by={item.person.name} />
       <LikeCount count={like.count} />
       <ActionBar>
         <Action icon={like.liked ? 'heart.fill' : 'heart'} label={t('social.like')} onPress={like.toggle} active={like.liked} color={like.liked ? HEART : undefined} />
@@ -308,7 +326,7 @@ export function PostCard({ post, onChanged, pinAction }: { post: Post; onChanged
         action={post.pinned ? `· ${t('host.pinned')}` : undefined}
         menu={() => moreMenu(post.author, post, onChanged)}
       />
-      <PostBody post={post} />
+      <PostBody post={post} by={post.author.name} />
       <LikeCount count={like.count} />
       <ActionBar>
         <Action icon={like.liked ? 'heart.fill' : 'heart'} label={t('social.like')} onPress={like.toggle} active={like.liked} color={like.liked ? HEART : undefined} />

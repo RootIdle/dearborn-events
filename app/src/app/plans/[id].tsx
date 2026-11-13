@@ -14,13 +14,14 @@ import { PersonAvatar } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
 import { AvatarStack, Button, Card, Skeleton, StateMessage } from '@/components/ui';
 import { fontFamilyFor } from '@/constants/fonts';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Swatch } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { t, useI18n } from '@/i18n';
 import { eventFacts, eventText, getEventsByIds } from '@/lib/api';
 import { whenLine } from '@/lib/dates';
 import { getMyPeople, getPlan, inviteToPlan, joinPlan, lockPlan, setMeetup, setPlanStatus, votePlan, type Plan, type RollStatus } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
+import { showFailure } from '@/lib/failure';
 import { timeLeft } from '@/lib/time-left';
 
 export default function PlanScreen() {
@@ -34,10 +35,7 @@ export default function PlanScreen() {
   }, [id]);
   const plan = data?.plan;
 
-  const act = (fn: () => Promise<unknown>) =>
-    fn()
-      .then(reload)
-      .catch((e) => Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e)));
+  const act = (fn: () => Promise<unknown>) => fn().then(reload, showFailure);
 
   if (!plan) {
     return (
@@ -72,7 +70,7 @@ export default function PlanScreen() {
           <InviteButton plan={plan} onDone={reload} />
         </View>
 
-        <View style={styles.steps} accessibilityLabel={`${step}/3`}>
+        <View style={styles.steps} accessible accessibilityLabel={t('plan.stepOf', { n: step, name: [t('plan.vote'), t('plan.meetup'), t('plan.rollCall')][step - 1] })}>
           {[t('plan.vote'), t('plan.meetup'), t('plan.rollCall')].map((label, i) => (
             <View key={label} style={{ flex: 1, gap: 6 }}>
               <View style={{ height: 4, borderRadius: 2, backgroundColor: i < step ? p.accent : p.line }} />
@@ -137,7 +135,7 @@ export default function PlanScreen() {
           onPress={() =>
             Alert.alert(plan.is_owner ? t('plan.delete') : t('plan.leave'), undefined, [
               { text: t('common.cancel'), style: 'cancel' },
-              { text: plan.is_owner ? t('plan.delete') : t('plan.leave'), style: 'destructive', onPress: () => joinPlan(plan.id, false).then(() => router.back()) },
+              { text: plan.is_owner ? t('plan.delete') : t('plan.leave'), style: 'destructive', onPress: () => void joinPlan(plan.id, false).then(() => router.back(), showFailure) },
             ])
           }
         />
@@ -155,7 +153,8 @@ export default function PlanScreen() {
 function InviteButton({ plan, onDone }: { plan: Plan; onDone: () => void }) {
   const p = useTheme();
   const invite = async () => {
-    const people = await getMyPeople();
+    const people = await getMyPeople().catch((e) => (showFailure(e), null));
+    if (!people) return;
     const inPlan = new Set(plan.members.map((m) => m.id));
     const options = people.friends.filter((f) => !inPlan.has(f.id));
     if (!options.length) {
@@ -163,7 +162,7 @@ function InviteButton({ plan, onDone }: { plan: Plan; onDone: () => void }) {
       return;
     }
     Alert.alert(t('plan.invite'), undefined, [
-      ...options.slice(0, 8).map((f) => ({ text: f.name, onPress: () => void inviteToPlan(plan.id, [f.id]).then(onDone) })),
+      ...options.slice(0, 8).map((f) => ({ text: f.name, onPress: () => void inviteToPlan(plan.id, [f.id]).then(onDone, showFailure) })),
       { text: t('common.cancel'), style: 'cancel' as const },
     ]);
   };
@@ -195,7 +194,7 @@ function Meetup({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
             accessibilityLabel={t('plan.meetup')}
             style={[styles.input, { borderColor: p.line, color: p.text, textAlign: isRTL ? 'right' : 'left', fontFamily: fontFamilyFor(400, isRTL) }]}
           />
-          <Button label={t('common.save')} variant="inverse" onPress={() => setMeetup(plan.id, text).then(() => (setEditing(false), onSaved()))} disabled={!text.trim()} />
+          <Button label={t('common.save')} variant="inverse" onPress={() => setMeetup(plan.id, text).then(() => (setEditing(false), onSaved()), showFailure)} disabled={!text.trim()} />
         </>
       ) : (
         <Pressable onPress={() => setEditing(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -211,10 +210,10 @@ function Meetup({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
 }
 
 const ROLL: { key: RollStatus; icon: SFSymbol; color: string }[] = [
-  { key: 'ready', icon: 'sparkles', color: '#B8A4FF' },
-  { key: 'on_way', icon: 'car.fill', color: '#FFC145' },
-  { key: 'here', icon: 'checkmark.circle.fill', color: '#2EC4B6' },
-  { key: 'late', icon: 'clock.fill', color: '#FF7AB6' },
+  { key: 'ready', icon: 'sparkles', color: Swatch.violet },
+  { key: 'on_way', icon: 'car.fill', color: Swatch.yellow },
+  { key: 'here', icon: 'checkmark.circle.fill', color: Swatch.teal },
+  { key: 'late', icon: 'clock.fill', color: Swatch.pink },
 ];
 
 /**
@@ -232,7 +231,7 @@ function RollCall({ plan, onChange }: { plan: Plan; onChange: () => void }) {
         if (everyone) Alert.alert(t('plan.rollAllHere'), t('plan.rollStamp'));
         onChange();
       })
-      .catch((e) => Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e)));
+      .catch(showFailure);
   return (
     <Card style={{ gap: 14 }}>
       <View style={{ gap: 4 }}>
@@ -303,7 +302,7 @@ const styles = StyleSheet.create({
   rollPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: Radius.card, borderWidth: 1.5 },
   bar: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
-  invite: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: Radius.button, borderWidth: 1 },
+  invite: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: Radius.button, borderWidth: 1 },
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, fontSize: 16 },
   footer: { position: 'absolute', start: 0, end: 0, bottom: 0, flexDirection: 'row', paddingHorizontal: Spacing.gutter, paddingTop: 12, borderTopWidth: 1 },
 });

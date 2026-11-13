@@ -16,7 +16,7 @@ export default function WallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, loading, refreshing, refresh, reload } = useAsync(() => getWall(id), [id]);
+  const { data, loading, error, refreshing, refresh, reload } = useAsync(() => getWall(id), [id]);
   const first = useRef(true);
   useFocusEffect(
     useCallback(() => {
@@ -36,6 +36,8 @@ export default function WallScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} />}>
         {loading && !data ? (
           [0, 1].map((i) => <Skeleton key={i} height={120} />)
+        ) : error && !data ? (
+          <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
         ) : !data ? (
           <StateMessage title={t('ev.wallLocked')} icon="lock.fill" />
         ) : data.length ? (

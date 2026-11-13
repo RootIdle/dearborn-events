@@ -7,6 +7,7 @@ import { Text } from '@/components/themed-text';
 import { Button } from '@/components/ui';
 import { t } from '@/i18n';
 import { respondFriendRequest, sendFriendRequest, type Person, type Relation } from '@/lib/social';
+import { showFailure } from '@/lib/failure';
 import { useTheme } from '@/lib/theme';
 
 /** A person's round photo, or their initial. */
@@ -32,11 +33,11 @@ export function PersonRow({ person, right, onPress }: { person: Person & { relat
   const action =
     right ??
     (relation === 'none' ? (
-      <Button label={t('circle.add')} variant="inverse" onPress={() => sendFriendRequest(person.id).then(setRelation).catch(() => {})} style={styles.small} />
+      <Button label={t('circle.add')} variant="inverse" onPress={() => sendFriendRequest(person.id).then(setRelation, showFailure)} style={styles.small} />
     ) : relation === 'incoming' ? (
       <View style={{ flexDirection: 'row', gap: 6 }}>
-        <Button label={t('circle.accept')} variant="inverse" onPress={() => respondFriendRequest(person.id, true).then(() => setRelation('friend'))} style={styles.small} />
-        <Button label={t('circle.decline')} variant="secondary" onPress={() => respondFriendRequest(person.id, false).then(() => setRelation('none'))} style={styles.small} />
+        <Button label={t('circle.accept')} variant="inverse" onPress={() => respondFriendRequest(person.id, true).then(() => setRelation('friend'), showFailure)} style={styles.small} />
+        <Button label={t('circle.decline')} variant="secondary" onPress={() => respondFriendRequest(person.id, false).then(() => setRelation('none'), showFailure)} style={styles.small} />
       </View>
     ) : relation ? (
       <Text variant="smallStrong" color="muted">
@@ -64,5 +65,5 @@ export function openPerson() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, minHeight: 64 },
-  small: { minHeight: 40, paddingHorizontal: 14 },
+  small: { minHeight: 44, paddingHorizontal: 14 },
 });

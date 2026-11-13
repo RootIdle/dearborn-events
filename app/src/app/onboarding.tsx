@@ -68,7 +68,7 @@ export default function Onboarding() {
     const y = Number(birthYear);
     const now = new Date().getFullYear();
     if (!/^\d{4}$/.test(birthYear) || y < 1900 || y > now) {
-      setAgeError(t('onboarding.birthYear'));
+      setAgeError(t('onboarding.birthYearInvalid'));
       return false;
     }
     if (now - y < 13) {
@@ -256,9 +256,9 @@ function FriendsStep() {
   const { isRTL } = useI18n();
   const { profile } = useAuth();
   const [q, setQ] = useState('');
-  const [people, setPeople] = useState<(Person & { relation: Relation })[]>([]);
+  const [people, setPeople] = useState<{ q: string; list: (Person & { relation: Relation })[] }>({ q: '', list: [] });
   useEffect(() => {
-    const id = setTimeout(() => searchPeople(q).then(setPeople).catch(() => setPeople([])), 250);
+    const id = setTimeout(() => searchPeople(q).then((list) => setPeople({ q, list }), () => setPeople({ q, list: [] })), 250);
     return () => clearTimeout(id);
   }, [q]);
   const invite = () =>
@@ -280,9 +280,14 @@ function FriendsStep() {
         accessibilityLabel={t('circle.searchPlaceholder')}
         style={[styles.input, { backgroundColor: p.card, borderColor: p.line, color: p.text, textAlign: isRTL ? 'right' : 'left', fontFamily: fontFamilyFor(400, isRTL) }]}
       />
-      {people.map((person) => (
+      {people.list.map((person) => (
         <PersonRow key={person.id} person={person} />
       ))}
+      {q.trim().length >= 2 && people.q === q && !people.list.length ? (
+        <Text variant="small" color="muted">
+          {t('circle.noneFound', { q: q.trim() })}
+        </Text>
+      ) : null}
       <Button label={t('onboarding.friendsShare')} variant="ghost" icon="square.and.arrow.up" onPress={invite} />
     </>
   );

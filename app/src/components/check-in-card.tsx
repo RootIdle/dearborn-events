@@ -12,6 +12,7 @@ import { useAsync } from '@/hooks/use-async';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { checkIn, reportVibe } from '@/lib/social';
+import { showFailure } from '@/lib/failure';
 import { useTheme } from '@/lib/theme';
 
 export function CheckInCard({ eventId, checkedIn, onChange }: { eventId: string; checkedIn: boolean; onChange: () => void }) {
@@ -31,7 +32,7 @@ export function CheckInCard({ eventId, checkedIn, onChange }: { eventId: string;
       if (r !== 'ok') Alert.alert(t('checkIn.title'), msg);
       onChange();
     } catch (e) {
-      Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e));
+      showFailure(e);
     } finally {
       setBusy(false);
     }
@@ -89,7 +90,7 @@ export function CheckInCard({ eventId, checkedIn, onChange }: { eventId: string;
           <Button
             label={t('vibe.report')}
             variant="inverse"
-            onPress={() => reportVibe(eventId, vibe.crowd, vibe.line, vibe.energy).then(() => Alert.alert(t('vibe.thanks')), (e) => Alert.alert(String(e.message ?? e)))}
+            onPress={() => reportVibe(eventId, vibe.crowd, vibe.line, vibe.energy).then(() => Alert.alert(t('vibe.thanks')), showFailure)}
           />
         </>
       )}
@@ -100,5 +101,5 @@ export function CheckInCard({ eventId, checkedIn, onChange }: { eventId: string;
 const styles = StyleSheet.create({
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   qr: { padding: 8, borderRadius: 12 },
-  dot: { width: 36, height: 36, borderRadius: 10 },
+  dot: { width: 44, height: 44, borderRadius: 12 },
 });

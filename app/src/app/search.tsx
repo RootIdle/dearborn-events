@@ -22,7 +22,7 @@ export default function SearchScreen() {
     const id = setTimeout(() => setDebounced(q.trim()), 250);
     return () => clearTimeout(id);
   }, [q]);
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error, refresh } = useAsync(async () => {
     if (debounced.length < 2) return [];
     const now = new Date();
     return getEvents({ from: now, to: new Date(now.getTime() + 300 * 86_400_000), search: debounced, limit: 40 });
@@ -52,6 +52,8 @@ export default function SearchScreen() {
           </Text>
         ) : loading ? (
           [0, 1, 2].map((i) => <Skeleton key={i} height={84} radius={Radius.card} />)
+        ) : error ? (
+          <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
         ) : data?.length ? (
           data.map((e) => <EventRow key={e.id} event={e} />)
         ) : (

@@ -14,6 +14,7 @@ import { Text } from '@/components/themed-text';
 import { AvatarStack, Pill, RankBadge } from '@/components/ui';
 import { CATEGORY_ICON, posterColor, Radius, Spacing } from '@/constants/theme';
 import { LikeButton } from '@/components/like-button';
+import { useLikes } from '@/lib/likes';
 import { shareEvent } from '@/lib/share';
 import { getLang, t } from '@/i18n';
 import { eventFacts, eventText, type EventItem } from '@/lib/api';
@@ -91,6 +92,30 @@ export function EventActions({ event, onImage = false, vertical = false }: { eve
   );
 }
 
+/** Live = on right now in a real time window (all-day listings and multi-day runs aren't "live"; same rule as Home). */
+function isLiveNow(s: { starts_at: string; ends_at: string | null; all_day?: boolean }): boolean {
+  if (s.all_day || !s.ends_at) return false;
+  return Date.parse(s.ends_at) - Date.parse(s.starts_at) < 2 * 86_400_000 && isHappeningNow(s);
+}
+
+/** A VoiceOver action on a card (the card itself is one element, so its buttons are offered as actions). */
+export type CardAction = { name: string; label: string; run: () => void };
+
+export function withActions(actions: CardAction[]) {
+  return {
+    accessibilityActions: actions.map((a) => ({ name: a.name, label: a.label })),
+    onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => actions.find((a) => a.name === e.nativeEvent.actionName)?.run(),
+  };
+}
+
+/** Like and Share, the actions every event card offers. */
+function cardActions(event: EventItem, toggleLike: (id: string) => void) {
+  return withActions([
+    { name: 'like', label: t('a11y.like'), run: () => toggleLike(event.id) },
+    { name: 'share', label: t('a11y.share'), run: () => shareEvent(event) },
+  ]);
+}
+
 /** "NOV / 17" on the event's color. Date TBA shows its usual season. */
 export function DateTile({ event, size = 56 }: { event: EventItem; size?: number }) {
   const p = useTheme();
@@ -101,12 +126,12 @@ export function DateTile({ event, size = 56 }: { event: EventItem; size?: number
   const season = event.typical_season ? t(`seasonShort.${event.typical_season}` as never) : '';
   return (
     <View
-      style={{ width: size, height: size + 4, borderRadius: 14, backgroundColor: posterColor(event), alignItems: 'center', justifyContent: 'center', gap: 1 }}
+      style={{ width: size, minHeight: size + 4, paddingVertical: 4, borderRadius: 14, backgroundColor: posterColor(event), alignItems: 'center', justifyContent: 'center', gap: 1 }}
       accessibilityElementsHidden>
-      <Text variant="eyebrow" style={{ color: p.ink, letterSpacing: 0.4, fontSize: 10 }} maxFontSizeMultiplier={1} numberOfLines={1}>
+      <Text variant="eyebrow" style={{ color: p.ink, letterSpacing: 0.4, fontSize: 11 }} maxFontSizeMultiplier={1.3} numberOfLines={1}>
         {tba ? season.toUpperCase() : b!.month}
       </Text>
-      <Text variant="headline" style={{ color: p.ink, fontSize: tba ? 15 : 22, lineHeight: tba ? 18 : 24 }} maxFontSizeMultiplier={1}>
+      <Text variant="headline" style={{ color: p.ink, fontSize: tba ? 15 : 22, lineHeight: tba ? 18 : 24 }} maxFontSizeMultiplier={1.3}>
         {tba ? 'TBA' : b!.day}
       </Text>
     </View>
@@ -142,7 +167,7 @@ export function LiveCard({ event }: { event: EventItem }) {
       style={({ pressed }) => [styles.live, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
       <Poster event={event} style={{ width: 44, height: 44, borderRadius: 12 }} rounded={false} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="smallStrong" numberOfLines={1}>
+        <Text variant="smallStrong" numberOfLines={2}>
           {title}
         </Text>
         <Text variant="caption" color="muted" numberOfLines={1}>
@@ -156,6 +181,7 @@ export function LiveCard({ event }: { event: EventItem }) {
 /** #1 trending: the big card. */
 export function HeroCard({ event, rank = 1, friends, badge, compact = false }: { event: EventItem; rank?: number; friends?: FriendsGoing; badge?: string; compact?: boolean }) {
   const p = useTheme();
+  const likes = useLikes();
   const { title } = eventText(event);
   const f = eventFacts(event);
   const when = runLine(event) ?? whenLine(event);
@@ -164,16 +190,17 @@ export function HeroCard({ event, rank = 1, friends, badge, compact = false }: {
       onPress={() => openEvent(event.id)}
       accessibilityRole="button"
       accessibilityLabel={`${badge ?? t('home.rankBadge', { rank })}. ${title}. ${when}`}
+      {...cardActions(event, likes.toggleLike)}
       style={({ pressed }) => [styles.hero, { backgroundColor: p.card, borderColor: p.line, transform: [{ scale: pressed ? 0.99 : 1 }] }]}>
-      <Poster event={event} style={[styles.heroPoster, compact && { height: 142 }]} rounded={false}>
+      <Poster event={event} style={[styles.heroPoster, compact && { height: undefined, minHeight: 142 }]} rounded={false}>
         <View style={{ padding: Spacing.three }}>
           <RankBadge rank={rank} label={badge ?? t('home.rankBadge', { rank })} />
         </View>
-        <View style={[styles.heroText, event.image_url && { backgroundColor: 'rgba(11,16,32,0.45)' }]}>
+        <View style={[styles.heroText, event.image_url && { backgroundColor: 'rgba(11,16,32,0.62)' }]}>
           <Text variant="eyebrow" style={{ color: event.image_url ? '#FFFFFF' : p.ink }} numberOfLines={1}>
             {when.toUpperCase()}
           </Text>
-          <Text variant="title" style={{ color: event.image_url ? '#FFFFFF' : p.ink, fontSize: compact ? 25 : 32, lineHeight: compact ? 29 : 34 }} numberOfLines={compact ? 2 : 3}>
+          <Text variant="title" style={{ color: event.image_url ? '#FFFFFF' : p.ink, fontSize: compact ? 25 : 32, lineHeight: compact ? 29 : 34 }} numberOfLines={3}>
             {title}
           </Text>
         </View>
@@ -251,7 +278,7 @@ export function TrendCard({ event, label, friends }: { event: EventItem; label: 
         <Text variant="eyebrow" color="accentText" numberOfLines={1}>
           {label}
         </Text>
-        <Text variant="smallStrong" numberOfLines={1}>
+        <Text variant="smallStrong" numberOfLines={2}>
           {title}
         </Text>
         <Text variant="caption" color={friends?.count ? 'teal' : 'muted'} numberOfLines={1}>
@@ -263,15 +290,17 @@ export function TrendCard({ event, label, friends }: { event: EventItem; label: 
 }
 
 /** A list row: date tile, title, time · place · price. */
-export function EventRow({ event, right }: { event: EventItem; right?: ReactNode }) {
+export function EventRow({ event, right, actions }: { event: EventItem; right?: ReactNode; actions?: CardAction[] }) {
   const p = useTheme();
+  const likes = useLikes();
   const { title } = eventText(event);
-  const live = event.date_status !== 'tba' && event.starts_at && isHappeningNow(asOfNextDate(event));
+  const live = event.date_status !== 'tba' && !!event.starts_at && isLiveNow(asOfNextDate(event));
   return (
     <Pressable
       onPress={() => openEvent(event.id)}
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${whenLine(event)}`}
+      {...(actions ? withActions(actions) : right === undefined ? cardActions(event, likes.toggleLike) : {})}
       style={({ pressed }) => [styles.row, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
       <DateTile event={event} />
       <View style={{ flex: 1, gap: 3 }}>
@@ -310,7 +339,7 @@ export function TrendRow({ event, rank, prevRank, friends, right }: { event: Eve
           {move === 'up' || move === 'down' ? (
             <SymbolView name={move === 'up' ? 'arrowtriangle.up.fill' : 'arrowtriangle.down.fill'} tintColor={moveColor} size={8} />
           ) : null}
-          <Text variant="caption" style={{ color: moveColor, fontSize: 10 }} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+          <Text variant="caption" style={{ color: moveColor, fontSize: 11 }} maxFontSizeMultiplier={1.3} numberOfLines={1}>
             {move === 'new' ? t('trending.new') : move === 'same' ? '·' : String(Math.abs((prevRank ?? rank) - rank))}
           </Text>
         </View>

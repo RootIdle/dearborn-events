@@ -147,7 +147,7 @@ export default function EventDetailScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
         {/* Hero */}
         <Poster event={event} style={{ height: HERO + insets.top }} rounded={false}>
-          <View style={[styles.heroShade, event.image_url && { backgroundColor: 'rgba(11,16,32,0.35)' }]} />
+          <View style={[styles.heroShade, event.image_url && { backgroundColor: 'rgba(11,16,32,0.5)' }]} />
           <View style={[styles.heroBody, { paddingTop: insets.top + 8 }]}>
             <View style={styles.topBar}>
               <IconButton icon="chevron.backward" label={t('onboarding.back')} tone="overlay" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
@@ -391,14 +391,14 @@ function Tile({ label, title, sub }: { label: string; title: string; sub?: strin
   const p = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: p.card, borderColor: p.line }]}>
-      <Text variant="eyebrow" color="muted" maxFontSizeMultiplier={1.3}>
+      <Text variant="eyebrow" color="muted" maxFontSizeMultiplier={1.6}>
         {label.toLocaleUpperCase()}
       </Text>
-      <Text variant="smallStrong" numberOfLines={3} maxFontSizeMultiplier={1.4}>
+      <Text variant="smallStrong" numberOfLines={4} maxFontSizeMultiplier={2}>
         {title}
       </Text>
       {sub ? (
-        <Text variant="caption" color="muted" numberOfLines={3} maxFontSizeMultiplier={1.4}>
+        <Text variant="caption" color="muted" numberOfLines={4} maxFontSizeMultiplier={2}>
           {sub}
         </Text>
       ) : null}
@@ -488,9 +488,11 @@ function WhoIsGoing({ event, social }: { event: EventItem; social?: EventSocial 
     <Card style={{ gap: 16 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <Text variant="section">{t('ev.whosGoing')}</Text>
-        <Text variant="caption" color="muted">
-          {t('ev.goingInterested', { going: event.going, interested: event.interested })}
-        </Text>
+        {event.going || event.interested ? (
+          <Text variant="caption" color="muted">
+            {[event.going ? t('cards.going', { count: event.going }) : null, event.interested ? t('cards.interested', { count: event.interested }) : null].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
       </View>
       {friends.length ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -651,7 +653,7 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radius.lg },
   host: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   hostAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  follow: { minHeight: 40, paddingHorizontal: 16, borderRadius: Radius.button, borderWidth: 1, justifyContent: 'center' },
+  follow: { minHeight: 44, paddingHorizontal: 16, borderRadius: Radius.button, borderWidth: 1, justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, padding: 12, gap: 5, borderRadius: 16, borderWidth: 1, minHeight: 104 },
   fact: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: Radius.card, borderWidth: 1.5 },

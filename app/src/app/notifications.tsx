@@ -24,6 +24,7 @@ import {
   type NotifyType,
 } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
+import { attempt } from '@/lib/failure';
 
 const LABEL: Record<NotifyType, [string, string]> = {
   plan: ['notif.plan', 'notif.planSub'],
@@ -157,7 +158,7 @@ export default function NotificationSettings() {
         />
       </Card>
 
-      {device?.enabled ? <Button label={t('notif.turnOff')} variant="danger" onPress={() => disableNotifications().then(() => getNotifyState().then(setDevice))} /> : null}
+      {device?.enabled ? <Button label={t('notif.turnOff')} variant="danger" onPress={() => void attempt(disableNotifications()).then(() => getNotifyState().then(setDevice))} /> : null}
       {!user ? <Button label={t('me.signIn')} variant="ghost" onPress={() => router.push('/sign-in')} /> : null}
     </ScrollView>
   );

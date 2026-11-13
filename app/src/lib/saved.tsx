@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { showFailure } from '@/lib/failure';
 import { supabase } from '@/lib/supabase';
 
 export type RsvpStatus = 'interested' | 'going';
@@ -90,6 +91,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
         : await supabase.from('saved_events').delete().eq('user_id', userId).eq('event_id', eventId);
       if (error) {
         apply(previous);
+        showFailure(error);
         return false;
       }
       setVersion((v) => v + 1);

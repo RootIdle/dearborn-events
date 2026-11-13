@@ -5,13 +5,13 @@
  * going, Picks for you (the chips filter it), Coming back next year (Date TBA).
  */
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DateTile, EventRow, friendsLine, HeroCard, LiveCard, TrendCard, type FriendsGoing } from '@/components/event-card';
+import { EventRow, friendsLine, HeroCard, LiveCard, TrendCard, type FriendsGoing } from '@/components/event-card';
 import { SeasonArt, bannerColors } from '@/components/season-art';
 import { WeatherChip } from '@/components/weather-chip';
 import { FallingLeaves } from '@/components/falling-leaves';
@@ -22,7 +22,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
 import {
-  eventFacts,
+
   eventText,
   getDateTba,
   getEvents,
@@ -101,6 +101,20 @@ export default function HomeScreen() {
 
   const list = useAsync(() => chipEvents(chip, interests), [chip, interests.join(','), user?.id ?? null]);
 
+  const first = useRef(true);
+  const reloadTop = top.reload;
+  const reloadList = list.reload;
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reloadTop();
+      reloadList();
+    }, [reloadTop, reloadList]),
+  );
+
   const refreshing = top.refreshing || list.refreshing;
   const onRefresh = () => {
     top.refresh();
@@ -121,7 +135,7 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} tintColor={p.text} contentFit="contain" accessibilityRole="image" accessibilityLabel={App.name} />
         <View style={{ flex: 1 }} />
-        <IconButton icon="bell" label={t('home.notifications')} badge={unread > 0} onPress={() => router.push('/activity')} />
+        <IconButton icon="bell" label={unread > 0 ? t('home.notificationsNew') : t('home.notifications')} badge={unread > 0} onPress={() => router.push('/activity')} />
         <WeatherChip />
       </View>
 
@@ -146,10 +160,10 @@ export default function HomeScreen() {
       </Pressable>
 
       {/* Chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.chips} accessibilityRole="tablist">
         {CHIPS.map((c) => (
           <View key={c.key} style={hScrollStyles().item}>
-            <Chip label={c.label()} selected={chip === c.key} onPress={() => setChip(c.key)} />
+            <Chip tab label={c.label()} selected={chip === c.key} onPress={() => setChip(c.key)} />
           </View>
         ))}
       </ScrollView>
@@ -161,6 +175,8 @@ export default function HomeScreen() {
           <View style={{ paddingHorizontal: Spacing.gutter, gap: 10 }}>
             {list.loading ? (
               [0, 1, 2, 3].map((i) => <Skeleton key={i} height={84} radius={Radius.card} />)
+            ) : list.error && !list.data ? (
+              <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={list.refresh} icon="wifi.exclamationmark" />
             ) : list.data?.length ? (
               list.data.map((e) => <EventRow key={e.id} event={e} />)
             ) : (
@@ -213,6 +229,11 @@ export default function HomeScreen() {
                 ))}
               </ScrollView>
             ) : null}
+            {top.data.trending.some((s) => s.promotionId) ? (
+              <Text variant="caption" color="muted" style={{ paddingHorizontal: Spacing.gutter }}>
+                {t('home.sponsoredNote')}
+              </Text>
+            ) : null}
           </View>
         ) : (
           <StateMessage title={t('trending.empty')} />
@@ -232,6 +253,8 @@ export default function HomeScreen() {
         <View style={{ paddingHorizontal: Spacing.gutter, gap: 10 }}>
           {list.loading && !list.data ? (
             [0, 1, 2].map((i) => <Skeleton key={i} height={84} radius={Radius.card} />)
+          ) : list.error && !list.data ? (
+            <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={list.refresh} icon="wifi.exclamationmark" />
           ) : list.data?.length ? (
             list.data.slice(0, 8).map((e) => <EventRow key={e.id} event={e} />)
           ) : (
@@ -298,18 +321,18 @@ function ChipEmpty({ chip, onPick }: { chip: ChipKey; onPick: (c: ChipKey) => vo
   if (chip === 'forYou') return null;
   const e = EMPTY[chip];
   return (
-    <View style={[styles.empty, { backgroundColor: p.accent }]}>
-      <View style={[styles.emptyIcon, { backgroundColor: p.ink }]}>
-        <SymbolView name={e.icon} tintColor={p.accent} size={30} />
+    <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.line, borderWidth: 1 }]}>
+      <View style={[styles.emptyIcon, { backgroundColor: p.chip }]}>
+        <SymbolView name={e.icon} tintColor={p.accentText} size={30} />
       </View>
-      <Text variant="headline" style={{ color: p.ink, textAlign: 'center' }}>
+      <Text variant="headline" style={{ textAlign: 'center' }}>
         {t(`home.empty.${chip}.title` as never)}
       </Text>
-      <Text variant="small" style={{ color: p.ink, textAlign: 'center' }}>
+      <Text variant="small" color="muted" style={{ textAlign: 'center' }}>
         {t(`home.empty.${chip}.body` as never)}
       </Text>
-      <Pressable onPress={() => onPick(e.next)} accessibilityRole="button" style={[styles.emptyBtn, { backgroundColor: p.ink }]}>
-        <Text variant="smallStrong" style={{ color: p.accent }}>
+      <Pressable onPress={() => onPick(e.next)} accessibilityRole="button" style={[styles.emptyBtn, { backgroundColor: p.accent }]}>
+        <Text variant="smallStrong" style={{ color: p.onAccent }}>
           {e.next === 'forYou' ? t('home.empty.seePicks') : t('home.empty.seeWeekend')}
         </Text>
       </Pressable>
@@ -331,13 +354,13 @@ function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {
       accessibilityLabel={`${banner.title}. ${t('home.exploreCollection')}`}
       style={({ pressed }) => [styles.banner, { backgroundColor: c.bg, opacity: pressed ? 0.92 : 1 }]}>
       <SeasonArt art={art} rtl={isRTL} />
-      <Text variant="eyebrow" style={{ color: c.fg }} maxFontSizeMultiplier={1.3}>
+      <Text variant="eyebrow" style={{ color: c.fg }} maxFontSizeMultiplier={1.6}>
         {eyebrow}
       </Text>
-      <Text variant="headline" style={{ color: c.fg, marginTop: 4, maxWidth: '60%' }} numberOfLines={3} maxFontSizeMultiplier={1.3}>
+      <Text variant="headline" style={{ color: c.fg, marginTop: 4, maxWidth: '60%' }} numberOfLines={4} maxFontSizeMultiplier={1.6}>
         {banner.title}
       </Text>
-      <Text variant="caption" style={{ color: c.fg, marginTop: 8, fontWeight: 700 }} maxFontSizeMultiplier={1.3}>
+      <Text variant="caption" style={{ color: c.fg, marginTop: 8, fontWeight: 700 }} maxFontSizeMultiplier={1.6}>
         {t('home.exploreCollection')}
       </Text>
     </Pressable>
@@ -353,9 +376,9 @@ function CircleSection({ friends, events }: { friends?: Map<string, FriendsGoing
       <Card style={{ marginHorizontal: Spacing.gutter, gap: Spacing.three }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="section">{t('home.circleGoing')}</Text>
-          <Pressable onPress={() => router.navigate('/circle')} accessibilityRole="button" hitSlop={12}>
+          <Pressable onPress={() => router.navigate('/circle')} accessibilityRole="button" hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text variant="smallStrong" color="accentText">
-              {t('circle.open')}
+              {t('common.seeAll')}
             </Text>
           </Pressable>
         </View>
@@ -400,38 +423,25 @@ function TbaSection({ events }: { events: EventItem[] }) {
       <Text variant="small" color="muted" style={{ paddingHorizontal: Spacing.gutter, marginTop: -6 }}>
         {t('home.dateTbaSub')}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.rail}>
-        {events.map((e) => {
+      <View style={{ paddingHorizontal: Spacing.gutter, gap: 10 }}>
+        {events.slice(0, 4).map((e) => {
           const on = statuses.has(e.id);
+          const label = on ? t('ev.notifyOn') : t('ev.notifyWhenSet');
+          const toggle = () => setStatus(e.id, on ? null : 'interested');
           return (
-            <View key={e.id} style={hScrollStyles().item}>
-              <Pressable
-                onPress={() => router.push({ pathname: '/event/[id]', params: { id: e.id } })}
-                accessibilityRole="button"
-                accessibilityLabel={`${eventText(e).title}. ${t('pills.dateTba')}`}
-                style={[styles.tbaCard, { backgroundColor: p.card, borderColor: p.line }]}>
-                <DateTile event={e} />
-                <Text variant="bodyStrong" numberOfLines={2} style={{ minHeight: 44 }}>
-                  {eventText(e).title}
-                </Text>
-                <Text variant="caption" color="muted" numberOfLines={1}>
-                  {eventFacts(e).venue ?? ''}
-                </Text>
-                <Pressable
-                  onPress={() => setStatus(e.id, on ? null : 'interested')}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  style={[styles.notify, { backgroundColor: on ? p.chip : p.activeBg }]}>
-                  <SymbolView name={on ? 'bell.fill' : 'bell'} tintColor={on ? p.text : p.activeText} size={13} />
-                  <Text variant="caption" style={{ color: on ? p.text : p.activeText, fontWeight: 600 }} numberOfLines={2}>
-                    {on ? t('ev.notifyOn') : t('ev.notifyWhenSet')}
-                  </Text>
+            <EventRow
+              key={e.id}
+              event={e}
+              actions={[{ name: 'notify', label, run: toggle }]}
+              right={
+                <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} style={[styles.notify, { backgroundColor: on ? p.chip : p.activeBg }]}>
+                  <SymbolView name={on ? 'bell.fill' : 'bell'} tintColor={on ? p.text : p.activeText} size={16} />
                 </Pressable>
-              </Pressable>
-            </View>
+              }
+            />
           );
         })}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -451,5 +461,5 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   circleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  notify: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 12, borderRadius: Radius.button },
+  notify: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

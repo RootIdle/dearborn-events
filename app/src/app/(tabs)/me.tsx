@@ -4,8 +4,8 @@
  * Every number is real; with no check-ins yet they read 0.
  */
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { router } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +29,7 @@ export default function MeScreen() {
   const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
   const { version } = useSaved();
-  const { data, loading, refreshing, refresh } = useAsync(async () => {
+  const { data, loading, error, refreshing, refresh, reload } = useAsync(async () => {
     if (!user) return null;
     const [passport, saved, host] = await Promise.all([getPassport(), getSavedEvents(), supabase.rpc('my_host_events')]);
     const hostIds = ((host.data ?? []) as string[]).map((x) => (typeof x === 'string' ? x : (x as { my_host_events: string }).my_host_events));
@@ -38,6 +38,16 @@ export default function MeScreen() {
     const upcoming = saved.filter((e) => e.date_status === 'tba' || new Date(e.ends_at ?? e.starts_at).getTime() > now);
     return { passport, upcoming, hostEvents };
   }, [user?.id ?? null, version]);
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 
   return (
     <ScrollView
@@ -62,6 +72,8 @@ export default function MeScreen() {
         </Card>
       ) : loading && !data ? (
         <Skeleton height={230} radius={Radius.xl} />
+      ) : error && !data ? (
+        <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
       ) : (
         <PassportCard passport={data?.passport ?? null} name={profile?.username ? `@${profile.username}` : (user.email ?? '')} avatar={profile?.avatar_url ?? null} />
       )}
@@ -70,7 +82,7 @@ export default function MeScreen() {
         <View style={{ gap: 12 }}>
           <Text variant="section">{t('me.host')}</Text>
           {data.hostEvents.map((e) => (
-            <EventRow key={e.id} event={e} right={<Button label={t('me.host')} variant="inverse" onPress={() => router.push({ pathname: '/host/[id]', params: { id: e.id } })} style={{ minHeight: 40, paddingHorizontal: 12 }} />} />
+            <EventRow key={e.id} event={e} actions={[{ name: 'host', label: t('me.host'), run: () => router.push({ pathname: '/host/[id]', params: { id: e.id } }) }]} right={<Button label={t('me.host')} variant="inverse" onPress={() => router.push({ pathname: '/host/[id]', params: { id: e.id } })} style={{ minHeight: 44, paddingHorizontal: 12 }} />} />
           ))}
         </View>
       ) : null}

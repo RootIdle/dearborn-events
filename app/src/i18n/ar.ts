@@ -6,6 +6,10 @@ import type { Dictionary } from './index';
  */
 export const ar: Dictionary = {
   common: {
+    discardTitle: 'تجاهل التغييرات؟',
+    discardMsg: 'سيضيع ما كتبته.',
+    discard: 'تجاهل',
+    keepEditing: 'متابعة التعديل',
     free: 'مجاني',
     seeAll: 'عرض الكل',
     cancel: 'إلغاء',
@@ -145,6 +149,11 @@ export const ar: Dictionary = {
     guest: 'تصفّح كضيف',
   },
   signIn: {
+    emailLabel: 'البريد الإلكتروني',
+    codeLabel: 'الرمز المكوّن من 6 أرقام',
+    agreeFirst: 'ضع علامة في المربع أعلاه للمتابعة.',
+    codeInvalid: 'هذا الرمز لم يعمل. تحقق منه أو أرسل رمزًا جديدًا.',
+    tooMany: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
     agreeStart: 'أوافق على',
     terms: 'شروط الاستخدام',
     and: 'و',
@@ -496,6 +505,8 @@ export const ar: Dictionary = {
   nav: { home: 'الرئيسية', map: 'الخريطة', plan: 'الخطة', city: 'المدينة', circle: 'الدائرة', me: 'أنا', trending: 'الرائج', feed: 'الأحدث', plans: 'الخطط' },
   pills: { dateTba: 'الموعد لاحقاً', live: 'مباشر', changed: 'تغيّر', cancelled: 'أُلغي', ended: 'انتهى', soldOut: 'نفدت التذاكر', new: 'جديد', en: 'EN' },
   states: {
+    saveFailedTitle: 'لم يتم ذلك',
+    saveFailed: 'تحقق من اتصالك وحاول مرة أخرى.',
     detailsSoon: 'التفاصيل قريباً',
     offline: 'أنت غير متصل. نعرض الفعاليات المحفوظة.',
     retry: 'حاول مرة أخرى',
@@ -503,6 +514,9 @@ export const ar: Dictionary = {
     empty: 'لا شيء هنا بعد',
   },
   home: {
+    notificationsNew: 'الإشعارات، نشاط جديد',
+    sponsoredNote: 'الأماكن المموّلة إعلانات مدفوعة من منظمين محليين.',
+    weatherHint: 'يفتح توقعات الطقس',
     location: 'ديربورن، ميشيغان',
     greeting: '{greeting} يا {name}',
     greetingNoName: '{greeting}',
@@ -619,6 +633,7 @@ export const ar: Dictionary = {
     makePrivate: 'اجعل حضوري خاصاً',
   },
   activity: {
+    unread: 'جديد',
     title: 'النشاط',
     empty: 'لا جديد.',
     markRead: 'تعليم الكل كمقروء',
@@ -666,6 +681,7 @@ export const ar: Dictionary = {
     editProfile: 'تعديل الملف الشخصي',
   },
   settings: {
+    signOutConfirm: 'تسجيل الخروج من Explore Dearborn؟',
     friends: 'الأصدقاء',
     blockedPeople: 'المحظورون',
     blockedEmpty: 'لم تحظر أحداً.',
@@ -727,6 +743,7 @@ export const ar: Dictionary = {
     expoGo: 'تصل الإشعارات في نسخة متجر التطبيقات.',
   },
   onboarding: {
+    birthYearInvalid: 'أدخل سنة من 4 أرقام، مثل 1998.',
     step: 'الخطوة {n} من {total}',
     language: 'اختر لغتك',
     languageSub: 'يمكنك تغييرها في أي وقت من الإعدادات.',
@@ -759,6 +776,7 @@ export const ar: Dictionary = {
   interests: { family: 'عائلة', arts: 'فنون', sports: 'رياضة', food: 'طعام', community: 'مجتمع', faithCulture: 'إيمان وثقافة', nightlife: 'سهرات', outdoors: 'في الهواء الطلق' },
   hoods: { 'east-dearborn': 'شرق ديربورن', 'west-dearborn': 'غرب ديربورن', downtown: 'وسط المدينة', fairlane: 'فيرلين', southend: 'ساوث إند', 'camp-dearborn': 'كامب ديربورن' },
   plan: {
+    stepOf: 'الخطوة {n} من 3: {name}',
     nameLabel: 'سمِّ سهرتكم',
     nameHint: 'اسم يحمّس أصدقاءك.',
     optionsHint: 'اختر حتى 3 فعاليات. يصوّت أصدقاؤك على واحدة.',
@@ -807,6 +825,7 @@ export const ar: Dictionary = {
     teenNoRides: 'مشاركة السيارات غير متاحة للحسابات تحت 18 عاماً.',
   },
   circle: {
+    noneFound: 'لم يتم العثور على أحد باسم «{q}»',
     dismiss: 'فهمت',
     mind: 'بماذا تفكر؟',
     photo: 'صورة',
@@ -859,7 +878,7 @@ export const ar: Dictionary = {
     earned: 'حصل على {stamp}',
     posted: 'نشر لحظة في',
     join: 'انضم',
-    imIn: 'أنا معكم',
+    imIn: 'سأحضر',
     makePlan: 'خطّطوا لها',
     open: 'فتح',
     see: 'شاهد',
@@ -873,6 +892,10 @@ export const ar: Dictionary = {
     reasonOther: 'شيء آخر',
   },
   map: {
+    locationOff: 'الموقع متوقف',
+    locationOffMsg: 'فعّل الموقع لتطبيق Explore Dearborn من الإعدادات لترى ما هو قريب منك.',
+    locationFailed: 'تعذر تحديد موقعك. حاول مرة أخرى بعد قليل.',
+    openSettings: 'فتح الإعدادات',
     title: 'الخريطة',
     today: 'اليوم',
     weekend: 'نهاية الأسبوع',
@@ -885,6 +908,12 @@ export const ar: Dictionary = {
     empty: 'لا فعاليات على الخريطة لهذه الفلاتر.',
   },
   host: {
+    invalidCode: 'رمز غير صالح لهذه الفعالية',
+    notLiveCode: 'تسجيل الحضور غير مفتوح الآن',
+    sentTitle: 'تم نشر التحديث',
+    sentMsg: 'تم تثبيته على الحائط وإرساله لكل من سيحضر.',
+    hideConfirm: 'إخفاء هذا المنشور؟',
+    hideConfirmMsg: 'لن يراه الحاضرون بعد الآن.',
     pinned: 'مثبّت',
     goingCount: '{count} ذاهبون',
     title: 'وضع المنظّم',
@@ -928,6 +957,10 @@ export const ar: Dictionary = {
   },
   time: { minutes: { zero: 'الآن', one: 'دقيقة', two: 'دقيقتان', few: '{count} دقائق', many: '{count} دقيقة', other: '{count} دقيقة' }, hours: { zero: 'الآن', one: 'ساعة', two: 'ساعتان', few: '{count} ساعات', many: '{count} ساعة', other: '{count} ساعة' }, days: { zero: 'اليوم', one: 'يوم', two: 'يومان', few: '{count} أيام', many: '{count} يوماً', other: '{count} يوم' }, in3h: 'بعد 3 ساعات', in1d: 'غداً', in3d: 'بعد 3 أيام', in1w: 'بعد أسبوع' },
   social: {
+    deleteConfirm: 'حذف هذا المنشور؟',
+    deleteConfirmMsg: 'لا يمكن التراجع عن ذلك.',
+    photoBy: 'صورة من {name}',
+    moreFor: 'خيارات أخرى لـ {name}',
     deletePost: 'حذف المنشور',
     removePhoto: 'إزالة الصورة',
     now: 'الآن',

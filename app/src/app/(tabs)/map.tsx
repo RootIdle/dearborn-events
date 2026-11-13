@@ -4,14 +4,15 @@
  * Near me uses the phone's location on the phone only.
  */
 import * as Location from 'expo-location';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventRow } from '@/components/event-card';
 import { EventsMap, type Pin } from '@/components/events-map';
 import { Text } from '@/components/themed-text';
-import { Chip, IconButton } from '@/components/ui';
+import { Button, Chip, IconButton } from '@/components/ui';
 import { BottomTabInset, posterColor, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
@@ -31,11 +32,23 @@ export default function MapTab() {
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
 
   const range = filters.has('today') ? 'today' : filters.has('weekend') ? 'weekend' : 'week';
-  const { data } = useAsync(async () => {
+  const { data, error, loading, refresh, reload } = useAsync(async () => {
     const now = new Date();
     const r = range === 'today' ? { from: now, to: startOfDay(now, 1) } : range === 'weekend' ? weekendRange(now) : { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
     return getEvents({ ...r, kinds: ['event'], limit: 300 });
   }, [range, lang]);
+
+  // Back on the tab: today's map, quietly.
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 
   const events = useMemo(
     () =>
@@ -81,9 +94,20 @@ export default function MapTab() {
     }
     if (f === 'near' && next.has('near')) {
       const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') return;
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      if (perm.status !== 'granted') {
+        Alert.alert(t('map.locationOff'), t('map.locationOffMsg'), [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('map.openSettings'), onPress: () => void Linking.openSettings() },
+        ]);
+        return;
+      }
+      try {
+        const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      } catch {
+        Alert.alert(t('map.locationOff'), t('map.locationFailed'));
+        return;
+      }
     }
     if (f === 'near' && !next.has('near')) setMe(null);
     setSelected(null);
@@ -143,6 +167,17 @@ export default function MapTab() {
             ))}
           </ScrollView>
         </View>
+      ) : !data && loading ? (
+        <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.line, bottom: insets.bottom + BottomTabInset + 12 }]}>
+          <ActivityIndicator color={p.muted} />
+        </View>
+      ) : !data && error ? (
+        <View style={[styles.empty, { gap: 10, alignItems: 'center', backgroundColor: p.card, borderColor: p.line, bottom: insets.bottom + BottomTabInset + 12 }]}>
+          <Text variant="small" color="muted" style={{ textAlign: 'center' }}>
+            {t('states.loadError')}
+          </Text>
+          <Button label={t('states.retry')} variant="ghost" onPress={refresh} />
+        </View>
       ) : data && !events.length ? (
         <View style={[styles.empty, { backgroundColor: p.card, borderColor: p.line, bottom: insets.bottom + BottomTabInset + 12 }]}>
           <Text variant="small" color="muted">
@@ -157,8 +192,8 @@ export default function MapTab() {
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, start: 0, end: 0, gap: 10 },
   chips: { gap: 8, paddingHorizontal: Spacing.gutter },
-  offMap: { alignSelf: 'flex-start', marginStart: Spacing.gutter, minHeight: 38, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
+  offMap: { alignSelf: 'flex-start', marginStart: Spacing.gutter, minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
   sheet: { position: 'absolute', start: 12, end: 12, maxHeight: '48%', borderRadius: Radius.sheet, borderWidth: 1, overflow: 'hidden' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
-  empty: { position: 'absolute', alignSelf: 'center', padding: 14, borderRadius: Radius.card, borderWidth: 1 },
+  empty: { position: 'absolute', alignSelf: 'center', maxWidth: 340, marginHorizontal: 16, padding: 14, borderRadius: Radius.card, borderWidth: 1 },
 });

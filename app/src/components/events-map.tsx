@@ -43,10 +43,12 @@ export function EventsMap({ pins, selected, onSelect, center }: { pins: Pin[]; s
             }}
             accessibilityLabel={pin.label}
             tracksViewChanges={on}>
-            <View style={[styles.pin, { backgroundColor: pin.color, borderColor: on ? p.text : p.card, transform: [{ scale: on ? 1.15 : 1 }] }]}>
-              <Text variant="caption" style={{ color: p.ink, fontWeight: 700 }} maxFontSizeMultiplier={1}>
-                {pin.count > 1 ? String(pin.count) : ''}
-              </Text>
+            <View style={styles.hit}>
+              <View style={[styles.pin, { backgroundColor: pin.color, borderColor: on ? p.text : p.card, transform: [{ scale: on ? 1.15 : 1 }] }]}>
+                <Text variant="caption" style={{ color: p.ink, fontWeight: 700 }} maxFontSizeMultiplier={1}>
+                  {pin.count > 1 ? String(pin.count) : ''}
+                </Text>
+              </View>
             </View>
           </Marker>
         );
@@ -56,5 +58,6 @@ export function EventsMap({ pins, selected, onSelect, center }: { pins: Pin[]; s
 }
 
 const styles = StyleSheet.create({
+  hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   pin: { minWidth: 26, height: 26, borderRadius: 13, borderWidth: 3, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
 });

@@ -36,6 +36,28 @@ export const MinTarget = tokens.minTarget;
 /** Poster tiles for events without a photo: the boards' palette, chosen by category so a category reads the same everywhere. */
 export const PosterColors = ['#FF8A3D', '#2EC4B6', '#B8A4FF', '#7BD389', '#FFC145', '#FF7AB6', '#8CC8FF', '#4D7CFE'] as const;
 
+/**
+ * The same palette by name, for anything that needs a fixed color (City types, roll call, avatars, shortcut icons).
+ * One list, so a "yellow" is the same yellow everywhere. Always paired with ink text, never white.
+ */
+export const Swatch = {
+  orange: '#FF8A3D',
+  teal: '#2EC4B6',
+  violet: '#B8A4FF',
+  green: '#7BD389',
+  yellow: '#FFC145',
+  pink: '#FF7AB6',
+  sky: '#8CC8FF',
+  blue: '#4D7CFE',
+  peach: '#F2B279',
+  /** Icon tints on light cards (darker, so they read on white). */
+  greenIcon: '#2EAD5B',
+  orangeIcon: '#E0712C',
+  heart: '#E0245E',
+  /** Notification dot. */
+  alert: '#FF5A3C',
+} as const;
+
 const CATEGORY_POSTER: Record<string, string> = {
   entertainment: '#B8A4FF',
   festivals: '#FFC145',

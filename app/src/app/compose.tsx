@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PersonAvatar } from '@/components/person-row';
@@ -18,6 +18,8 @@ import { t, useI18n } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { pickMomentPhoto } from '@/lib/avatar';
 import { createPost, uploadMoment } from '@/lib/social';
+import { showFailure } from '@/lib/failure';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/lib/theme';
 
 export default function Compose() {
@@ -32,6 +34,7 @@ export default function Compose() {
   const name = profile?.username ? `@${profile.username}` : (user?.email ?? '');
   const isMoment = !event && (!!photo || !!moment);
   const ready = isMoment ? !!photo : !!body.trim() || !!photo;
+  const allowLeave = useConfirmLeave(!!body.trim() || !!photo);
 
   const pick = async (source: 'camera' | 'library') => {
     const b64 = await pickMomentPhoto(source).catch(() => null);
@@ -43,9 +46,10 @@ export default function Compose() {
     try {
       const media = photo ? await uploadMoment(photo) : null;
       await createPost(event ? 'event_wall' : media ? 'moment' : 'circle', body, event ?? null, media);
+      allowLeave();
       router.back();
     } catch (e) {
-      Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e));
+      showFailure(e);
     } finally {
       setBusy(false);
     }

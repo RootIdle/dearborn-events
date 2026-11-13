@@ -19,7 +19,7 @@ import { timeLeft } from '@/lib/time-left';
 export function PlansList() {
   const p = useTheme();
   const { user } = useAuth();
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error, refresh, reload } = useAsync(async () => {
     const plans = await getMyPlans();
     const events = await getEventsByIds([...new Set(plans.flatMap((x) => [x.winner_event_id, ...(x.event_ids ?? [])]).filter(Boolean) as string[])]);
     return { plans, events: new Map(events.map((e) => [e.id, e])) };
@@ -50,6 +50,8 @@ export function PlansList() {
         </Card>
       ) : loading && !data ? (
         [0, 1].map((i) => <Skeleton key={i} height={120} radius={Radius.card} />)
+      ) : error && !data ? (
+        <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
       ) : !data?.plans.length ? (
         <StateMessage title={t('plan.empty')} icon="person.3" />
       ) : (

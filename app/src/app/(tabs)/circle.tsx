@@ -19,11 +19,12 @@ import { PlansList } from '@/components/plans-list';
 import { FeedCard } from '@/components/post-card';
 import { Text } from '@/components/themed-text';
 import { Button, IconButton, Skeleton, StateMessage } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Swatch } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t } from '@/i18n';
 import { getEventsByIds, isPast } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { attempt } from '@/lib/failure';
 import { blockUser, getCircleFeed, getMyPeople, momentUrl, removeFriend, type FeedItem, type Person } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
@@ -37,7 +38,7 @@ export default function CircleTab() {
   const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
   const [section, setSection] = useState<Section>(tab === 'plans' ? 'plans' : tab === 'requests' ? 'friends' : 'feed');
-  const { data, loading, refreshing, refresh, reload } = useAsync(async () => {
+  const { data, loading, error, refreshing, refresh, reload } = useAsync(async () => {
     const [feed, people] = await Promise.all([getCircleFeed(), getMyPeople()]);
     const events = await getEventsByIds([...new Set(feed.map((f) => f.event_id).filter(Boolean) as string[])]);
     const byId = new Map(events.map((e) => [e.id, e]));
@@ -143,6 +144,8 @@ export default function CircleTab() {
           ) : null}
           {loading && !data ? (
             [0, 1].map((i) => <Skeleton key={i} height={260} radius={0} />)
+          ) : error && !data ? (
+            <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
           ) : (
             <>
               {!friends.length && !howHidden ? (
@@ -166,9 +169,9 @@ export default function CircleTab() {
 function Composer({ me }: { me: Pick<Person, 'name' | 'avatar_url'> }) {
   const p = useTheme();
   const shortcuts: { icon: SFSymbol; color: string; label: string; go: () => void }[] = [
-    { icon: 'photo.on.rectangle.angled', color: '#2EAD5B', label: t('circle.photo'), go: () => router.push({ pathname: '/compose', params: { moment: '1' } }) },
-    { icon: 'person.3.fill', color: '#4D7CFE', label: t('circle.plan'), go: () => router.push('/plans/new') },
-    { icon: 'person.badge.plus', color: '#E0712C', label: t('circle.sections.friends'), go: () => router.push('/friends') },
+    { icon: 'photo.on.rectangle.angled', color: Swatch.greenIcon, label: t('circle.photo'), go: () => router.push({ pathname: '/compose', params: { moment: '1' } }) },
+    { icon: 'person.3.fill', color: Swatch.blue, label: t('circle.plan'), go: () => router.push('/plans/new') },
+    { icon: 'person.badge.plus', color: Swatch.orangeIcon, label: t('circle.sections.friends'), go: () => router.push('/friends') },
   ];
   return (
     <View style={{ backgroundColor: p.card, paddingTop: 12 }}>
@@ -254,8 +257,8 @@ function HowItWorks({ onDismiss }: { onDismiss?: () => void }) {
       </View>
       {steps.map((s, i) => (
         <View key={s.title} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-          <View style={[styles.stepIcon, { backgroundColor: p.accent }]}>
-            <SymbolView name={s.icon} tintColor={p.onAccent} size={17} />
+          <View style={[styles.stepIcon, { backgroundColor: p.chip }]}>
+            <SymbolView name={s.icon} tintColor={p.accentText} size={17} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="bodyStrong">
@@ -282,8 +285,8 @@ function HowItWorks({ onDismiss }: { onDismiss?: () => void }) {
 function FriendsSection({ friends, incoming, onChanged }: { friends: Person[]; incoming: Person[]; onChanged: () => void }) {
   const manage = (f: Person) =>
     Alert.alert(f.name, undefined, [
-      { text: t('circle.remove'), onPress: () => void removeFriend(f.id).then(onChanged) },
-      { text: t('circle.block'), style: 'destructive', onPress: () => void blockUser(f.id).then(onChanged) },
+      { text: t('circle.remove'), onPress: () => void attempt(removeFriend(f.id)).then(onChanged) },
+      { text: t('circle.block'), style: 'destructive', onPress: () => void attempt(blockUser(f.id)).then(onChanged) },
       { text: t('common.cancel'), style: 'cancel' },
     ]);
   return (
@@ -303,7 +306,7 @@ function FriendsSection({ friends, incoming, onChanged }: { friends: Person[]; i
         {t('circle.friendsCount', { count: friends.length })}
       </Text>
       {friends.length ? (
-        friends.map((f) => <PersonRow key={f.id} person={f} onPress={() => manage(f)} right={<Text variant="caption" color="muted">···</Text>} />)
+        friends.map((f) => <PersonRow key={f.id} person={f} right={<IconButton icon="ellipsis" label={t('social.moreFor', { name: f.name })} tone="plain" onPress={() => manage(f)} />} />)
       ) : (
         <Text variant="small" color="muted">
           {t('home.circleEmpty')}
@@ -325,7 +328,7 @@ const styles = StyleSheet.create({
   shortcut: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: 8 },
   story: { width: 108, height: 184, borderRadius: 14, overflow: 'hidden', borderWidth: 0 },
   storyAdd: { position: 'absolute', alignSelf: 'center', bottom: 44, width: 32, height: 32, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  storyShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,16,32,0.28)' },
+  storyShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,16,32,0.5)' },
   storyRing: { position: 'absolute', top: 8, start: 8, borderWidth: 3, borderRadius: 22, padding: 1 },
   storyName: { position: 'absolute', start: 8, end: 8, bottom: 8, color: '#FFFFFF', fontWeight: 700 },
   requests: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },

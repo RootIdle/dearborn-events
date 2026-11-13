@@ -8,12 +8,13 @@ import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components/themed-text';
+import { Swatch } from '@/constants/theme';
 import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useLikes } from '@/lib/likes';
 import { useTheme } from '@/lib/theme';
 
-export const HEART = '#E0245E';
+export const HEART = Swatch.heart;
 
 export function LikeButton({ eventId, count, size = 20, onImage = false, showCount = true }: { eventId: string; count: number; size?: number; onImage?: boolean; showCount?: boolean }) {
   const p = useTheme();

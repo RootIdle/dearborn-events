@@ -2,6 +2,7 @@
  * Trending (docs/v2-spec 03, Trending.dc.html): Today, This weekend, This month. Ranked by saves and RSVPs, with
  * each event's movement since yesterday (up, down, new) and a Going toggle.
  */
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -74,7 +75,7 @@ export default function TrendingScreen() {
         <>
           <Pressable onPress={() => openEvent(first.event.id)} accessibilityRole="button" accessibilityLabel={`#1. ${eventText(first.event).title}`}>
             <Poster event={first.event} style={{ minHeight: 190, borderRadius: Radius.xl }} rounded={false}>
-              <View style={[styles.first, first.event.image_url && { backgroundColor: 'rgba(11,16,32,0.45)' }]}>
+              <View style={[styles.first, first.event.image_url && { backgroundColor: 'rgba(11,16,32,0.6)' }]}>
                 <Text variant="display" style={{ color: first.event.image_url ? '#FFFFFF' : p.ink, fontSize: 64, lineHeight: 64 }} maxFontSizeMultiplier={1}>
                   01
                 </Text>
@@ -108,8 +109,9 @@ export default function TrendingScreen() {
                       accessibilityState={{ selected: going }}
                       accessibilityLabel={going ? t('ev.youreGoing') : t('ev.going')}
                       style={[styles.going, { backgroundColor: going ? p.accent : p.chip }]}>
-                      <Text variant="caption" style={{ color: going ? p.onAccent : p.text, fontWeight: 700 }} maxFontSizeMultiplier={1.2}>
-                        {t('event.going')}
+                      {going ? <SymbolView name="checkmark" tintColor={p.onAccent} size={12} /> : null}
+                      <Text variant="caption" style={{ color: going ? p.onAccent : p.text, fontWeight: 700 }} maxFontSizeMultiplier={1.4}>
+                        {going ? t('ev.youreGoing') : t('event.going')}
                       </Text>
                     </Pressable>
                   }
@@ -127,5 +129,5 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', padding: 4, borderRadius: 16, borderWidth: 1 },
   segmentItem: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   first: { flex: 1, padding: 20, justifyContent: 'space-between', gap: 24 },
-  going: { minHeight: 36, minWidth: 64, paddingHorizontal: 12, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  going: { minHeight: 44, minWidth: 64, paddingHorizontal: 12, borderRadius: 22, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
 });

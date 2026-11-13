@@ -8,7 +8,7 @@ import { useCallback } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/themed-text';
-import { Button, Skeleton, StateMessage } from '@/components/ui';
+import { Skeleton, StateMessage } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { getLang, t } from '@/i18n';
@@ -35,7 +35,7 @@ const ICON: Record<string, SFSymbol> = {
 export default function ActivityScreen() {
   const p = useTheme();
   const { user } = useAuth();
-  const { data, loading, refreshing, refresh } = useAsync(async () => {
+  const { data, loading, error, refreshing, refresh } = useAsync(async () => {
     const [rows, alerts] = await Promise.all([getActivity(), getActiveAlerts().catch(() => [])]);
     return { rows, alerts };
   }, [user?.id ?? null, getLang()]);
@@ -80,6 +80,8 @@ export default function ActivityScreen() {
         <StateMessage title={t('me.signInTitle')} body={t('me.signInSub')} action={t('me.signIn')} onAction={() => router.push('/sign-in')} icon="bell" />
       ) : loading && !data ? (
         [0, 1, 2, 3].map((i) => <Skeleton key={i} height={68} />)
+      ) : error && !data ? (
+        <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
       ) : !data?.rows.length ? (
         <StateMessage title={t('activity.empty')} icon="bell" />
       ) : (
@@ -97,7 +99,6 @@ export default function ActivityScreen() {
               </View>
             );
           })}
-          <Button label={t('activity.markRead')} variant="ghost" onPress={() => markAllRead().then(refresh)} style={{ marginTop: 12 }} />
         </>
       )}
     </ScrollView>
@@ -111,6 +112,7 @@ function Row({ a }: { a: ActivityRow }) {
     <Pressable
       onPress={() => openLink(a.link)}
       accessibilityRole="button"
+      accessibilityLabel={[a.read_at ? null : t('activity.unread'), text.title, text.body, formatTime(a.created_at)].filter(Boolean).join('. ')}
       style={({ pressed }) => [styles.row, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
       <View style={[styles.icon, { backgroundColor: a.read_at ? p.chip : p.accent }]}>
         <SymbolView name={ICON[a.type] ?? 'bell.fill'} tintColor={a.read_at ? p.text : p.onAccent} size={16} />
@@ -123,9 +125,16 @@ function Row({ a }: { a: ActivityRow }) {
           </Text>
         ) : null}
       </View>
-      <Text variant="caption" color="nav">
-        {formatTime(a.created_at)}
-      </Text>
+      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+        <Text variant="caption" color="nav">
+          {formatTime(a.created_at)}
+        </Text>
+        {a.read_at ? null : (
+          <Text variant="caption" color="accentText" style={{ fontWeight: 700 }}>
+            {t('activity.unread')}
+          </Text>
+        )}
+      </View>
     </Pressable>
   );
 }

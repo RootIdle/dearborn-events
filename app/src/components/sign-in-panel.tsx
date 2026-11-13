@@ -14,6 +14,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLang, t } from '@/i18n';
 import { acceptTerms, sendWelcome, AuthProviders, getMyProfile, sendEmailCode, signInWithApple, signInWithGoogle, useAuth, verifyEmailCode } from '@/lib/auth';
+import { friendlyError } from '@/lib/failure';
 import { saveUsername } from '@/lib/username';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,7 +51,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -96,13 +97,13 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.topBar}>
             {step === 'code' ? (
-              <Pressable onPress={() => setStep('start')} hitSlop={12} style={[styles.close, { backgroundColor: theme.backgroundElement }]}>
+              <Pressable onPress={() => setStep('start')} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('onboarding.back')} style={[styles.close, { backgroundColor: theme.backgroundElement }]}>
                 <SymbolView name="chevron.backward" tintColor={theme.text} size={15} />
               </Pressable>
             ) : (
               <View />
             )}
-            <Pressable onPress={onClose} hitSlop={12} style={[styles.close, { backgroundColor: theme.backgroundElement }]}>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('map.close')} style={[styles.close, { backgroundColor: theme.backgroundElement }]}>
               <SymbolView name="xmark" tintColor={theme.text} size={14} />
             </Pressable>
           </View>
@@ -142,6 +143,12 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
                 ) : null}
               </View>
 
+              {!agreed ? (
+                <ThemedText style={styles.hintText} themeColor="textSecondary">
+                  {t('signIn.agreeFirst')}
+                </ThemedText>
+              ) : null}
+
               {showProviders && (AuthProviders.apple || AuthProviders.google) ? (
                 <View style={styles.dividerRow}>
                   <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
@@ -155,6 +162,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
               {/* Each step gets its own input (key): iOS keeps the code box's wide letter spacing if one is reused. */}
               <TextInput
                 key="email"
+                accessibilityLabel={t('signIn.emailLabel')}
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@email.com"
@@ -196,6 +204,7 @@ export function SignInPanel({ onDone, onClose, showProviders = true, agreed: agr
               </ThemedText>
               <TextInput
                 key="code"
+                accessibilityLabel={t('signIn.codeLabel')}
                 value={code}
                 onChangeText={(v) => {
                   const digits = v.replace(/\D/g, '').slice(0, 6);
@@ -241,6 +250,11 @@ export function TermsCheckbox({ agreed, onChange }: { agreed: boolean; onChange:
       hitSlop={6}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: agreed }}
+      accessibilityActions={[
+        { name: 'terms', label: t('signIn.terms') },
+        { name: 'privacy', label: t('signIn.privacy') },
+      ]}
+      onAccessibilityAction={(e) => void WebBrowser.openBrowserAsync(e.nativeEvent.actionName === 'terms' ? App.termsUrl : App.privacyUrl)}
       style={styles.agreeRow}>
       <View style={[styles.box, { borderColor: agreed ? theme.tint : theme.textTertiary, backgroundColor: agreed ? theme.tint : 'transparent' }]}>
         {agreed ? <SymbolView name="checkmark" tintColor={theme.onTint} size={13} weight="bold" /> : null}
@@ -287,4 +301,5 @@ const styles = StyleSheet.create({
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   agreeText: { flex: 1, fontSize: 14, lineHeight: 20 },
   locked: { opacity: 0.45 },
+  hintText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

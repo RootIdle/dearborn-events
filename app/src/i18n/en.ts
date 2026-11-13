@@ -1,6 +1,10 @@
 /** English UI strings: the source of truth for keys. `{name}` placeholders are filled by t(). */
 export const en = {
   common: {
+    discardTitle: 'Discard your changes?',
+    discardMsg: 'What you typed will be lost.',
+    discard: 'Discard',
+    keepEditing: 'Keep editing',
     free: 'Free',
     seeAll: 'See all',
     cancel: 'Cancel',
@@ -133,6 +137,11 @@ export const en = {
     guest: 'Explore as guest',
   },
   signIn: {
+    emailLabel: 'Email address',
+    codeLabel: '6-digit code',
+    agreeFirst: 'Check the box above to continue.',
+    codeInvalid: 'That code didn’t work. Check it, or send a new one.',
+    tooMany: 'Too many tries. Wait a minute, then try again.',
     agreeStart: 'I agree to the',
     terms: 'Terms of Use',
     and: 'and',
@@ -269,7 +278,7 @@ export const en = {
     sourceVenue: 'From {name}’s own calendar. Details can change, so check with the organizer.',
     freeToCheck: 'Free to check out',
     imGoing: 'I’m going',
-    going: 'Going',
+    going: 'I’m going',
     goingAlertTitle: 'You’re going!',
     goingAlertMsg: 'Want it on your calendar too?',
     notNow: 'Not now',
@@ -440,6 +449,8 @@ export const en = {
   nav: { home: 'Home', map: 'Map', plan: 'Plan', city: 'City', circle: 'Circle', me: 'Me', trending: 'Trending', feed: 'Feed', plans: 'Plans' },
   pills: { dateTba: 'Date TBA', live: 'Live', changed: 'Changed', cancelled: 'Cancelled', ended: 'Ended', soldOut: 'Sold out', new: 'New', en: 'EN' },
   states: {
+    saveFailedTitle: 'That didn’t go through',
+    saveFailed: 'Check your connection and try again.',
     detailsSoon: 'Details coming soon',
     offline: 'You’re offline. Showing saved events.',
     retry: 'Try again',
@@ -447,6 +458,9 @@ export const en = {
     empty: 'Nothing here yet',
   },
   home: {
+    notificationsNew: 'Notifications, new activity',
+    sponsoredNote: 'Sponsored spots are paid placements from local organizers.',
+    weatherHint: 'Opens the forecast',
     location: 'Dearborn, MI',
     greeting: '{greeting}, {name}',
     greetingNoName: '{greeting}',
@@ -563,6 +577,7 @@ export const en = {
     makePrivate: 'Keep my RSVP private',
   },
   activity: {
+    unread: 'New',
     title: 'Activity',
     empty: 'You’re all caught up.',
     markRead: 'Mark all as read',
@@ -610,6 +625,7 @@ export const en = {
     editProfile: 'Edit profile',
   },
   settings: {
+    signOutConfirm: 'Sign out of Explore Dearborn?',
     friends: 'Friends',
     blockedPeople: 'Blocked people',
     blockedEmpty: 'You haven’t blocked anyone.',
@@ -671,6 +687,7 @@ export const en = {
     expoGo: 'Push notifications arrive in the App Store version.',
   },
   onboarding: {
+    birthYearInvalid: 'Enter a 4-digit year, like 1998.',
     step: 'Step {n} of {total}',
     language: 'Choose your language',
     languageSub: 'You can change it any time in Settings.',
@@ -703,6 +720,7 @@ export const en = {
   interests: { family: 'Family', arts: 'Arts', sports: 'Sports', food: 'Food', community: 'Community', faithCulture: 'Faith & Culture', nightlife: 'Nightlife', outdoors: 'Outdoors' },
   hoods: { 'east-dearborn': 'East Dearborn', 'west-dearborn': 'West Dearborn', downtown: 'Downtown', fairlane: 'Fairlane', southend: 'Southend', 'camp-dearborn': 'Camp Dearborn' },
   plan: {
+    stepOf: 'Step {n} of 3: {name}',
     nameLabel: 'Name your night',
     nameHint: 'Something your crew will get excited about.',
     optionsHint: 'Pick up to 3 events. Your crew votes on one.',
@@ -751,6 +769,7 @@ export const en = {
     teenNoRides: 'Ride sharing isn’t available for accounts under 18.',
   },
   circle: {
+    noneFound: 'No one found for “{q}”',
     dismiss: 'Got it',
     mind: 'What’s on your mind?',
     photo: 'Photo',
@@ -803,7 +822,7 @@ export const en = {
     earned: 'earned the {stamp}',
     posted: 'posted a Moment at',
     join: 'Join',
-    imIn: 'I’m in',
+    imIn: 'I’m going',
     makePlan: 'Make it a plan',
     open: 'Open',
     see: 'See',
@@ -817,6 +836,10 @@ export const en = {
     reasonOther: 'Something else',
   },
   map: {
+    locationOff: 'Location is off',
+    locationOffMsg: 'Turn on location for Explore Dearborn in Settings to see what’s near you.',
+    locationFailed: 'Couldn’t find your location. Try again in a moment.',
+    openSettings: 'Open Settings',
     title: 'Map',
     today: 'Today',
     weekend: 'Weekend',
@@ -829,6 +852,12 @@ export const en = {
     empty: 'No events on the map for these filters.',
   },
   host: {
+    invalidCode: 'Not a valid code for this event',
+    notLiveCode: 'Check-in isn’t open right now',
+    sentTitle: 'Update posted',
+    sentMsg: 'It’s pinned to the wall and sent to everyone going.',
+    hideConfirm: 'Hide this post?',
+    hideConfirmMsg: 'People going won’t see it anymore.',
     pinned: 'Pinned',
     goingCount: '{count} going',
     title: 'Host mode',
@@ -872,6 +901,10 @@ export const en = {
   },
   time: { minutes: { one: '{count} min', other: '{count} min' }, hours: { one: '{count} hour', other: '{count} hours' }, days: { one: '{count} day', other: '{count} days' }, in3h: 'In 3 hours', in1d: 'Tomorrow', in3d: 'In 3 days', in1w: 'In a week' },
   social: {
+    deleteConfirm: 'Delete this post?',
+    deleteConfirmMsg: 'This can’t be undone.',
+    photoBy: 'Photo from {name}',
+    moreFor: 'More options for {name}',
     deletePost: 'Delete post',
     removePhoto: 'Remove photo',
     now: 'Just now',

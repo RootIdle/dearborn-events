@@ -5,7 +5,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventRow, Poster } from '@/components/event-card';
@@ -19,6 +19,8 @@ import { t, useI18n } from '@/i18n';
 import { eventFacts, eventText, getEvent, getEvents, getTrendingRanked, onePerTitle, type EventItem } from '@/lib/api';
 import { whenLine } from '@/lib/dates';
 import { createPlan, getMyPeople } from '@/lib/social';
+import { showFailure } from '@/lib/failure';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/lib/theme';
 
 const CLOSES = [
@@ -93,6 +95,7 @@ export default function NewPlan() {
     return onePerTitle(await getEvents({ from: now, to: new Date(now.getTime() + 300 * 86_400_000), search: term, kinds: ['event'], limit: 30 })).slice(0, 8);
   }, [term]);
   const chosen = new Set(options.map((o) => o.id));
+  const allowLeave = useConfirmLeave(!!title.trim() || invite.length > 0 || options.length > (startId ? 1 : 0));
   const add = (e: EventItem) => {
     setOptions((o) => [...o, e].slice(0, 3));
     setQ('');
@@ -104,9 +107,10 @@ export default function NewPlan() {
     try {
       const hours = CLOSES.find((c) => c.key === closes)!.hours;
       const id = await createPlan(title.trim() || t('plan.titlePlaceholder'), new Date(Date.now() + hours * 3_600_000), options.map((e) => ({ event_id: e.id, starts_at: e.starts_at })), invite);
+      allowLeave();
       router.replace({ pathname: '/plans/[id]', params: { id } });
     } catch (e) {
-      Alert.alert(t('states.loadError'), e instanceof Error ? e.message : String(e));
+      showFailure(e);
     } finally {
       setBusy(false);
     }
@@ -135,6 +139,7 @@ export default function NewPlan() {
           <EventRow
             key={e.id}
             event={e}
+            actions={[{ name: 'remove', label: t('plan.removeOption'), run: () => setOptions((o) => o.filter((x) => x.id !== e.id)) }]}
             right={
               <Pressable onPress={() => setOptions((o) => o.filter((x) => x.id !== e.id))} accessibilityRole="button" accessibilityLabel={t('plan.removeOption')} hitSlop={10}>
                 <SymbolView name="xmark.circle.fill" tintColor={p.nav} size={22} />
