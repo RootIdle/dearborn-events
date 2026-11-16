@@ -1,7 +1,7 @@
 /**
  * The opening, once per cold start: it picks up exactly where the native splash leaves off (same colors, same
  * mark), then the pin grows, the car starts driving (body bouncing on the road, wheels spinning, speed lines
- * streaming behind it, the road sliding by underneath), "Explore Dearborn" rises in big underneath, and the car
+ * streaming behind it, the road sliding by underneath), "Explore Dearborn" rises underneath in two tones (Wordmark), and the car
  * drives off to the right as the screen fades into the app. A tap skips it. Reduce Motion shows the finished logo
  * for a moment, with no motion.
  *
@@ -14,13 +14,13 @@ import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 
 import { CAR, CAR_AT, PIN } from '@/components/logo-paths';
-import { Text } from '@/components/themed-text';
+import { Wordmark } from '@/components/wordmark';
 import { App } from '@/constants/app';
 
 /** The native splash's colors (app.json → expo-splash-screen), so the handoff is seamless. */
 const SPLASH = {
-  light: { bg: '#F0E7D6', pin: '#0E4A5C', text: '#12232B' },
-  dark: { bg: '#0B1A20', pin: '#FFFFFF', text: '#FFFFFF' },
+  light: { bg: '#F0E7D6', pin: '#0E4A5C' },
+  dark: { bg: '#0B1A20', pin: '#FFFFFF' },
 };
 
 /** Seconds. */
@@ -92,7 +92,8 @@ export function LaunchDrive({ dark, onDone }: { dark: boolean; onDone: () => voi
   const time = reduce ? 1.2 : t;
   // The pin: from the splash's size up to big.
   // The 64-unit box: the splash draws it 110 wide (app.json imageWidth), so it starts there and grows.
-  const pinTo = Math.min(width * 0.64, 260);
+  // A little smaller than it was (0.64 / 260), so the car and the name sit together.
+  const pinTo = Math.min(width * 0.56, 228);
   const pinFrom = 110;
   const grow = easeOut(clamp01(time / GROW));
   const size = pinFrom + (pinTo - pinFrom) * grow;
@@ -164,9 +165,7 @@ export function LaunchDrive({ dark, onDone }: { dark: boolean; onDone: () => voi
         </Svg>
       </View>
       <View style={{ opacity: words, transform: [{ translateY: 14 * (1 - words) }], alignItems: 'center', paddingHorizontal: 24 }}>
-        <Text variant="display" numberOfLines={1} adjustsFontSizeToFit style={[styles.name, { color: c.text }]}>
-          {App.name}
-        </Text>
+        <Wordmark size={44} dark={dark} style={styles.name} />
       </View>
     </Pressable>
   );
@@ -174,5 +173,5 @@ export function LaunchDrive({ dark, onDone }: { dark: boolean; onDone: () => voi
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', gap: 22, zIndex: 100 },
-  name: { fontSize: 44, lineHeight: 52, letterSpacing: -0.5, textAlign: 'center' },
+  name: { lineHeight: 52, letterSpacing: -0.5, textAlign: 'center' },
 });

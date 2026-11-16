@@ -329,11 +329,13 @@ export async function reportVibe(eventId: string, crowd: number, line: number, e
   fail((await supabase.rpc('report_vibe', { p_event: eventId, p_crowd: crowd, p_line: line, p_energy: energy })).error);
 }
 
-export type Stamp = { code: string; name: string; name_ar: string; kind: 'neighborhood' | 'season' | 'holiday' | 'milestone'; short: string; color: string; limited: boolean; earned_at: string | null; visits: number | null };
+export type Stamp = { code: string; name: string; name_ar: string; kind: 'neighborhood' | 'season' | 'holiday' | 'milestone' | 'place'; short: string; color: string; limited: boolean; earned_at: string | null; visits: number | null };
 export type Passport = {
   events: number;
-  neighborhoods: number;
-  neighborhoods_total: number;
+  /** Places visited at least once, of all places. */
+  places: number;
+  places_total: number;
+  place_visits: number;
   streak_months: number;
   stamps: Stamp[];
   leaderboard: (Person & { pts: number; me: boolean; place?: number; friend?: boolean })[];
@@ -349,7 +351,7 @@ export async function getPassport(): Promise<Passport | null> {
   return data as Passport;
 }
 
-/** Levels every 5 check-ins. Names are the passport's ladder. */
+/** Levels every 5 check-ins (events and places together). Names are the passport's ladder. */
 export const LEVELS = ['newcomer', 'explorer', 'regular', 'insider', 'local', 'legend'] as const;
 export function levelOf(events: number) {
   const i = Math.min(LEVELS.length - 1, Math.floor(events / 5));

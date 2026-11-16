@@ -1,24 +1,24 @@
 /**
- * Home (docs/v2-spec/docs/03-screens.md, design/reference/Main.dc.html). In order: header, the season or holiday
- * headline, search, chips, Live right now, Trending (on the first screen: the top spot is the paid Featured
- * placement when one runs, labeled Sponsored; then Boosts; then the real ranking), the season banner, Your circle is
- * going, Picks for you (the chips filter it), Coming back next year (Date TBA).
+ * Home. In order: header (logo, "Explore Dearborn" in two tones, Dearborn's weather), search, chips, Live right now,
+ * Trending (a tall #1 with #2 to #5 listed under it, all on the first screen; the top spot is the paid Featured
+ * placement when one runs, labeled Sponsored; then Boosts; then the real ranking), Picks for you (photos, the chips
+ * filter it), the season banner (below the first screen), Coming back next year (Date TBA).
  */
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventRow, HeroCard, LiveCard, TrendCard } from '@/components/event-card';
 import { SeasonArt, bannerColors } from '@/components/season-art';
 import { WeatherChip } from '@/components/weather-chip';
+import { WORDMARK, Wordmark } from '@/components/wordmark';
 import { FallingLeaves } from '@/components/falling-leaves';
 import { Text } from '@/components/themed-text';
-import { Chip, IconButton, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
-import { App } from '@/constants/app';
-import { Radius, Spacing } from '@/constants/theme';
+import { Chip, SectionHeader, Skeleton, StateMessage } from '@/components/ui';
+import { Radius, Spacing, TAB_BAR_SPACE } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n } from '@/i18n';
 import {
@@ -40,7 +40,6 @@ import { asOfNextDate, dayRange, startOfDay, weekendRange } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { getFriendsGoing } from '@/lib/social';
 import { bannerText, useSeason, useTheme, type ServerTheme } from '@/lib/theme';
-import { useUnreadActivity } from '@/lib/activity-feed';
 
 type ChipKey = 'forYou' | 'tonight' | 'weekend' | 'food' | 'music' | 'family' | 'free';
 const CHIPS: { key: ChipKey; label: () => string }[] = [
@@ -64,7 +63,6 @@ export default function HomeScreen() {
   const { theme } = useSeason();
   const { lang } = useI18n();
   const { profile, user } = useAuth();
-  const unread = useUnreadActivity();
   const [chip, setChip] = useState<ChipKey>('forYou');
   const interests = (profile?.interests ?? []) as Interest[];
 
@@ -111,13 +109,28 @@ export default function HomeScreen() {
     }, [reloadTop, reloadList]),
   );
 
+  // Back to the app after a while: fresh lists, so anything that has ended is gone.
+  useEffect(() => {
+    let left = Date.now();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') {
+        left = Date.now();
+        return;
+      }
+      if (Date.now() - left > 5 * 60_000) {
+        reloadTop();
+        reloadList();
+      }
+    });
+    return () => sub.remove();
+  }, [reloadTop, reloadList]);
+
   const refreshing = top.refreshing || list.refreshing;
   const onRefresh = () => {
     top.refresh();
     list.refresh();
   };
 
-  const banner = bannerText(theme);
   const art = theme.holiday ?? theme.season;
 
   return (
@@ -125,23 +138,16 @@ export default function HomeScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: Spacing.six }}
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingBottom: insets.bottom + TAB_BAR_SPACE }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={p.muted} />}>
-      {/* Header */}
+      {/* Header: logo, the name in two tones, Dearborn's weather */}
       <View style={styles.header}>
-        <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} tintColor={p.text} contentFit="contain" accessibilityRole="image" accessibilityLabel={App.name} />
-        <View style={{ flex: 1 }} />
-        <IconButton icon="bell" label={unread > 0 ? t('home.notificationsNew') : t('home.notifications')} badge={unread > 0} onPress={() => router.push('/activity')} />
+        <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} tintColor={p.dark ? WORDMARK.dark.dearborn : WORDMARK.light.dearborn} contentFit="contain" accessibilityIgnoresInvertColors accessibilityElementsHidden />
+        <View style={{ flex: 1 }}>
+          <Wordmark size={24} dark={p.dark} />
+        </View>
         <WeatherChip />
       </View>
-
-      {banner?.headline ? (
-        <Text variant="display" style={styles.headline} accessibilityRole="header">
-          {banner.headline}
-        </Text>
-      ) : (
-        <Skeleton height={66} style={{ marginHorizontal: Spacing.gutter, marginTop: 10, width: '70%' }} />
-      )}
 
       {/* Search */}
       <Pressable
@@ -217,13 +223,11 @@ export default function HomeScreen() {
               />
             </View>
             {top.data.trending.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScrollStyles().scroller} contentContainerStyle={styles.rail}>
-                {top.data.trending.slice(1).map((s, i) => (
-                  <View key={s.event.id} style={hScrollStyles().item}>
-                    <TrendCard event={s.event} label={slotLabel(s, i + 2)} friends={top.data!.friends.get(s.event.id)} />
-                  </View>
+              <View style={{ paddingHorizontal: Spacing.gutter, gap: 8 }}>
+                {top.data.trending.slice(1, 5).map((s, i) => (
+                  <TrendCard key={s.event.id} full event={s.event} label={slotLabel(s, i + 2)} friends={top.data!.friends.get(s.event.id)} />
                 ))}
-              </ScrollView>
+              </View>
             ) : null}
             {top.data.trending.some((s) => s.promotionId) ? (
               <Text variant="caption" color="muted" style={{ paddingHorizontal: Spacing.gutter }}>
@@ -236,10 +240,6 @@ export default function HomeScreen() {
         )}
       </View>
       ) : null}
-
-      {chip === 'forYou' ? <SeasonBanner theme={theme} art={art} /> : null}
-
-      {/* Your circle */}
 
       {/* Picks for you */}
       {chip === 'forYou' ? (
@@ -258,6 +258,9 @@ export default function HomeScreen() {
         </View>
       </View>
       ) : null}
+
+      {/* The season's collection: below the first screen, after Picks */}
+      {chip === 'forYou' ? <SeasonBanner theme={theme} art={art} /> : null}
 
       {/* Date TBA */}
       {chip === 'forYou' && top.data?.tba.length ? <TbaSection events={top.data.tba} /> : null}
@@ -396,9 +399,8 @@ function TbaSection({ events }: { events: EventItem[] }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: Spacing.gutter },
-  logo: { width: 42, height: 42 },
+  logo: { width: 36, height: 36 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  headline: { marginTop: 10, paddingHorizontal: Spacing.gutter, fontSize: 28, lineHeight: 33 },
   banner: { marginTop: 20, marginHorizontal: Spacing.gutter, minHeight: 128, borderRadius: Radius.xl, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 18, justifyContent: 'center' },
   search: { marginTop: 12, marginHorizontal: Spacing.gutter, minHeight: 46, borderRadius: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18 },
   chips: { gap: 8, paddingHorizontal: Spacing.gutter, paddingTop: 10 },

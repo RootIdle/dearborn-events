@@ -1,7 +1,7 @@
 /**
  * Host mode (docs/v2-spec 03, HostMode.dc.html), for the organizer's Owner, Editor and Door staff on event day.
  * Scan: the attendee's QR code or their 8-character code (the counter starts at 0). Update: a pinned wall post
- * that also notifies everyone with an RSVP. Crowd: the live crowd level. Wall: pin or hide posts.
+ * that also notifies everyone with an RSVP. Crowd: the live crowd level.
  * The server checks the role on every action; Door staff only scan.
  */
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -10,7 +10,6 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { PostCard } from '@/components/post-card';
 import { Text } from '@/components/themed-text';
 import { Button, Card, Skeleton, StateMessage } from '@/components/ui';
 import { fontFamilyFor } from '@/constants/fonts';
@@ -23,7 +22,7 @@ import type { Person, Post } from '@/lib/social';
 import { showFailure } from '@/lib/failure';
 import { useTheme } from '@/lib/theme';
 
-type Tab = 'scan' | 'update' | 'crowd' | 'wall';
+type Tab = 'scan' | 'update' | 'crowd';
 type Summary = { role: 'owner' | 'editor' | 'door_staff'; checked_in: number; going: number; live: boolean; crowd_level: number | null; wall: Post[] | null };
 
 export default function HostScreen() {
@@ -35,7 +34,7 @@ export default function HostScreen() {
     return { event, summary: (s.data as Summary | null) ?? null };
   }, [id]);
   const summary = data?.summary;
-  const tabs: Tab[] = summary?.role === 'door_staff' ? ['scan'] : ['scan', 'update', 'crowd', 'wall'];
+  const tabs: Tab[] = summary?.role === 'door_staff' ? ['scan'] : ['scan', 'update', 'crowd'];
 
   return (
     <View style={{ flex: 1, backgroundColor: p.bg }}>
@@ -61,7 +60,6 @@ export default function HostScreen() {
           {tab === 'scan' ? <Scan eventId={id} summary={summary} onScanned={refresh} /> : null}
           {tab === 'update' ? <Update eventId={id} /> : null}
           {tab === 'crowd' ? <Crowd eventId={id} level={summary.crowd_level} onSet={refresh} /> : null}
-          {tab === 'wall' ? <Wall posts={summary.wall ?? []} onChanged={refresh} /> : null}
         </ScrollView>
       )}
     </View>
@@ -203,32 +201,6 @@ function Crowd({ eventId, level, onSet }: { eventId: string; level: number | nul
   );
 }
 
-function Wall({ posts, onChanged }: { posts: Post[]; onChanged: () => void }) {
-  if (!posts.length) return <StateMessage title={t('ev.wallEmpty')} icon="bubble.left.and.bubble.right" />;
-  return (
-    <View style={{ gap: 12 }}>
-      {posts.map((post) => (
-        <PostCard
-          key={post.id}
-          post={post}
-          onChanged={onChanged}
-          pinAction={
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label={post.pinned ? t('host.unpin') : t('host.pin')} variant="ghost" onPress={() => void supabase.rpc('host_moderate', { p_post: post.id, p_action: post.pinned ? 'unpin' : 'pin' }).then(({ error }) => (error ? showFailure(error) : onChanged()))} style={{ flex: 1, minHeight: 44 }} />
-              <Button label={t('host.hide')} variant="danger" onPress={() =>
-                  Alert.alert(t('host.hideConfirm'), t('host.hideConfirmMsg'), [
-                    { text: t('common.cancel'), style: 'cancel' },
-                    { text: t('host.hide'), style: 'destructive', onPress: () => void supabase.rpc('host_moderate', { p_post: post.id, p_action: 'hide' }).then(({ error }) => (error ? showFailure(error) : onChanged())) },
-                  ])
-                }
-                style={{ flex: 1, minHeight: 44 }} />
-            </View>
-          }
-        />
-      ))}
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', padding: 4, borderRadius: 16, borderWidth: 1 },

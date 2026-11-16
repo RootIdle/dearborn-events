@@ -3,10 +3,13 @@ import type { SFSymbol } from 'expo-symbols';
 /**
  * Current Dearborn weather from the National Weather Service (api.weather.gov): free, no key,
  * public domain, fine for commercial use. Fixed city location, so nothing about the user is sent.
- * The latest reading at Detroit Metro (KDTW, the station for Dearborn's forecast grid) when it's recent,
- * otherwise this hour's forecast. The chip asks again every few minutes (components/weather-chip.tsx).
+ * Dearborn sits between two weather stations about 10 miles away each: Detroit Metro to the southwest (KDTW) and
+ * Coleman Young to the northeast (KDET). The temperature is the average of their latest readings (the two
+ * bracket the city); with only one recent, that one; with neither, this hour's forecast for Dearborn's own
+ * 2.5 km forecast grid (DTX 61,33, which api.weather.gov/points/42.3223,-83.1763 returns). The chip asks again
+ * every few minutes (components/weather-chip.tsx).
  */
-const OBSERVED = 'https://api.weather.gov/stations/KDTW/observations/latest';
+const STATIONS = ['KDTW', 'KDET'];
 const HOURLY = 'https://api.weather.gov/gridpoints/DTX/61,33/forecast/hourly';
 const TTL_MS = 5 * 60_000;
 /** Stations report about hourly; older than this, the forecast is the better guess. */
@@ -34,13 +37,20 @@ function symbolFor(iconUrl: string, isDay: boolean): SFSymbol {
   return isDay ? 'sun.max.fill' : 'moon.stars.fill';
 }
 
-async function observed(now: number): Promise<Weather | null> {
-  const res = await fetch(OBSERVED, { headers: HEADERS });
+async function station(id: string, now: number): Promise<Weather | null> {
+  const res = await fetch(`https://api.weather.gov/stations/${id}/observations/latest`, { headers: HEADERS });
   if (!res.ok) return null;
   const p = ((await res.json()) as { properties: { timestamp: string; temperature: { value: number | null }; textDescription: string; icon: string | null } }).properties;
   if (p.temperature.value === null || !p.icon || now - new Date(p.timestamp).getTime() > OBSERVED_MAX_AGE_MS) return null;
   const isDay = p.icon.includes('/day/');
   return { temp: Math.round((p.temperature.value * 9) / 5 + 32), summary: p.textDescription, isDay, symbol: symbolFor(p.icon, isDay) };
+}
+
+/** Both stations' latest readings, averaged; the sky (icon, words) from the first one that reported. */
+async function observed(now: number): Promise<Weather | null> {
+  const got = (await Promise.all(STATIONS.map((id) => station(id, now).catch(() => null)))).filter((w): w is Weather => !!w);
+  if (!got.length) return null;
+  return { ...got[0], temp: Math.round(got.reduce((sum, w) => sum + w.temp, 0) / got.length) };
 }
 
 async function forecast(now: number): Promise<Weather> {

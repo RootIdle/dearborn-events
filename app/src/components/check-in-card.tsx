@@ -1,9 +1,8 @@
 /**
  * On an event that's on now, for someone with an RSVP: their check-in code (QR and 8 characters, for the door),
- * "Check in here" (within 300 m, location used once), and once checked in, Share a tip for Dearborn Pulse.
+ * "Check in here" (within 300 m, location used once). Checked in counts toward the Passport.
  */
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
@@ -62,7 +61,9 @@ export function CheckInCard({ eventId, checkedIn, onChange }: { eventId: string;
           <Button label={t('checkIn.here')} icon="location.fill" onPress={here} loading={busy} />
         </>
       ) : (
-        <Button label={t('cir.shareTip')} icon="plus.bubble.fill" variant="inverse" onPress={() => router.push({ pathname: '/tip', params: { event: eventId } })} />
+        <Text variant="small" color="muted">
+          {t('checkIn.doneSub')}
+        </Text>
       )}
     </Card>
   );

@@ -16,6 +16,7 @@ import { eventFacts, eventText, getTrendingRanked } from '@/lib/api';
 import { startOfDay, weekendRange, whenLine } from '@/lib/dates';
 import { useSaved } from '@/lib/saved';
 import { getFriendsGoing } from '@/lib/social';
+import { photoOf } from '@/lib/photo';
 import { useTheme } from '@/lib/theme';
 
 type Range = 'today' | 'weekend' | 'month';
@@ -75,15 +76,15 @@ export default function TrendingScreen() {
         <>
           <Pressable onPress={() => openEvent(first.event.id)} accessibilityRole="button" accessibilityLabel={`#1. ${eventText(first.event).title}`}>
             <Poster event={first.event} style={{ minHeight: 190, borderRadius: Radius.xl }} rounded={false}>
-              <View style={[styles.first, first.event.image_url && { backgroundColor: 'rgba(11,16,32,0.6)' }]}>
-                <Text variant="display" style={{ color: first.event.image_url ? '#FFFFFF' : p.ink, fontSize: 64, lineHeight: 64 }} maxFontSizeMultiplier={1}>
+              <View style={[styles.first, !!photoOf(first.event) && { backgroundColor: 'rgba(11,16,32,0.6)' }]}>
+                <Text variant="display" style={{ color: photoOf(first.event) ? '#FFFFFF' : p.ink, fontSize: 64, lineHeight: 64 }} maxFontSizeMultiplier={1}>
                   01
                 </Text>
                 <View style={{ gap: 4 }}>
-                  <Text variant="title" style={{ color: first.event.image_url ? '#FFFFFF' : p.ink }} numberOfLines={2}>
+                  <Text variant="title" style={{ color: photoOf(first.event) ? '#FFFFFF' : p.ink }} numberOfLines={2}>
                     {eventText(first.event).title}
                   </Text>
-                  <Text variant="smallStrong" style={{ color: first.event.image_url ? '#FFFFFF' : p.ink }} numberOfLines={2}>
+                  <Text variant="smallStrong" style={{ color: photoOf(first.event) ? '#FFFFFF' : p.ink }} numberOfLines={2}>
                     {[whenLine(first.event).split(' · ')[0], eventFacts(first.event).venue, data!.friends.get(first.event.id)?.count ? t('ev.friendsGoing', { count: data!.friends.get(first.event.id)!.count }) : null]
                       .filter(Boolean)
                       .join(' · ')}

@@ -16,7 +16,8 @@ import { updateMyProfile, useAuth } from '@/lib/auth';
 import { saveUsername } from '@/lib/username';
 import { friendlyError } from '@/lib/failure';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
-import { pickProfilePhoto, removeProfilePhoto } from '@/lib/avatar';
+import { pickPhoto, removeProfilePhoto, uploadProfilePhoto, type Crop, type PickedPhoto } from '@/lib/avatar';
+import { PhotoCropper } from '@/components/photo-cropper';
 
 export default function EditProfileScreen() {
   const theme = useTheme();
@@ -28,19 +29,37 @@ export default function EditProfileScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const [photoBusy, setPhotoBusy] = useState(false);
+  // A picked photo waiting to be framed in the circle.
+  const [framing, setFraming] = useState<PickedPhoto | null>(null);
 
   // The photo saves on its own, right away (no need to tap Save).
   const changePhoto = async (remove = false) => {
     if (!user) return;
     setPhotoBusy(true);
     try {
-      if (remove) await removeProfilePhoto(user.id);
-      else if (!(await pickProfilePhoto(user.id))) return;
-      await refreshProfile();
+      if (remove) {
+        await removeProfilePhoto(user.id);
+        await refreshProfile();
+      } else {
+        const picked = await pickPhoto();
+        if (picked) setFraming(picked);
+      }
     } catch (e) {
       Alert.alert(t('editProfile.photoFailed'), friendlyError(e));
     } finally {
       setPhotoBusy(false);
+    }
+  };
+
+  // Framed: cut out exactly what was in the circle, upload it, and show it.
+  const saveFramed = async (crop: Crop) => {
+    if (!user || !framing) return;
+    try {
+      await uploadProfilePhoto(user.id, framing, crop);
+      setFraming(null);
+      await refreshProfile();
+    } catch (e) {
+      Alert.alert(t('editProfile.photoFailed'), friendlyError(e));
     }
   };
 
@@ -64,6 +83,7 @@ export default function EditProfileScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <PhotoCropper photo={framing} onCancel={() => setFraming(null)} onSave={saveFramed} />
       <ThemedText style={styles.label} themeColor="textSecondary">
         {t('editProfile.photoLabel')}
       </ThemedText>

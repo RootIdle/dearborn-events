@@ -30,23 +30,31 @@ async function clearUploads(userId: string, keep?: string) {
   if (old.length) await supabase.storage.from(BUCKET).remove(old);
 }
 
-/**
- * Lets the person pick a photo, squares it keeping the top of the picture (where faces are: the system's crop
- * screen was cutting heads off), shrinks it, uploads it and makes it their profile photo.
- * Returns false when they cancel. Their previous upload is deleted.
- */
-export async function pickProfilePhoto(userId: string): Promise<boolean> {
-  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
-  if (picked.canceled || !picked.assets[0]) return false;
+export type PickedPhoto = { uri: string; width: number; height: number };
+/** The square the person framed in the circle, in the photo's own pixels. */
+export type Crop = { x: number; y: number; size: number };
 
+/** Lets the person pick a photo; they frame it next (components/photo-cropper.tsx). Null when they cancel. */
+export async function pickPhoto(): Promise<PickedPhoto | null> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 });
+  if (picked.canceled || !picked.assets[0]) return null;
   const { uri, width, height } = picked.assets[0];
-  const side = Math.min(width, height);
-  const ctx = ImageManipulator.manipulate(uri);
-  // Tall photos: a little off the top at most. Wide photos: the middle.
-  ctx.crop({ originX: Math.round((width - side) / 2), originY: Math.round((height - side) * 0.15), width: side, height: side });
+  return { uri, width, height };
+}
+
+/**
+ * Cuts out exactly the square they framed in the circle, shrinks it, uploads it and makes it their profile photo.
+ * Their previous upload is deleted.
+ */
+export async function uploadProfilePhoto(userId: string, photo: PickedPhoto, crop: Crop): Promise<void> {
+  const size = Math.max(1, Math.min(Math.round(crop.size), photo.width, photo.height));
+  const x = Math.min(Math.max(0, Math.round(crop.x)), photo.width - size);
+  const y = Math.min(Math.max(0, Math.round(crop.y)), photo.height - size);
+  const ctx = ImageManipulator.manipulate(photo.uri);
+  ctx.crop({ originX: x, originY: y, width: size, height: size });
   ctx.resize({ width: SIZE, height: SIZE });
   const image = await ctx.renderAsync();
-  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
   if (!saved.base64) throw new Error('Could not read the photo');
 
   const path = `${userId}/${fileId()}.jpg`;
@@ -56,7 +64,6 @@ export async function pickProfilePhoto(userId: string): Promise<boolean> {
   const { error: setError } = await supabase.rpc('set_my_avatar', { p_url: url });
   if (setError) throw setError;
   await clearUploads(userId, path).catch(() => {});
-  return true;
 }
 
 /** Back to initials: clears the photo and deletes the upload. */

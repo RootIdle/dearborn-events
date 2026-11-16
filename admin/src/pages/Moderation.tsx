@@ -132,8 +132,8 @@ export function ModerationPage() {
       )}
 
       <section>
-        <h2>Words tips can’t use ({terms.length})</h2>
-        <p className="muted">On top of the slur list shared with usernames and posts. “Whole word” matches the word on its own (and with ال or و in Arabic); “Anywhere” also matches inside longer words, so use it only for words that are never part of an innocent one. Adding a word also removes live tips that use it.</p>
+        <h2>Words not allowed ({terms.length})</h2>
+        <p className="muted">Refused in plan names, on top of the slur list shared with usernames and posts. “Whole word” matches the word on its own (and with ال or و in Arabic); “Anywhere” also matches inside longer words, so use it only for words that are never part of an innocent one. Adding a word applies right away.</p>
         <div className="toolbar">
           <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Word or phrase" onKeyDown={(e) => e.key === 'Enter' && addTerm()} />
           <label className="row" style={{ gap: 6 }}>

@@ -20,7 +20,7 @@ import { t, useI18n } from '@/i18n';
 import { eventFacts, eventText, getEvent, getEvents, getTrendingRanked, onePerTitle, type EventItem } from '@/lib/api';
 import { whenLine } from '@/lib/dates';
 import { createPlan, getMyPeople } from '@/lib/social';
-import { addPlanOption } from '@/lib/pulse';
+import { addPlanOption } from '@/lib/circle';
 import { showFailure } from '@/lib/failure';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/lib/theme';

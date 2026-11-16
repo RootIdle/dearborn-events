@@ -223,10 +223,26 @@ export function dayLine(d: string | Date): string {
   return shortDateFmt().format(new Date(d));
 }
 
+/**
+ * One listing that has already started (before today) and runs on to a later day: "Through Wed, Dec 30", so a
+ * date that has passed never shows. Null otherwise.
+ */
+export function ongoingThrough(event: Whenable): string | null {
+  const e = asOfNextDate(event);
+  if (!e.starts_at || !e.ends_at) return null;
+  const last = e.all_day ? new Date(new Date(e.ends_at).getTime() - 1) : new Date(e.ends_at);
+  const startedBefore = new Date(e.starts_at).getTime() < startOfDay().getTime();
+  if (!startedBefore || last.getTime() < Date.now()) return null;
+  return dayKey(last) === dayKey(new Date()) ? t('dates.endsToday') : t('dates.through', { b: dayLine(last) });
+}
+
 /** The one-line "when" of an event's next date: "Sat, Dec 12 · 5 to 8:30 PM". Date TBA events say so. */
 export function whenLine(event: Whenable & { date_status?: string }): string {
   if (event.date_status === 'tba' || !event.starts_at) return t('pills.dateTba');
   const e = asOfNextDate(event);
+  // Started before today and still on: never the past start date.
+  const through = ongoingThrough(e);
+  if (through) return e.all_day ? (e.hours_text ? `${through} · ${e.hours_text}` : through) : `${through} · ${timeRange(e.starts_at, e.ends_at)}`;
   if (e.all_day) {
     const last = e.ends_at ? new Date(new Date(e.ends_at).getTime() - 1) : null;
     const span = last && dayKey(last) !== dayKey(e.starts_at) ? t('dates.range', { a: dayLine(e.starts_at), b: dayLine(last) }) : dayLine(e.starts_at);

@@ -3,7 +3,6 @@
  *   ••• menu      Edit name and Close plan (the owner), Report, Leave (or Delete, the owner)
  *   Header        "PLAN · {date}", title, "{creator} started this for N people · voting closes {time}"
  *   Vote          up to 4 Explore events with vote bars (tap to vote, tap another to change), "+ Add an event"
- *   Pulse         a confirmed tip for the leading event, when there is one
  *   Who's in      everyone's quick reply: I'm in, Running late, Can't make it, No answer yet
  *   Footer        the quick replies, and Add to calendar once the plan is decided
  * No free-text chat: quick replies only. Ties go to the earliest event; voting closes on time (server side).
@@ -16,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openEvent, Poster } from '@/components/event-card';
 import { PersonAvatar } from '@/components/person-row';
-import { askReason, TipCard } from '@/components/pulse-card';
 import { Text } from '@/components/themed-text';
 import { Skeleton, StateMessage } from '@/components/ui';
 import { fontFamilyFor } from '@/constants/fonts';
@@ -28,7 +26,7 @@ import { eventFacts, eventText, getEventsByIds } from '@/lib/api';
 import { useCircleColors } from '@/lib/circle-theme';
 import { formatShortDate, whenLine } from '@/lib/dates';
 import { showFailure } from '@/lib/failure';
-import { closesLabel, getPulse, renamePlan, reportContent, setPlanReply, type PlanReply } from '@/lib/pulse';
+import { askReason, closesLabel, renamePlan, reportContent, setPlanReply, type PlanReply } from '@/lib/circle';
 import { getMyPeople, getPlan, inviteToPlan, joinPlan, lockPlan, setMeetup, votePlan, type Plan } from '@/lib/social';
 
 const T = CircleTokens;
@@ -41,10 +39,9 @@ export default function PlanScreen() {
   const { data, loading, error, refreshing, refresh, reload } = useAsync(async () => {
     const plan = await getPlan(id);
     const events = plan ? await getEventsByIds(plan.options.map((o) => o.event_id)) : [];
-    // The leading option (most votes, ties to the earliest event), and its best confirmed tip.
+    // The leading option: most votes, ties to the earliest event.
     const lead = plan ? (plan.options.find((o) => o.id === plan.locked_option_id) ?? [...plan.options].sort((a, b) => b.votes - a.votes)[0]) : null;
-    const tip = lead ? (await getPulse(lead.event_id, 1).catch(() => [])).find((x) => x.confirmed) ?? null : null;
-    return { plan, lead, tip, events: new Map(events.map((e) => [e.id, e])) };
+    return { plan, lead, events: new Map(events.map((e) => [e.id, e])) };
   }, [id]);
   const plan = data?.plan;
   const [busy, setBusy] = useState(false);
@@ -192,14 +189,6 @@ export default function PlanScreen() {
             </Pressable>
           ) : null}
         </View>
-
-        {/* Pulse for the leading option */}
-        {data?.tip ? (
-          <View style={{ gap: 8 }}>
-            <Text style={[T.type.label, { color: c.inkMuted, fontWeight: 600, textTransform: 'uppercase' }]}>{t('cir.pulseHere')}</Text>
-            <TipCard tip={data.tip} top showPlace={false} />
-          </View>
-        ) : null}
 
         {locked ? <Meetup plan={plan} onSaved={reload} /> : null}
 

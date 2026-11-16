@@ -16,8 +16,7 @@ import { useAsync } from '@/hooks/use-async';
 import { t, useI18n } from '@/i18n';
 import { blockUser, getMyPeople, removeFriend, searchPeople, type Person, type Relation } from '@/lib/social';
 import { attempt, showFailure } from '@/lib/failure';
-import { askReason } from '@/components/pulse-card';
-import { CIRCLE_MAX, reportContent, shareInvite } from '@/lib/pulse';
+import { askReason, CIRCLE_MAX, reportContent, shareInvite } from '@/lib/circle';
 import { useCircleColors } from '@/lib/circle-theme';
 import { useTheme } from '@/lib/theme';
 

@@ -15,7 +15,7 @@ import { t } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useCircleColors } from '@/lib/circle-theme';
 import { showFailure } from '@/lib/failure';
-import { acceptInvite, getInvite } from '@/lib/pulse';
+import { acceptInvite, getInvite } from '@/lib/circle';
 
 const T = CircleTokens;
 
@@ -69,7 +69,7 @@ export default function Invite() {
               <Text style={[T.type.body, { color: c.onBrand, fontWeight: 600 }]}>{user ? t('cir.joinCircle') : t('me.signIn')}</Text>
             </Pressable>
           ) : (
-            <Pressable onPress={() => router.replace('/circle')} accessibilityRole="button" style={({ pressed }) => [styles.btn, { backgroundColor: c.tint, opacity: pressed ? 0.8 : 1 }]}>
+            <Pressable onPress={() => router.navigate('/circle')} accessibilityRole="button" style={({ pressed }) => [styles.btn, { backgroundColor: c.tint, opacity: pressed ? 0.8 : 1 }]}>
               <Text style={[T.type.body, { color: c.ink, fontWeight: 600 }]}>{t('cir.title')}</Text>
             </Pressable>
           )}

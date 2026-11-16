@@ -18,6 +18,7 @@ import { useLikes } from '@/lib/likes';
 import { shareEvent } from '@/lib/share';
 import { getLang, t } from '@/i18n';
 import { eventFacts, eventText, type EventItem } from '@/lib/api';
+import { photoOf } from '@/lib/photo';
 import { asOfNextDate, compactWhen, dateBadge, isHappeningNow, runLine, timeRange, whenLine } from '@/lib/dates';
 import { useTheme } from '@/lib/theme';
 
@@ -54,7 +55,7 @@ export function friendsLine(f: FriendsGoing): string {
   return t('ev.friendsGoing', { count: f.count });
 }
 
-/** A photo, or the event's poster color. Children sit on top (badges, titles). */
+/** The event's photo (its own, or its category's stock photo: lib/photo.ts). Children sit on top (badges, titles). */
 export function Poster({ event, style, children, rounded = true, iconSize }: { event: EventItem; style?: StyleProp<ViewStyle>; children?: ReactNode; rounded?: boolean; iconSize?: number }) {
   const icon = (CATEGORY_ICON[event.category?.slug ?? ''] ?? 'calendar') as SFSymbol;
   const flat = StyleSheet.flatten(style) ?? {};
@@ -62,8 +63,8 @@ export function Poster({ event, style, children, rounded = true, iconSize }: { e
   const size = iconSize ?? Math.round(Math.min(64, Math.max(20, h * 0.36)));
   return (
     <View style={[{ backgroundColor: posterColor(event), overflow: 'hidden' }, rounded && { borderRadius: Radius.card }, style]}>
-      {event.image_url ? (
-        <Image source={event.image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+      {photoOf(event) ? (
+        <Image source={photoOf(event)} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
       ) : (
         <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden>
           <View style={styles.artBig}>
@@ -192,15 +193,15 @@ export function HeroCard({ event, rank = 1, friends, badge, compact = false }: {
       accessibilityLabel={`${badge ?? t('home.rankBadge', { rank })}. ${title}. ${when}`}
       {...cardActions(event, likes.toggleLike)}
       style={({ pressed }) => [styles.hero, { backgroundColor: p.card, borderColor: p.line, transform: [{ scale: pressed ? 0.99 : 1 }] }]}>
-      <Poster event={event} style={[styles.heroPoster, compact && { height: undefined, minHeight: 142 }]} rounded={false}>
+      <Poster event={event} style={[styles.heroPoster, compact && { height: undefined, minHeight: 210 }]} rounded={false}>
         <View style={{ padding: Spacing.three }}>
           <RankBadge rank={rank} label={badge ?? t('home.rankBadge', { rank })} />
         </View>
-        <View style={[styles.heroText, event.image_url && { backgroundColor: 'rgba(11,16,32,0.62)' }]}>
-          <Text variant="eyebrow" style={{ color: event.image_url ? '#FFFFFF' : p.ink }} numberOfLines={1}>
+        <View style={[styles.heroText, !!photoOf(event) && { backgroundColor: 'rgba(11,16,32,0.62)' }]}>
+          <Text variant="eyebrow" style={{ color: photoOf(event) ? '#FFFFFF' : p.ink }} numberOfLines={1}>
             {when.toUpperCase()}
           </Text>
-          <Text variant="title" style={{ color: event.image_url ? '#FFFFFF' : p.ink, fontSize: compact ? 25 : 32, lineHeight: compact ? 29 : 34 }} numberOfLines={3}>
+          <Text variant="title" style={{ color: photoOf(event) ? '#FFFFFF' : p.ink, fontSize: compact ? 25 : 32, lineHeight: compact ? 29 : 34 }} numberOfLines={3}>
             {title}
           </Text>
         </View>
@@ -263,8 +264,8 @@ export function RankCard({ event, rank, friends, width = 200 }: { event: EventIt
   );
 }
 
-/** Trending #2 onward on Home: a compact card (thumbnail, rank or Sponsored, title, when). */
-export function TrendCard({ event, label, friends }: { event: EventItem; label: string; friends?: FriendsGoing }) {
+/** Trending #2 onward on Home: a compact card (photo, rank or Sponsored, title, when). `full`: a full-width row. */
+export function TrendCard({ event, label, friends, full = false }: { event: EventItem; label: string; friends?: FriendsGoing; full?: boolean }) {
   const p = useTheme();
   const { title } = eventText(event);
   return (
@@ -272,8 +273,8 @@ export function TrendCard({ event, label, friends }: { event: EventItem; label: 
       onPress={() => openEvent(event.id)}
       accessibilityRole="button"
       accessibilityLabel={`${label}. ${title}. ${whenLine(event)}`}
-      style={({ pressed }) => [styles.live, { width: 260, flex: 1, paddingVertical: 10, backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
-      <Poster event={event} style={{ width: 46, height: 46, borderRadius: 12 }} rounded={false} />
+      style={({ pressed }) => [styles.live, full ? { width: '100%' } : { width: 260, flex: 1 }, { paddingVertical: 10, backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
+      <Poster event={event} style={{ width: full ? 56 : 46, height: full ? 56 : 46, borderRadius: 12 }} rounded={false} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="eyebrow" color="accentText" numberOfLines={1}>
           {label}
@@ -289,7 +290,7 @@ export function TrendCard({ event, label, friends }: { event: EventItem; label: 
   );
 }
 
-/** A list row: date tile, title, time · place · price. */
+/** A list row: the event's photo, its date above the title, then time · place · price. */
 export function EventRow({ event, right, actions }: { event: EventItem; right?: ReactNode; actions?: CardAction[] }) {
   const p = useTheme();
   const likes = useLikes();
@@ -302,13 +303,16 @@ export function EventRow({ event, right, actions }: { event: EventItem; right?: 
       accessibilityLabel={`${title}. ${whenLine(event)}`}
       {...(actions ? withActions(actions) : right === undefined ? cardActions(event, likes.toggleLike) : {})}
       style={({ pressed }) => [styles.row, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.85 : 1 }]}>
-      <DateTile event={event} />
-      <View style={{ flex: 1, gap: 3 }}>
+      <Poster event={event} style={{ width: 64, height: 64, borderRadius: 14 }} rounded={false} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="eyebrow" color="accentText" numberOfLines={1}>
+          {(event.date_status === 'tba' ? t('pills.dateTba') : whenLine(asOfNextDate(event)).split(' · ')[0]).toLocaleUpperCase()}
+        </Text>
         <Text variant="bodyStrong" numberOfLines={2}>
           {title}
         </Text>
         <Text variant="caption" color="muted" numberOfLines={1}>
-          {event.date_status === 'tba' ? [eventFacts(event).venue, t('pills.dateTba')].filter(Boolean).join(' · ') : metaLine(event, true)}
+          {event.date_status === 'tba' ? eventFacts(event).venue : metaLine(event, true)}
         </Text>
         {live || event.status === 'cancelled' ? <Pill kind={event.status === 'cancelled' ? 'cancelled' : 'live'} /> : null}
       </View>

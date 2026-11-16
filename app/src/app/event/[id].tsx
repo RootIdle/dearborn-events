@@ -1,7 +1,7 @@
 /**
  * Event detail (docs/v2-spec 03, design/reference/Event.dc.html): poster hero, host, When / Where / Entry,
- * your circle (who's going, Ask my circle), banners (Date TBA, changed, cancelled, ended), About, dates, Who's going, Pulse here,
- * Getting there, Event wall, organizer, similar events, and the Interested / I'm going bar.
+ * Send to circle and the heart, banners (Date TBA, changed, cancelled, ended), About, dates, how many are going,
+ * Getting there, organizer, similar events, and the Interested / I'm going bar.
  * Anything the source didn't say (events.needs) reads "Details coming soon", never a guess.
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -12,9 +12,8 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, V
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CheckInCard } from '@/components/check-in-card';
-import { CircleStrip, PulseHere } from '@/components/circle-strip';
+import { EventActions } from '@/components/circle-strip';
 import { ImageViewer } from '@/components/image-viewer';
-import { LikeButton } from '@/components/like-button';
 import { Collapse } from '@/components/collapse';
 import { EnTag, EventRow, Poster, priceDetailOf } from '@/components/event-card';
 import { isRichTextTruncated, RichText } from '@/components/rich-text';
@@ -27,12 +26,13 @@ import { categoryName, intlLocale, t } from '@/i18n';
 import { addToCalendar } from '@/lib/add-to-calendar';
 import { eventDetails, eventFacts, eventStory, eventText, getEvent, getRelated, logPromotion, promotionFor, sendGoingEmail, type EventItem } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { asOfNextDate, dayLine, formatMonth, formatShortDate, runLine, timeRange, upcomingDates } from '@/lib/dates';
+import { asOfNextDate, dayLine, formatMonth, formatShortDate, ongoingThrough, runLine, timeRange, upcomingDates } from '@/lib/dates';
 import { expectations } from '@/lib/expect';
 import { enableNotifications, getNotifyState, pushAvailable } from '@/lib/notifications';
 import { useSaved } from '@/lib/saved';
 import { shareEvent } from '@/lib/share';
-import { getEventSocial, startPlan, useFollow, type EventSocial } from '@/lib/social';
+import { getEventSocial, startPlan, useFollow } from '@/lib/social';
+import { photoOf } from '@/lib/photo';
 import { useTheme } from '@/lib/theme';
 
 const HERO = 400;
@@ -132,7 +132,7 @@ export default function EventDetailScreen() {
     WebBrowser.openBrowserAsync(event.ticket_url!);
   };
 
-  const whenTitle = tba ? t('pills.dateTba') : dates.length > 1 ? (runLine(event)?.split(' · ')[0] ?? dayLine(next!.starts_at)) : dayLine(next!.starts_at);
+  const whenTitle = tba ? t('pills.dateTba') : dates.length > 1 ? (runLine(event)?.split(' · ')[0] ?? dayLine(next!.starts_at)) : (ongoingThrough(event) ?? dayLine(next!.starts_at));
   const whenSub = tba
     ? event.last_known
       ? t('ev.lastHeld', { date: lastKnownLabel(event.last_known) })
@@ -150,18 +150,15 @@ export default function EventDetailScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
         {/* Hero */}
         <Poster event={event} style={{ height: HERO + insets.top }} rounded={false}>
-          <View style={[styles.heroShade, event.image_url && { backgroundColor: 'rgba(11,16,32,0.5)' }]} />
+          <View style={[styles.heroShade, !!photoOf(event) && { backgroundColor: 'rgba(11,16,32,0.5)' }]} />
           {/* Tap the photo (anywhere but the buttons) to see all of it. */}
-          {event.image_url ? (
+          {photoOf(event) ? (
             <Pressable style={StyleSheet.absoluteFill} onPress={() => setPhotoOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={t('common.viewPhoto')} />
           ) : null}
           <View style={[styles.heroBody, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
             <View style={styles.topBar} pointerEvents="box-none">
               <IconButton icon="chevron.backward" label={t('onboarding.back')} tone="overlay" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={[styles.heartPill, { backgroundColor: 'rgba(11,16,32,0.55)' }]}>
-                  <LikeButton eventId={event.id} count={event.likes ?? 0} onImage size={19} />
-                </View>
                 <IconButton icon="square.and.arrow.up" label={t('ev.share')} tone="overlay" onPress={() => shareEvent(event)} />
                 {attendable || tba ? (
                   <IconButton
@@ -175,17 +172,17 @@ export default function EventDetailScreen() {
             </View>
             <View style={{ gap: 10 }} pointerEvents="none">
               {heroChip ? <Pill kind="accent" label={heroChip} /> : null}
-              <Text variant="display" style={{ color: event.image_url ? '#FFFFFF' : p.ink }} accessibilityRole="header">
+              <Text variant="display" style={{ color: photoOf(event) ? '#FFFFFF' : p.ink }} accessibilityRole="header">
                 {text.title}
               </Text>
             </View>
           </View>
         </Poster>
-        {event.image_url ? <ImageViewer uri={event.image_url} label={text.title} visible={photoOpen} onClose={() => setPhotoOpen(false)} /> : null}
+        {photoOf(event) ? <ImageViewer uri={photoOf(event)} label={text.title} visible={photoOpen} onClose={() => setPhotoOpen(false)} /> : null}
 
         <View style={styles.body}>
-          {/* Your circle: who's going, and Ask my circle */}
-          {attendable && !tba ? <CircleStrip eventId={event.id} canPlan={!ended && !cancelled} /> : null}
+          {/* Send to circle and the heart (likes), right under the title where everyone sees them */}
+          <EventActions eventId={event.id} likes={event.likes ?? 0} canPlan={attendable && !tba && !ended && !cancelled} />
 
           {/* Banners */}
           {cancelled ? <Banner tone="danger" icon="xmark.octagon.fill" text={t('ev.cancelledBanner')} /> : null}
@@ -272,14 +269,10 @@ export default function EventDetailScreen() {
           {/* Check in (on now, with an RSVP) */}
           {attendable && rsvp && social?.live ? <CheckInCard eventId={event.id} checkedIn={social.checkedIn} onChange={reload} /> : null}
 
-          {/* Pulse here: tips from people on the ground */}
-          {attendable && !tba ? <PulseHere eventId={event.id} live={!!next && isLiveOrToday(next) && !cancelled} /> : null}
 
           {/* Getting there */}
           {!tba ? <GettingThere event={event} /> : null}
 
-          {/* Event wall */}
-          {attendable && !tba ? <EventWall event={event} rsvp={!!rsvp} social={social} /> : null}
 
           {/* Organizer */}
           {facts.organizer && (event.organizer?.phone || event.phone || event.organizer?.website) ? <OrganizerCard event={event} name={facts.organizer} /> : null}
@@ -339,10 +332,6 @@ function isEnded(e: EventItem): boolean {
   return ends.every((d) => new Date(d).getTime() < Date.now());
 }
 
-function isLiveOrToday(s: { starts_at: string; ends_at: string | null }) {
-  const now = Date.now();
-  return new Date(s.starts_at).getTime() - now < 12 * 3_600_000 && new Date(s.ends_at ?? s.starts_at).getTime() > now - 3_600_000;
-}
 
 /** "May 25, 2026" or "Aug 7 to 9, 2026" from the seed's last_known. */
 function lastKnownLabel(v: string): string {
@@ -491,15 +480,25 @@ function saleLines(e: EventItem): string[] {
   return lines;
 }
 
+/** How many people tapped I'm going. Never who. */
 function WhoIsGoing({ event }: { event: EventItem }) {
-  if (!event.going && !event.interested) return null;
+  const p = useTheme();
+  const n = event.going ?? 0;
   return (
-    <Card style={{ gap: 6 }}>
-      <Text variant="section">{t('ev.whosGoing')}</Text>
-      <Text variant="small" color="muted">
-        {[event.going ? t('cards.going', { count: event.going }) : null, event.interested ? t('cards.interested', { count: event.interested }) : null].filter(Boolean).join(' · ')}
-      </Text>
-    </Card>
+    <View style={[styles.going, { backgroundColor: p.card, borderColor: p.line }]} accessible accessibilityLabel={n ? t('ev.goingCount', { count: n }) : t('ev.goingNone')}>
+      <View style={[styles.goingIcon, { backgroundColor: p.chip }]}>
+        <SymbolView name="person.2.fill" tintColor={p.accentText} size={18} />
+      </View>
+      {n ? (
+        <Text variant="bodyStrong" style={{ flex: 1 }}>
+          {t('ev.goingCount', { count: n })}
+        </Text>
+      ) : (
+        <Text variant="small" color="muted" style={{ flex: 1 }}>
+          {t('ev.goingNone')}
+        </Text>
+      )}
+    </View>
   );
 }
 
@@ -548,31 +547,6 @@ function Row({ icon, title, sub, onPress, last }: { icon: SFSymbol; title: strin
   );
 }
 
-function EventWall({ event, rsvp, social }: { event: EventItem; rsvp: boolean; social?: EventSocial }) {
-  const p = useTheme();
-  const count = social?.wallCount ?? 0;
-  return (
-    <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="section">{t('ev.wall')}</Text>
-        <Text variant="caption" color="muted">
-          {t('ev.wallAttendees')}
-        </Text>
-      </View>
-      <Pressable
-        onPress={() => (rsvp ? router.push({ pathname: '/wall/[id]', params: { id: event.id } }) : undefined)}
-        disabled={!rsvp}
-        accessibilityRole={rsvp ? 'button' : undefined}
-        style={[styles.wall, { backgroundColor: p.card, borderColor: p.line }]}>
-        <SymbolView name={rsvp ? 'bubble.left.and.bubble.right.fill' : 'lock.fill'} tintColor={p.muted} size={18} />
-        <Text variant="smallStrong" style={{ flex: 1 }}>
-          {rsvp ? (count ? t('ev.wall') : t('ev.wallEmpty')) : t('ev.wallLocked')}
-        </Text>
-        {rsvp ? <SymbolView name="chevron.forward" tintColor={p.muted} size={13} /> : null}
-      </Pressable>
-    </View>
-  );
-}
 
 function OrganizerCard({ event, name }: { event: EventItem; name: string }) {
   const phone = event.phone ?? event.organizer?.phone ?? null;
@@ -601,7 +575,8 @@ const styles = StyleSheet.create({
   heroShade: { ...StyleSheet.absoluteFill },
   heroBody: { flex: 1, justifyContent: 'space-between', paddingHorizontal: Spacing.gutter, paddingBottom: 24 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between' },
-  heartPill: { height: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  going: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: Radius.card, borderWidth: 1, minHeight: 64 },
+  goingIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   body: { padding: Spacing.gutter, gap: 22 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radius.lg },
   host: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -617,6 +592,5 @@ const styles = StyleSheet.create({
   crewIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 64 },
   rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  wall: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: Radius.card, borderWidth: 1, minHeight: 64 },
   bar: { position: 'absolute', start: 0, end: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1 },
 });

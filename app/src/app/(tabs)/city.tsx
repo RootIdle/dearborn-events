@@ -3,19 +3,19 @@
  * from its public feed 3 times a day for the calendar's full length), plus the Mayor's neighborhood walks and the
  * City's yearly events. Only the City; no venues, no other organizers. Grouped by month, past items left out.
  */
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/themed-text';
 import { Chip, Skeleton, StateMessage } from '@/components/ui';
-import { Radius, Spacing, Swatch } from '@/constants/theme';
+import { Radius, Spacing, Swatch, TAB_BAR_SPACE } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { hScrollStyles, t, useI18n, type TKey } from '@/i18n';
 import { eventText, getEvents, type EventItem } from '@/lib/api';
-import { dateBadge, dayKey, formatMonth, formatShortDate, startOfDay, timeRange } from '@/lib/dates';
+import { asOfNextDate, dateBadge, dayKey, formatMonth, formatShortDate, startOfDay, timeRange } from '@/lib/dates';
 import { useTheme } from '@/lib/theme';
 
 const CITY_SOURCES = ['dearborn-city-calendar', 'mayors-neighborhood-walks', 'city-recurring'];
@@ -68,25 +68,56 @@ export default function CityTab() {
   const insets = useSafeAreaInsets();
   const { lang } = useI18n();
   const [filter, setFilter] = useState<FilterKey>('all');
-  const { data, loading, refreshing, refresh, error } = useAsync(async () => {
+  const { data, loading, refreshing, refresh, error, reload } = useAsync(async () => {
     const now = new Date();
-    const list = await getEvents({ from: startOfDay(now), to: startOfDay(now, 420), sources: CITY_SOURCES, limit: 1500 });
-    // Nothing that has already ended today.
-    return { now: now.getTime(), list: list.filter((e) => e.date_status === 'tba' || new Date(e.ends_at ?? e.starts_at).getTime() > now.getTime() || (e.all_day && dayKey(e.starts_at) === dayKey(now))) };
+    return { list: await getEvents({ from: startOfDay(now), to: startOfDay(now, 420), sources: CITY_SOURCES, limit: 1500 }) };
   }, [lang]);
+  // The clock the list is checked against: every minute, and whenever you come back, so a meeting that just ended
+  // leaves the list on its own (the list itself reloads too).
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setClock(Date.now()), 60_000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') {
+        setClock(Date.now());
+        reload();
+      }
+    });
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, [reload]);
+  const first = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      setClock(Date.now());
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 
   const sections = useMemo(() => {
-    const now = data?.now ?? 0;
-    const items = (data?.list ?? []).filter(FILTERS[filter]).filter((e) => e.date_status !== 'tba');
+    const now = clock;
+    // Nothing that has already ended (an all-day notice stays through its day); a series shows its next date.
+    const upcoming = (data?.list ?? []).filter((e) => {
+      if (e.date_status === 'tba') return false;
+      const n = asOfNextDate(e);
+      return new Date(n.ends_at ?? n.starts_at).getTime() > now || (n.all_day && dayKey(n.starts_at) === dayKey(new Date(now)));
+    });
+    const items = upcoming.filter(FILTERS[filter]);
     const byMonth = new Map<string, EventItem[]>();
     for (const e of items) {
       const m = formatMonth(rowDay(e, now));
       byMonth.set(m, [...(byMonth.get(m) ?? []), e]);
     }
     return [...byMonth].map(([title, items]) => ({ title, data: items }));
-  }, [data, filter]);
+  }, [data, filter, clock]);
 
-  const now = data?.now ?? 0;
+  const now = clock;
   // Exactly the rows listed under today's date below (same filter, same date the row shows).
   const today = sections.flatMap((s) => s.data).filter((e) => dayKey(rowDay(e, now)) === dayKey(new Date(now)));
 
@@ -129,7 +160,7 @@ export default function CityTab() {
     <SectionList
       style={{ flex: 1, backgroundColor: p.bg }}
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingBottom: Spacing.six }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + TAB_BAR_SPACE }}
       sections={sections}
       keyExtractor={(e) => e.id}
       stickySectionHeadersEnabled={false}

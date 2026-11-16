@@ -1,6 +1,6 @@
 /**
- * Me / Passport (docs/v2-spec 03, Profile.dc.html): passport card (level, events, neighborhoods, monthly streak,
- * progress), neighborhood and limited stamps, the friends-only leaderboard, upcoming RSVPs, and Settings.
+ * Me / Passport: passport card (level, events, places, monthly streak, progress, Check in), place and limited
+ * stamps, the Dearborn leaderboard, upcoming RSVPs, and Settings.
  * Every number is real; with no check-ins yet they read 0.
  */
 import { Image } from 'expo-image';
@@ -14,12 +14,13 @@ import { EventRow } from '@/components/event-card';
 import { PersonAvatar } from '@/components/person-row';
 import { Text } from '@/components/themed-text';
 import { Button, Card, IconButton, Skeleton, StateMessage } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, TAB_BAR_SPACE } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { getLang, t } from '@/i18n';
 import { getEventsByIds, getSavedEvents } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useSaved } from '@/lib/saved';
+import { useUnreadActivity } from '@/lib/activity-feed';
 import { getPassport, levelOf, type Passport, type Stamp } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
@@ -29,6 +30,8 @@ export default function MeScreen() {
   const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
   const { version } = useSaved();
+  // Notifications live here now (the Home header is just the name and the weather).
+  const unread = useUnreadActivity();
   const { data, loading, error, refreshing, refresh, reload } = useAsync(async () => {
     if (!user) return null;
     const [passport, saved, host] = await Promise.all([getPassport(), getSavedEvents(), supabase.rpc('my_host_events')]);
@@ -53,13 +56,16 @@ export default function MeScreen() {
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingHorizontal: Spacing.gutter, paddingBottom: Spacing.six, gap: 24 }}
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.two, paddingHorizontal: Spacing.gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE, gap: 24 }}
       refreshControl={user ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} /> : undefined}>
       <View style={styles.top}>
         <Text variant="eyebrow" color="muted">
           {t('me.passport').toLocaleUpperCase()}
         </Text>
-        <IconButton icon="gearshape.fill" label={t('me.settings')} size={48} iconSize={26} onPress={() => router.push('/settings')} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {user ? <IconButton icon="bell" label={unread > 0 ? t('home.notificationsNew') : t('home.notifications')} badge={unread > 0} size={48} iconSize={22} onPress={() => router.push('/activity')} /> : null}
+          <IconButton icon="gearshape.fill" label={t('me.settings')} size={48} iconSize={26} onPress={() => router.push('/settings')} />
+        </View>
       </View>
 
       {!user ? (
@@ -109,7 +115,7 @@ export default function MeScreen() {
 function PassportCard({ passport, name, avatar }: { passport: Passport | null; name: string; avatar: string | null }) {
   const p = useTheme();
   const events = passport?.events ?? 0;
-  const lv = levelOf(events);
+  const lv = levelOf(events + (passport?.place_visits ?? 0));
   return (
     <View style={[styles.passport, { backgroundColor: p.accent }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -133,7 +139,7 @@ function PassportCard({ passport, name, avatar }: { passport: Passport | null; n
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Stat value={String(events)} label={t('me.events')} />
-        <Stat value={`${passport?.neighborhoods ?? 0}/${passport?.neighborhoods_total ?? 6}`} label={t('me.neighborhoods')} />
+        <Stat value={`${passport?.places ?? 0}/${passport?.places_total ?? 0}`} label={t('me.places')} />
         <Stat value={t('streak.months', { count: passport?.streak_months ?? 0 })} label={t('me.streak')} />
       </View>
       {lv.next ? (
@@ -151,6 +157,12 @@ function PassportCard({ passport, name, avatar }: { passport: Passport | null; n
           </View>
         </View>
       ) : null}
+      <Pressable onPress={() => router.push('/check-in')} accessibilityRole="button" style={({ pressed }) => [styles.checkIn, { backgroundColor: p.ink, opacity: pressed ? 0.85 : 1 }]}>
+        <SymbolView name="location.fill" tintColor={p.accent} size={17} />
+        <Text variant="bodyStrong" style={{ color: p.accent }}>
+          {t('places.checkIn')}
+        </Text>
+      </Pressable>
     </View>
   );
 }
@@ -302,6 +314,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, borderRadius: 14, padding: 10, gap: 2 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  checkIn: { minHeight: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   stamp: { width: '31.3%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: Radius.card, borderWidth: 1 },
   stampDisc: { width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   how: { borderRadius: Radius.card, borderWidth: 1 },

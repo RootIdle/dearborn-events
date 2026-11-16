@@ -16,7 +16,8 @@ import { useTheme } from '@/lib/theme';
 
 export const HEART = Swatch.heart;
 
-export function LikeButton({ eventId, count, size = 20, onImage = false, showCount = true }: { eventId: string; count: number; size?: number; onImage?: boolean; showCount?: boolean }) {
+/** `alwaysCount`: show the number even at 0 (next to Send to circle, where it reads as "how many liked this"). */
+export function LikeButton({ eventId, count, size = 20, onImage = false, showCount = true, alwaysCount = false }: { eventId: string; count: number; size?: number; onImage?: boolean; showCount?: boolean; alwaysCount?: boolean }) {
   const p = useTheme();
   const { liked, countFor, toggleLike } = useLikes();
   const { user } = useAuth();
@@ -41,12 +42,12 @@ export function LikeButton({ eventId, count, size = 20, onImage = false, showCou
       hitSlop={10}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      accessibilityLabel={`${on ? t('a11y.unlike') : t('a11y.like')}${n ? `, ${t('cards.likes', { count: n })}` : ''}`}
+      accessibilityLabel={`${on ? t('a11y.unlike') : t('a11y.like')}, ${t('cards.likes', { count: n })}`}
       style={({ pressed }) => [styles.btn, { opacity: pressed ? 0.7 : 1 }]}>
       <Animated.View style={anim}>
         <SymbolView name={on ? 'heart.fill' : 'heart'} tintColor={on ? HEART : color} size={size} />
       </Animated.View>
-      {showCount && n > 0 ? (
+      {showCount && (n > 0 || alwaysCount) ? (
         <Text variant="smallStrong" style={{ color }} maxFontSizeMultiplier={1.3}>
           {n}
         </Text>
@@ -56,5 +57,5 @@ export function LikeButton({ eventId, count, size = 20, onImage = false, showCou
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, minWidth: 32, justifyContent: 'center' },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, minWidth: 44, justifyContent: 'center' },
 });

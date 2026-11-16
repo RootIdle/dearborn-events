@@ -32,6 +32,8 @@ export const Radius = {
 } as const;
 
 export const MinTarget = tokens.minTarget;
+/** Room at the bottom of a tab's scroll for the iPhone tab bar (about 49pt) plus breathing space; add the safe-area inset. */
+export const TAB_BAR_SPACE = 88;
 
 /** Poster tiles for events without a photo: the boards' palette, chosen by category so a category reads the same everywhere. */
 export const PosterColors = ['#FF8A3D', '#2EC4B6', '#B8A4FF', '#7BD389', '#FFC145', '#FF7AB6', '#8CC8FF', '#4D7CFE'] as const;

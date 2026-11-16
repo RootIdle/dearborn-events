@@ -16,6 +16,10 @@ import { LikesProvider } from '@/lib/likes';
 import { SavedProvider } from '@/lib/saved';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 
+// Links that open the app straight onto a screen (an invite, an event) always have the tabs underneath, so Back
+// and every button on that screen have somewhere to go.
+export const unstable_settings = { anchor: '(tabs)' };
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 250, fade: true });
 
@@ -76,9 +80,8 @@ function AppNavigator() {
               <Stack.Screen name="onboarding" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
               <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
               <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
-              <Stack.Screen name="tip" options={{ presentation: 'modal', headerShown: false }} />
-              <Stack.Screen name="pulse" options={{ title: t('cir.pulseAll') }} />
-              <Stack.Screen name="i/[code]" options={{ title: t('cir.title'), presentation: 'modal' }} />
+              <Stack.Screen name="i/[code]" options={{ title: t('cir.title') }} />
+              <Stack.Screen name="check-in" options={{ title: t('places.title') }} />
               <Stack.Screen name="edit-profile" options={{ title: t('me.editProfile'), presentation: 'modal' }} />
             </Stack>
             <LaunchDrive dark={p.dark} onDone={launched} />
