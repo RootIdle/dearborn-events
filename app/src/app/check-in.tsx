@@ -1,13 +1,13 @@
 /**
- * Check in at a place (Passport). Finds where you are (location only while this screen is open), shows the place
- * you're at, and counts down 5 minutes. The server checks you're still within 50 ft of it about every 30 seconds
- * and when the 5 minutes are up; then the visit counts (10 points, and the place's stamp on your first visit).
- * Below: every place, nearest first, with how far it is and directions.
+ * Check in at a place (Passport). Finds where you are (location only while this screen is open) and, at a place,
+ * keeps checking quietly until the server counts the visit (stamp on the first one). How close and how long are
+ * the server's business (place_ping) and never shown, so the copy only says "be there, enjoy it".
+ * Below: events on now at their venues, then every named place, nearest first, with directions.
  */
 import { router, Stack } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/themed-text';
@@ -26,6 +26,7 @@ const KIND_COLOR: Record<Place['kind'], string> = {
   cafe: Swatch.peach,
   treats: Swatch.pink,
   landmark: Swatch.yellow,
+  venue: Swatch.teal,
 };
 const PING_EVERY_MS = 30_000;
 
@@ -71,7 +72,7 @@ export default function CheckInScreen() {
         return;
       }
       const result = await pingPlace(at.slug, fix as Fix);
-      if (result.state === 'far') setStatus({ kind: 'away', nearest: at });
+      if (result.state === 'far' || result.state === 'closed') setStatus({ kind: 'away', nearest: result.state === 'far' ? at : null });
       else {
         setStatus({ kind: 'here', place: at, result });
         if (result.state === 'started' || result.state === 'waiting') setLeft(result.seconds_left);
@@ -109,6 +110,9 @@ export default function CheckInScreen() {
     return () => clearTimeout(id);
   }, [counting, left, check]);
 
+  const onNow = (places ?? []).filter((x) => x.event);
+  const rest = (places ?? []).filter((x) => !x.event);
+
   const refresh = async () => {
     setRefreshing(true);
     await check();
@@ -123,21 +127,32 @@ export default function CheckInScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={p.muted} />}>
       <Stack.Screen options={{ title: t('places.title') }} />
 
-      <StatusCard status={status} left={left} onRetry={check} signedIn={!!user} />
+      <StatusCard status={status} onRetry={check} signedIn={!!user} />
 
       <HowItWorks />
+
+      {onNow.length ? (
+        <View style={{ gap: 10 }}>
+          <Text variant="section" accessibilityRole="header">
+            {t('places.onNow')}
+          </Text>
+          {onNow.map((pl) => (
+            <PlaceRow key={pl.slug} place={pl} />
+          ))}
+        </View>
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <Text variant="section" accessibilityRole="header">
           {t('places.all')}
         </Text>
-        {!places ? [0, 1, 2].map((i) => <Skeleton key={i} height={76} radius={Radius.card} />) : places.map((pl) => <PlaceRow key={pl.slug} place={pl} />)}
+        {!places ? [0, 1, 2].map((i) => <Skeleton key={i} height={76} radius={Radius.card} />) : rest.map((pl) => <PlaceRow key={pl.slug} place={pl} />)}
       </View>
     </ScrollView>
   );
 }
 
-function StatusCard({ status, left, onRetry, signedIn }: { status: Status; left: number; onRetry: () => void; signedIn: boolean }) {
+function StatusCard({ status, onRetry, signedIn }: { status: Status; onRetry: () => void; signedIn: boolean }) {
   const p = useTheme();
   if (status.kind === 'loading') {
     return (
@@ -183,12 +198,9 @@ function StatusCard({ status, left, onRetry, signedIn }: { status: Status; left:
   }
   const { place, result } = status;
   const done = result.state === 'done' || result.state === 'already';
-  const progress = done ? 1 : 1 - left / STAY_SECONDS;
-  const mm = Math.floor(left / 60);
-  const ss = String(left % 60).padStart(2, '0');
   return (
     <View style={[styles.here, { backgroundColor: KIND_COLOR[place.kind] }]} accessible accessibilityLiveRegion="polite"
-      accessibilityLabel={`${placeName(place)}. ${done ? (result.state === 'done' ? t('places.doneTitle') : t('places.alreadyTitle')) : t('places.stayA11y', { time: `${mm}:${ss}` })}`}>
+      accessibilityLabel={`${placeName(place)}. ${done ? (result.state === 'done' ? t('places.doneTitle') : t('places.alreadyTitle')) : t('places.stay')}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={[styles.hereIcon, { backgroundColor: 'rgba(11,16,32,0.12)' }]}>
           <SymbolView name={done ? 'checkmark.seal.fill' : PLACE_ICON[place.kind]} tintColor={p.ink} size={24} />
@@ -200,6 +212,11 @@ function StatusCard({ status, left, onRetry, signedIn }: { status: Status; left:
           <Text variant="headline" style={{ color: p.ink }}>
             {placeName(place)}
           </Text>
+          {place.event ? (
+            <Text variant="small" style={{ color: p.ink }} numberOfLines={2}>
+              {place.event.title}
+            </Text>
+          ) : null}
         </View>
       </View>
       {done ? (
@@ -212,15 +229,12 @@ function StatusCard({ status, left, onRetry, signedIn }: { status: Status; left:
           </Text>
         </View>
       ) : (
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Text variant="small" style={{ color: p.ink, flex: 1 }}>
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <ActivityIndicator color={p.ink} size="small" />
+            <Text variant="bodyStrong" style={{ color: p.ink, flex: 1 }}>
               {t('places.stay')}
             </Text>
-            <Text variant="title" style={{ color: p.ink, fontVariant: ['tabular-nums'] }}>{`${mm}:${ss}`}</Text>
-          </View>
-          <View style={[styles.track, { backgroundColor: 'rgba(11,16,32,0.15)' }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
-            <View style={{ width: `${Math.round(progress * 100)}%`, height: '100%', backgroundColor: p.ink, borderRadius: 4 }} />
           </View>
           <Text variant="caption" style={{ color: p.ink }}>
             {t('places.keepOpen')}
@@ -261,20 +275,32 @@ function HowItWorks() {
 function PlaceRow({ place }: { place: Place }) {
   const p = useTheme();
   const meta = [place.address, place.meters !== null ? distanceLabel(place.meters) : null].filter(Boolean).join(' · ');
+  const ev = place.event;
   return (
     <View style={[styles.row, { backgroundColor: p.card, borderColor: p.line }]}>
       <View style={[styles.rowIcon, { backgroundColor: KIND_COLOR[place.kind] }]} accessibilityElementsHidden>
         <SymbolView name={place.visits ? 'checkmark' : PLACE_ICON[place.kind]} tintColor={p.ink} size={18} />
       </View>
-      <View style={{ flex: 1, gap: 2 }} accessible accessibilityLabel={`${placeName(place)}. ${meta}. ${place.visits ? t('places.visits', { count: place.visits }) : t('places.notYet')}`}>
+      {/* With an event on there, the text side opens it. */}
+      <Pressable
+        style={({ pressed }) => ({ flex: 1, gap: 2, opacity: pressed && ev ? 0.7 : 1 })}
+        disabled={!ev}
+        onPress={() => ev && router.push({ pathname: '/event/[id]', params: { id: ev.id } })}
+        accessibilityRole={ev ? 'link' : undefined}
+        accessibilityLabel={[placeName(place), ev ? t('places.eventHere', { title: ev.title }) : null, meta, place.visits ? t('places.visits', { count: place.visits }) : t('places.notYet')].filter(Boolean).join('. ')}>
         <Text variant="bodyStrong">{placeName(place)}</Text>
         <Text variant="caption" color="muted" numberOfLines={1}>
           {meta}
         </Text>
+        {ev ? (
+          <Text variant="caption" color="teal" style={{ fontWeight: 700 }} numberOfLines={1}>
+            {t('places.eventHere', { title: ev.title })}
+          </Text>
+        ) : null}
         <Text variant="caption" color={place.visits ? 'teal' : 'muted'} style={{ fontWeight: 600 }}>
           {place.visited_today ? t('places.today') : place.visits ? t('places.visits', { count: place.visits }) : t('places.notYet')}
         </Text>
-      </View>
+      </Pressable>
       <Pressable
         onPress={() => Linking.openURL(directionsUrl(place)).catch(() => {})}
         accessibilityRole="button"
@@ -289,7 +315,6 @@ function PlaceRow({ place }: { place: Place }) {
 const styles = StyleSheet.create({
   here: { borderRadius: Radius.xl, padding: 20, gap: 16 },
   hereIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   num: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: Radius.card, borderWidth: 1 },
   rowIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },

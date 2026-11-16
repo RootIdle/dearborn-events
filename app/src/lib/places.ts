@@ -1,8 +1,9 @@
 /**
- * Check-ins at places (supabase/migrations/20261116000000_places_checkins.sql): named points of interest across
- * Dearborn. A place counts once you've been within 50 ft of it for 5 minutes. The app sends a location reading
- * when you open the check-in screen and about every 30 seconds while it's open; the server compares it with the
- * place and keeps only the result (never the location). One visit per place per day.
+ * Check-ins at places (supabase/migrations/20261116000000_places_checkins.sql, 20261117000000_event_places.sql):
+ * named points of interest across Dearborn, plus every event venue while an event is on there (added on their own
+ * when an event is published). A visit counts after you've stayed a while; the exact rules live on the server and
+ * are deliberately not spelled out in the app's copy. The app sends a location reading when the check-in screen
+ * opens and about every 30 seconds while it's open; the server keeps only the result (never the location).
  */
 import * as Location from 'expo-location';
 import type { SFSymbol } from 'expo-symbols';
@@ -10,7 +11,7 @@ import type { SFSymbol } from 'expo-symbols';
 import { getLang } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 
-export type PlaceKind = 'library' | 'museum' | 'park' | 'cafe' | 'treats' | 'landmark';
+export type PlaceKind = 'library' | 'museum' | 'park' | 'cafe' | 'treats' | 'landmark' | 'venue';
 export type Place = {
   slug: string;
   name: string;
@@ -23,11 +24,13 @@ export type Place = {
   meters: number | null;
   visits: number;
   visited_today: boolean;
+  /** The event on there now (event venues are only listed while one is). */
+  event: { id: string; title: string } | null;
 };
 export type PingResult =
   | { state: 'far'; meters: number }
   | { state: 'started' | 'waiting'; seconds_left: number }
-  | { state: 'done' | 'already' };
+  | { state: 'done' | 'already' | 'closed' };
 
 export const PLACE_ICON: Record<PlaceKind, SFSymbol> = {
   library: 'books.vertical.fill',
@@ -36,9 +39,10 @@ export const PLACE_ICON: Record<PlaceKind, SFSymbol> = {
   cafe: 'cup.and.saucer.fill',
   treats: 'birthday.cake.fill',
   landmark: 'star.fill',
+  venue: 'ticket.fill',
 };
 
-/** Within 50 ft (15 m) of the property counts as being there. */
+/** Server rules (place_ping), used only to time the next reading; never shown. */
 export const IN_RANGE_M = 15;
 export const STAY_SECONDS = 300;
 
