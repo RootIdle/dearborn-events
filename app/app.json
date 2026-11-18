@@ -111,7 +111,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Explore Dearborn uses your location only when you check in at an event or tap Near me on the map. It is never tracked in the background.",
+          "locationWhenInUsePermission": "Explore Dearborn uses your location only while you check in at an event or place, or tap Near me on the map. It is never stored or tracked in the background.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "locationAlwaysAndWhenInUsePermission": false,
