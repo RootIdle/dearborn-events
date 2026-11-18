@@ -113,8 +113,8 @@ export default function NewPlan() {
     try {
       const hours = CLOSES.find((c) => c.key === closes)!.hours;
       const id = await createPlan(title.trim() || t('plan.titlePlaceholder'), new Date(Date.now() + hours * 3_600_000), options.map((e) => ({ event_id: e.id, starts_at: e.starts_at })), invite);
-      allowLeave();
-      router.replace({ pathname: '/plans/[id]', params: { id } });
+
+      allowLeave(() => router.replace({ pathname: '/plans/[id]', params: { id } }));
     } catch (e) {
       showFailure(e);
     } finally {

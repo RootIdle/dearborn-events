@@ -84,11 +84,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
+  // Reads the live session, not the one from when the caller rendered: the sign-in screen calls this right after
+  // signing in, while its copy still dates from signed out (that used to wipe the profile and show the email).
   const refreshProfile = useCallback(async () => {
-    const p = userId ? await fetchProfile(userId) : null;
+    const { data } = await supabase.auth.getSession();
+    const id = data.session?.user.id ?? null;
+    const p = id ? await fetchProfile(id) : null;
+    if (id && !p) return null; // a failed read never blanks a loaded profile
     setProfile(p);
     return p;
-  }, [userId]);
+  }, []);
 
   const value = useMemo(() => ({ session, profile, ready, refreshProfile }), [session, profile, ready, refreshProfile]);
   return <AuthContext value={value}>{children}</AuthContext>;

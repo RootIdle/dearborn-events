@@ -81,7 +81,7 @@ export default function MeScreen() {
       ) : error && !data ? (
         <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={refresh} icon="wifi.exclamationmark" />
       ) : (
-        <PassportCard passport={data?.passport ?? null} name={profile?.username ? `@${profile.username}` : (user.email ?? '')} avatar={profile?.avatar_url ?? null} />
+        <PassportCard passport={data?.passport ?? null} name={profile?.username ? `@${profile.username}` : ''} avatar={profile?.avatar_url ?? null} />
       )}
 
       {user && data?.hostEvents.length ? (
@@ -181,18 +181,41 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+/** Place stamps (one per place), then awards (seasons, holidays, milestones) in their own section. */
 function Stamps({ stamps }: { stamps: Stamp[] }) {
+  const places = stamps.filter((s) => s.kind === 'place');
+  const awards = stamps.filter((s) => s.kind !== 'place');
+  return (
+    <>
+      <View style={{ gap: 12 }}>
+        <View style={{ gap: 4 }}>
+          <Text variant="section">{t('me.stamps')}</Text>
+          <Text variant="small" color="muted">
+            {t('me.checkInToCollect')}
+          </Text>
+        </View>
+        <HowStamps />
+        <StampGrid stamps={places} />
+      </View>
+      {awards.length ? (
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 4 }}>
+            <Text variant="section">{t('me.awards')}</Text>
+            <Text variant="small" color="muted">
+              {t('me.awardsSub')}
+            </Text>
+          </View>
+          <StampGrid stamps={awards} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+function StampGrid({ stamps }: { stamps: Stamp[] }) {
   const p = useTheme();
   const ar = getLang() === 'ar';
   return (
-    <View style={{ gap: 12 }}>
-      <View style={{ gap: 4 }}>
-        <Text variant="section">{t('me.stamps')}</Text>
-        <Text variant="small" color="muted">
-          {t('me.checkInToCollect')}
-        </Text>
-      </View>
-      <HowStamps />
       <View style={styles.grid}>
         {stamps.map((s) => {
           const earned = !!s.earned_at;
@@ -211,13 +234,12 @@ function Stamps({ stamps }: { stamps: Stamp[] }) {
                 {ar ? s.name_ar : s.name}
               </Text>
               <Text variant="caption" color="muted" style={{ fontSize: 11, textAlign: 'center' }} numberOfLines={1}>
-                {s.limited ? t('me.limited') : earned ? t('me.visits', { count: s.visits ?? 0 }) : t('me.locked')}
+                {s.kind === 'place' ? (earned ? t('me.visits', { count: s.visits ?? 0 }) : t('me.locked')) : s.limited ? t('me.limited') : earned ? t('me.earned') : t('me.locked')}
               </Text>
             </View>
           );
         })}
       </View>
-    </View>
   );
 }
 

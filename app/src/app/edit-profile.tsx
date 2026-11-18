@@ -72,8 +72,7 @@ export default function EditProfileScreen() {
       if (username !== profile?.username) await saveUsername(username);
       await updateMyProfile(user.id, { show_attendance: visible });
       await refreshProfile();
-      allowLeave();
-      router.back();
+      allowLeave(() => router.back());
     } catch (e) {
       setError(friendlyError(e));
     } finally {
