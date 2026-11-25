@@ -902,6 +902,21 @@ export const SERIES: Series[] = [
  * Photos for holiday days (observances only; a real event like "Veterans Day Ceremony" keeps its own).
  * All public domain or CC0 (no attribution needed), from Openverse / Wikimedia Commons. Copied into our bucket.
  */
+/**
+ * Photos for the yearly events whose next date isn't announced (Date TBA, "Coming back next year"), by event key.
+ * The event's own page first (the City's or the organizer's); otherwise a free (CC0) photo of the same kind of
+ * event. A photo with a date printed on it (last year's poster) is never used. enrich.ts copies them into storage.
+ */
+export const TBA_IMAGES: Record<string, { image: string; license: string }> = {
+  wanderlights: { image: 'https://dearborn.gov/sites/default/files/styles/block_card_image/public/2026-10/DW25-13_websize.jpg', license: 'City of Dearborn · https://dearborn.gov/wanderlights' },
+  'dearborn-summer-market': { image: 'https://static.wixstatic.com/media/6910af_fc7bdfeb42364f8e8fe3ec3697941421~mv2.jpg/v1/fit/w_1600,h_900,al_c/6910af_fc7bdfeb42364f8e8fe3ec3697941421~mv2.jpg', license: 'Dearborn Summer Market · https://www.dearbornsummermarket.com' },
+  'ramadan-nights': { image: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Lanterns_Illuminated.jpg', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Lanterns_Illuminated.jpg' },
+  'community-eid-breakfast': { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Food_Served_on_lunch_on_Eid_Al-fitr.jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Food_Served_on_lunch_on_Eid_Al-fitr.jpg' },
+  'memorial-day-parade': { image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Memorial_Day_weekend_Rosehill_flags.jpg/1280px-Memorial_Day_weekend_Rosehill_flags.jpg', license: 'CC0 · https://commons.wikimedia.org/wiki/File:Memorial_Day_weekend_Rosehill_flags.jpg' },
+  'noon-years-eve': { image: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyZmlyZXdvcmtzX2luX2JlcmdhcmEtaW1hZ2Uta3liZG1vYzUuanBn.jpg', license: 'CC0 · https://www.rawpixel.com/image/6037462/photo-image-new-year-public-domain-celebration' },
+  'aanm-heritage-month': { image: 'https://commons.wikimedia.org/wiki/Special:FilePath/789_art_museum_(Unsplash).jpg?width=1600', license: 'CC0 · https://commons.wikimedia.org/wiki/File:789_art_museum_(Unsplash).jpg' },
+};
+
 export const HOLIDAY_IMAGES: { match: RegExp; image: string; license: string }[] = [
   { match: /diwali/i, image: 'https://live.staticflickr.com/4849/44911090145_837ce33d29_b.jpg', license: 'CC0 · https://www.flickr.com/photos/143413219@N06/44911090145' },
   { match: /^veterans day$/i, image: 'https://cdn.stocksnap.io/img-thumbs/960w/NQXUIJFCXZ.jpg', license: 'CC0 · https://stocksnap.io/photo/american-flag-NQXUIJFCXZ' },

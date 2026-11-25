@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { highlights } from './lib/highlights.js';
 import { parseOnSale } from './lib/on-sale.js';
 import { tagline } from './lib/tagline.js';
-import { DEARBORN_FACTS, EVENT_OVERRIDES, VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, ORGANIZERS, PLACES, SERIES, STOCK_IMAGES, TEXT_FIXES, type Story } from './catalog.js';
+import { DEARBORN_FACTS, EVENT_OVERRIDES, VENUE_ADDRESSES, FACILITY_HOURS, HOLIDAY_IMAGES, kindOf, TBA_IMAGES, ORGANIZERS, PLACES, SERIES, STOCK_IMAGES, TEXT_FIXES, type Story } from './catalog.js';
 import { plainOf, suspiciousWords, rejoinWrappedLines, tidyText, tidyTitle } from './lib/clean-text.js';
 import { applyCorrections, propose, type Proposal } from './lib/corrections.js';
 import { titleAgreement } from './lib/match.js';
@@ -493,12 +493,33 @@ export async function enrich(db: SupabaseClient) {
     if (upErr) throw upErr;
   }
 
+  // Date TBA events have no start date, so the loop above never sees them: their photos come from TBA_IMAGES.
+  const tbaPhotos = await tbaImages(db, images);
+
   const held = await propose(db, textProposals);
   // Portal edits and reviewed fixes win over anything above.
   await applyCorrections(db);
   console.log(`  ${corrected} reviewed corrections applied; ${textProposals.length} descriptions held for possible typos (${held} new for review)`);
+  console.log(`  ${tbaPhotos} Date TBA photos updated`);
   console.log(`  ${data.length} upcoming, ${dupOf.size} merged into a venue's listing (${hidden} new), ${withStory} with a story, ${withImage} with an image`);
   for (const line of tooLong(data.filter((e) => !dupOf.has(e.id)))) console.warn(`  won't fit: ${line}`);
+}
+
+/** Gives each Date TBA event its TBA_IMAGES photo (copied into storage), unless it already has that one. */
+async function tbaImages(db: SupabaseClient, cache: Map<string, string | null>): Promise<number> {
+  const { data, error } = await db.from('events').select('id, key, image_url, image_origin_url').eq('date_status', 'tba').in('key', Object.keys(TBA_IMAGES));
+  if (error) throw error;
+  let n = 0;
+  for (const e of data) {
+    const origin = TBA_IMAGES[e.key as string].image;
+    if (e.image_url?.includes(BUCKET) && e.image_origin_url === origin) continue;
+    const stored = await storeImage(db, origin, cache);
+    if (!stored) continue;
+    const { error: upErr } = await db.from('events').update({ image_url: stored, image_source: 'organizer', image_origin_url: origin }).eq('id', e.id);
+    if (upErr) throw upErr;
+    n++;
+  }
+  return n;
 }
 
 // `npm run enrich`
