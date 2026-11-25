@@ -2,7 +2,7 @@
   "name": "Explore Dearborn",
   "domain": "exploredearborn.com",
   "url": "https://exploredearborn.com",
-  "legalName": "Spectecle LLC",
+  "legalName": "Explore Dearborn LLC",
   "contactEmail": "hello@exploredearborn.com",
   "city": "Dearborn, Michigan",
   "effectiveDate": "October 27, 2026",
@@ -12,6 +12,5 @@
   "appScheme": "exploredearborn",
   "supabaseUrl": "https://xdtkddevsmymghlegmzx.supabase.co",
   "supabaseAnonKey": "sb_publishable_UTM4ztPWvHN2tG1bbZ8IMQ_BHsQ4w9m",
-  "appStoreId": "6828070630",
-  "operatorUrl": "https://spectecle.com"
+  "appStoreId": "6828070630"
 }

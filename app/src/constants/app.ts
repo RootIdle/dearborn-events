@@ -15,7 +15,7 @@ export const App = {
   privacyUrl: 'https://exploredearborn.com/privacy',
   termsUrl: 'https://exploredearborn.com/terms',
   /** Effective date of the Terms and Privacy Policy people agree to at sign-up; recorded on their profile. */
-  termsVersion: '2026-10-27',
+  termsVersion: '2026-11-24',
   /** Website for shareable event links. Set to 'https://exploredearborn.com' once the site serves /e/<id> pages. */
   webUrl: null as string | null,
   /** Universal Links / App Links domain for /events, /plans, /posts and /collections (docs/v2-spec 02 §10). */

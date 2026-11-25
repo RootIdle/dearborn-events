@@ -99,7 +99,7 @@ const shots = (lang) => {
 module.exports = {
   configVersion: 0,
   apple: {
-    copyright: `${new Date().getFullYear()} Spectecle LLC`,
+    copyright: `${new Date().getFullYear()} Explore Dearborn LLC`,
     categories: ['LIFESTYLE', 'ENTERTAINMENT'],
     info: {
       'en-US': { ...en, ...urls('en'), screenshots: shots('en') },

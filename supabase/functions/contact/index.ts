@@ -5,7 +5,7 @@ import { cors, json, serviceClient } from '../_shared/common.ts';
 
 const FROM = 'Explore Dearborn <hello@exploredearborn.com>';
 // Both inboxes get every message. CONTACT_TO (comma-separated) overrides.
-const TO = () => (Deno.env.get('CONTACT_TO') ?? 'admin@spectecle.com,hello@exploredearborn.com').split(',').map((a) => a.trim()).filter(Boolean);
+const TO = () => (Deno.env.get('CONTACT_TO') ?? 'hello@exploredearborn.com').split(',').map((a) => a.trim()).filter(Boolean);
 
 const TOPICS: Record<string, string> = {
   general: 'General question',

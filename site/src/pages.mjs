@@ -81,7 +81,7 @@ ${body}
       <a href="${href('/contact/')}">${esc(s.footer.contact)}</a>
     </nav>
     <a class="logo" href="${href('/')}"><img src="/assets/brand/explore-dearborn-horizontal.svg" alt="${esc(cfg.name)}" width="200" height="32"></a>
-    <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)} · ${esc(s.footer.madeBy)} <a href="${esc(cfg.operatorUrl)}">Spectecle</a></span>
+    <span>© ${new Date().getFullYear()} ${esc(cfg.legalName)}</span>
     ${s.legalNote ? `<p class="fine">${esc(s.legalNote)}</p>` : ''}
   </div>
 </footer>
@@ -185,21 +185,21 @@ export function advertisePage(lang, cfg) {
 }
 
 export function privacyPage(cfg) {
-  // Spectecle's company-wide policy (Oct 27, 2026). Its date and contact are its own, not the site config's.
-  const mail = '<a href="mailto:admin@spectecle.com">admin@spectecle.com</a>';
+  // Explore Dearborn LLC's policy for the app and this site. The date is its own, not the site config's.
+  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
   const body = `
 <article class="legal">
 <h1>Privacy Policy</h1>
-<p class="meta">Effective November 15, 2026</p>
+<p class="meta">Effective November 24, 2026</p>
 
-<p>This Privacy Policy explains how Spectecle LLC (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual) collects, uses and shares information through spectecle.com, The Loop client portal, and Spectecle apps, software and online services, including Explore Dearborn (together, the “Services”). It does not cover websites we build or host for clients. Each client is responsible for its own website’s privacy practices.</p>
+<p>This Privacy Policy explains how Explore Dearborn LLC (“we,” “us,” meaning Explore Dearborn LLC only and never any individual) collects, uses and shares information through the Explore Dearborn app, exploredearborn.com and related online services (together, the “Services”).</p>
 
 <h2>1. Information we collect</h2>
 <table>
 <tr><th>Category</th><th>Examples</th><th>Source</th></tr>
 <tr><td><strong>Contact information</strong></td><td>Name, business name, email, phone</td><td>You, through forms, email or sign-up</td></tr>
 <tr><td><strong>Account information</strong></td><td>Login email, password (stored encrypted), preferences, saved items</td><td>You</td></tr>
-<tr><td><strong>Client and billing records</strong></td><td>Contracts, invoices, project files, support requests</td><td>You; payments are processed by third-party processors, and we do not store full card numbers</td></tr>
+<tr><td><strong>Billing records</strong></td><td>Promotion requests, invoices and support requests</td><td>You; payments are processed by third-party processors, and we do not store full card numbers</td></tr>
 <tr><td><strong>Usage and device data</strong></td><td>Pages viewed, features used, app version, device type, operating system, IP address, crash logs</td><td>Automatically, through cookies, SDKs and server logs</td></tr>
 <tr><td><strong>Approximate location</strong></td><td>City-level location derived from IP address; precise location only if you allow it in your device settings</td><td>Automatically or with your permission</td></tr>
 <tr><td><strong>App profile and activity</strong></td><td>The username and profile photo you choose (shown on events you’re going to, unless you turn that off), events you like, save or mark Going, hearts you send to people going, and people you block or report. Others only ever see how many hearts someone got, never who sent them</td><td>You, in the app; we use your activity to suggest events you may like, inside the app only, and never share it for advertising</td></tr>
@@ -219,7 +219,7 @@ export function privacyPage(cfg) {
 <p>We use cookies and similar tools to keep the Services working and to understand usage, including analytics services such as Google Analytics. You can control cookies in your browser settings and limit ad tracking in your device settings.</p>
 
 <h2>5. Retention</h2>
-<p>We keep information only as long as needed for the purposes above, to meet legal, tax and accounting obligations, and to resolve disputes. Client records are generally kept for seven (7) years after the relationship ends.</p>
+<p>We keep information only as long as needed for the purposes above, to meet legal, tax and accounting obligations, and to resolve disputes. Billing records are generally kept for seven (7) years.</p>
 
 <h2>6. Security</h2>
 <p>We use reasonable administrative, technical and physical safeguards. No system is completely secure, and we cannot guarantee the security of information.</p>
@@ -234,21 +234,21 @@ export function privacyPage(cfg) {
 <p>We may update this Privacy Policy by posting a new version with a new effective date. Material changes will be highlighted on the Services or sent by email.</p>
 
 <h2>10. Contact</h2>
-<p>Spectecle LLC, ${mail}.</p>
+<p>Explore Dearborn LLC, ${mail}.</p>
 </article>`;
-  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: 'How Spectecle LLC collects, uses and shares information through Explore Dearborn and its other services.', body, cfg });
+  return layout({ lang: 'en', page: 'privacy', title: `Privacy Policy | ${cfg.name}`, description: 'How Explore Dearborn LLC collects, uses and shares information through the Explore Dearborn app and website.', body, cfg });
 }
 
 export function termsPage(cfg) {
-  // Spectecle's Explore Dearborn Terms (Oct 27, 2026). Its date and contact are its own, not the site config's.
+  // Explore Dearborn LLC's Terms. The date is its own, not the site config's.
   // The app records which version each account accepted (App.termsVersion); bump both when this text changes.
-  const mail = '<a href="mailto:admin@spectecle.com">admin@spectecle.com</a>';
+  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
   const body = `
 <article class="legal">
 <h1>Explore Dearborn Terms of Use</h1>
-<p class="meta">Effective November 15, 2026</p>
+<p class="meta">Effective November 24, 2026</p>
 
-<p>These Terms of Use (“Terms”) are a binding agreement between you and Spectecle LLC, a Michigan limited liability company (“Spectecle,” “we,” “us,” each meaning Spectecle LLC only and never any individual), and govern your use of Explore Dearborn, a product developed by Spectecle LLC, and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 13 that affect your legal rights.</strong></p>
+<p>These Terms of Use (“Terms”) are a binding agreement between you and Explore Dearborn LLC, a Michigan limited liability company (“we,” “us,” meaning Explore Dearborn LLC only and never any individual), and govern your use of the Explore Dearborn app and any related app, website, software or online service we provide (the “Product”). By creating an account, checking the box, downloading or using the Product, you agree to these Terms and our <a href="/privacy/">Privacy Policy</a>. <strong>These Terms include a binding arbitration agreement and class action waiver in Section 13 that affect your legal rights.</strong></p>
 
 <h2>1. Eligibility and accounts</h2>
 <p>You must be at least 13 years old to use the Product, and at least 18 (or the age of majority where you live) to make purchases or submit business listings. You are responsible for your account, its security and everything done through it. Give us accurate information and keep it current.</p>
@@ -258,7 +258,7 @@ export function termsPage(cfg) {
 
 <h2>3. Event, listing and local information</h2>
 <p>3.1 The Product displays events, business listings and local information collected from public sources, organizers, businesses and users. <strong>We do not verify this information and do not guarantee that it is accurate, complete or current.</strong> Events can be changed, canceled or moved. Always confirm details with the organizer, venue or official source before relying on them.</p>
-<p>3.2 <strong>Explore Dearborn is an independent product developed by Spectecle LLC. It is not affiliated with, endorsed by or operated by the City of Dearborn or any government agency</strong>, unless we state otherwise in writing.</p>
+<p>3.2 <strong>Explore Dearborn is an independent product of Explore Dearborn LLC. It is not affiliated with, endorsed by or operated by the City of Dearborn or any government agency</strong>, unless we state otherwise in writing.</p>
 <p>3.3 We do not organize, host, sell tickets to or supervise any event or business listed in the Product. Your attendance at any event and your dealings with any business are solely between you and that party, at your own risk.</p>
 <p>3.4 Some listings are paid placements and are labeled “Featured” or “Sponsored.” A featured listing is not a recommendation or endorsement.</p>
 
@@ -283,19 +283,19 @@ export function termsPage(cfg) {
 <p>THE PRODUCT AND ALL INFORMATION IN IT ARE PROVIDED “AS IS” AND “AS AVAILABLE.” TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, NON-INFRINGEMENT AND UNINTERRUPTED OR ERROR-FREE OPERATION.</p>
 
 <h2>10. Limitation of liability</h2>
-<p>TO THE MAXIMUM EXTENT PERMITTED BY LAW, SPECTECLE WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL, OR FOR ANY HARM ARISING FROM ANY EVENT, VENUE, BUSINESS OR THIRD PARTY SHOWN IN THE PRODUCT. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE PRODUCT WILL NOT EXCEED THE GREATER OF FIFTY DOLLARS ($50) OR THE AMOUNT YOU PAID US FOR THE PRODUCT IN THE TWELVE (12) MONTHS BEFORE THE CLAIM. Some jurisdictions do not allow certain limits, so some of these may not apply to you.</p>
+<p>TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL, OR FOR ANY HARM ARISING FROM ANY EVENT, VENUE, BUSINESS OR THIRD PARTY SHOWN IN THE PRODUCT. OUR TOTAL LIABILITY FOR ALL CLAIMS RELATING TO THE PRODUCT WILL NOT EXCEED THE GREATER OF FIFTY DOLLARS ($50) OR THE AMOUNT YOU PAID US FOR THE PRODUCT IN THE TWELVE (12) MONTHS BEFORE THE CLAIM. Some jurisdictions do not allow certain limits, so some of these may not apply to you.</p>
 
 <h2>11. No personal liability</h2>
-<p>You agree that the Product is provided solely by Spectecle LLC, and that you will bring any claim only against Spectecle LLC and not against any of its members, managers, employees or contractors individually, to the maximum extent permitted by law.</p>
+<p>You agree that the Product is provided solely by Explore Dearborn LLC, and that you will bring any claim only against Explore Dearborn LLC and not against any of its members, managers, employees or contractors individually, to the maximum extent permitted by law.</p>
 
 <h2>12. Indemnity</h2>
-<p>You will indemnify and hold harmless Spectecle and its members, managers, employees and contractors from claims, losses and costs, including attorney fees, arising from your content, your use of the Product or your violation of these Terms or the law.</p>
+<p>You will indemnify and hold harmless Explore Dearborn LLC and its members, managers, employees and contractors from claims, losses and costs, including attorney fees, arising from your content, your use of the Product or your violation of these Terms or the law.</p>
 
 <h2>13. Arbitration and class action waiver</h2>
 <p>13.1 Before filing any claim, you agree to email ${mail} a description of the dispute and give us thirty (30) days to resolve it informally.</p>
 <p>13.2 Any unresolved dispute will be decided by binding individual arbitration administered by the American Arbitration Association under its Consumer Arbitration Rules. Arbitration fees will be allocated as those rules provide. The arbitration may be held by video or in Wayne County, Michigan, or in the county where you live if you prefer.</p>
 <p>13.3 Either party may instead bring an individual claim in small claims court. Either party may seek an injunction in court to stop infringement or misuse of intellectual property.</p>
-<p>13.4 <strong>YOU AND SPECTECLE WAIVE THE RIGHT TO A JURY TRIAL AND TO PARTICIPATE IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.</strong></p>
+<p>13.4 <strong>YOU AND WE WAIVE THE RIGHT TO A JURY TRIAL AND TO PARTICIPATE IN ANY CLASS, COLLECTIVE OR REPRESENTATIVE ACTION.</strong></p>
 <p>13.5 <strong>Opt-out.</strong> You may opt out of this Section 13 by emailing ${mail} within thirty (30) days of first accepting these Terms, with your name and a statement that you opt out of arbitration. If you opt out, Section 14 applies to all disputes.</p>
 <p>13.6 Any claim must be filed within one (1) year after it arises, unless applicable law requires a longer period.</p>
 
@@ -303,15 +303,15 @@ export function termsPage(cfg) {
 <p>These Terms are governed by Michigan law. Any matter not subject to arbitration will be heard exclusively in the state or federal courts located in Wayne County, Michigan.</p>
 
 <h2>15. Apple and Google app store terms</h2>
-<p>If you downloaded the Product from the Apple App Store: (a) these Terms are between you and Spectecle only, not Apple, and Spectecle, not Apple, is solely responsible for the Product and its content; (b) Apple has no obligation to provide maintenance or support; (c) if the Product fails to conform to any applicable warranty, you may notify Apple, and Apple will refund the purchase price, if any, and Apple has no other warranty obligation; (d) Spectecle, not Apple, is responsible for addressing any product liability, legal compliance or consumer protection claims relating to the Product; (e) Spectecle, not Apple, is responsible for investigating and resolving any claim that the Product infringes third-party intellectual property; (f) you represent that you are not located in a country subject to a U.S. government embargo or listed on any U.S. government restricted-party list; (g) you must comply with applicable third-party terms when using the Product; and (h) Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you. Similar terms apply to Google Play, whose terms also govern your download.</p>
+<p>If you downloaded the Product from the Apple App Store: (a) these Terms are between you and Explore Dearborn LLC only, not Apple, and Explore Dearborn LLC, not Apple, is solely responsible for the Product and its content; (b) Apple has no obligation to provide maintenance or support; (c) if the Product fails to conform to any applicable warranty, you may notify Apple, and Apple will refund the purchase price, if any, and Apple has no other warranty obligation; (d) Explore Dearborn LLC, not Apple, is responsible for addressing any product liability, legal compliance or consumer protection claims relating to the Product; (e) Explore Dearborn LLC, not Apple, is responsible for investigating and resolving any claim that the Product infringes third-party intellectual property; (f) you represent that you are not located in a country subject to a U.S. government embargo or listed on any U.S. government restricted-party list; (g) you must comply with applicable third-party terms when using the Product; and (h) Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you. Similar terms apply to Google Play, whose terms also govern your download.</p>
 
 <h2>16. General</h2>
 <p>If any provision is unenforceable, the rest remains in effect. Our failure to enforce a provision is not a waiver. You may not assign these Terms; we may. These Terms, with our Privacy Policy, are the entire agreement about the Product. We may update these Terms by posting a new version; continued use after the effective date is acceptance, and material changes will be notified in the Product or by email.</p>
 
 <h2>17. Contact</h2>
-<p>Spectecle LLC, ${mail}.</p>
+<p>Explore Dearborn LLC, ${mail}.</p>
 </article>`;
-  return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}, a product developed by Spectecle LLC.`, body, cfg });
+  return layout({ lang: 'en', page: 'terms', title: `Terms of Use | ${cfg.name}`, description: `The terms for using ${cfg.name}, from Explore Dearborn LLC.`, body, cfg });
 }
 
 export function contactPage(lang, cfg) {
