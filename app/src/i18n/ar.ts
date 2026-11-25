@@ -543,6 +543,8 @@ export const ar: Dictionary = {
     trending: 'الأكثر رواجاً في ديربورن',
     rankBadge: 'الأكثر رواجاً #{rank}',
     sponsored: 'برعاية',
+    dontMiss: 'لا تفوّتها',
+    spotlightHint: 'البطاقة {n} من {total}. اسحب للمزيد.',
     circleGoing: 'دائرتك ذاهبة',
     circleEmpty: 'أضف أصدقاء لترى أين يذهبون.',
     findFriends: 'ابحث عن أصدقاء',

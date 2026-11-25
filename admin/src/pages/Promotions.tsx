@@ -11,7 +11,9 @@ import { RateCard } from './RateCard';
 type Promotion = {
   id: string;
   created_at: string;
-  kind: 'featured' | 'boost';
+  kind: 'featured' | 'boost' | 'spot';
+  /** Spotlight card 1 to 5 (null for the older Featured and Boost). */
+  position: number | null;
   package: string | null;
   price_cents: number;
   status: 'awaiting_payment' | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
@@ -32,7 +34,7 @@ type Promotion = {
   submission: { title: string; status: string } | null;
 };
 
-type Package = { code: string; kind: string; label: string; days: number; price_cents: number; active: boolean };
+type Package = { code: string; kind: string; position: number | null; label: string; days: number; price_cents: number; active: boolean };
 type Report = {
   kind: string; starts_on: string; ends_on: string;
   event: { title: string } | null;
@@ -55,6 +57,11 @@ const PAYMENT_TAG: Record<Promotion['payment_status'], string> = {
 const PAYMENT_TEXT: Record<Promotion['payment_status'], string> = {
   unpaid: 'not invoiced', invoiced: 'invoice sent', paid: 'paid', authorized: 'card on hold', captured: 'charged (card)', released: 'hold released', refunded: 'refunded', failed: 'failed', comped: 'free',
 };
+const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th'];
+/** "Spotlight 2nd", or Featured / Boost for promotions booked before Spotlight. */
+const kindLabel = (p: { kind: string; position?: number | null }) =>
+  p.kind === 'spot' ? `Spotlight ${ORDINAL[(p.position ?? 1) - 1] ?? ''}`.trim() : p.kind === 'featured' ? 'Featured' : 'Boost';
+
 /** Paid or free: the only promotions that actually show in the app. */
 const isPaid = (p: Promotion) => ['paid', 'captured', 'comped'].includes(p.payment_status);
 
@@ -140,7 +147,7 @@ export function PromotionsPage() {
       <div className="head">
         <div>
           <h1>Promotions</h1>
-          <p className="muted">Featured (the big card on Discover, 3 at a time) and Boost (first in Happening soon, 6 at a time). Events only. Approve, send the invoice from Zoho Books, then mark it paid: it goes live only once paid.</p>
+          <p className="muted">Spotlight: the 5 swipeable cards at the top of Trending on Discover, one event per position at a time. Events only. Approve, send the invoice from Zoho Books, then mark it paid: it goes live only once paid.</p>
         </div>
         <div className="row">
           <button className="btn" onClick={() => setPricing(true)}>Prices</button>
@@ -185,7 +192,7 @@ export function PromotionsPage() {
                     </div>
                   </td>
                   <td>
-                    <span className={`tag${p.kind === 'featured' ? ' amber' : ''}`}>{p.kind === 'featured' ? 'Featured' : 'Boost'}</span>
+                    <span className={`tag${p.kind !== 'boost' ? ' amber' : ''}`}>{kindLabel(p)}</span>
                     <div className="faint">{packages.find((k) => k.code === p.package)?.label ?? 'Free'} · {money(p.price_cents)}</div>
                   </td>
                   <td className="faint" style={{ whiteSpace: 'nowrap' }}>
@@ -323,7 +330,7 @@ function ReportDrawer({ p, onClose }: { p: Promotion; onClose: () => void }) {
           <h2 style={{ margin: 0 }}>{p.event?.title ?? 'Results'}</h2>
           <button className="btn small" onClick={onClose}>Close</button>
         </div>
-        <p className="muted">{p.kind === 'featured' ? 'Featured' : 'Boost'} · {fmtDate(p.starts_on, false)} – {fmtDate(p.ends_on, false)} · {p.contact_name} ({p.contact_email})</p>
+        <p className="muted">{kindLabel(p)} · {fmtDate(p.starts_on, false)} – {fmtDate(p.ends_on, false)} · {p.contact_name} ({p.contact_email})</p>
         <div className="card" style={{ marginBottom: 14 }}>
           <b>Their results link</b>
           <p className="faint" style={{ wordBreak: 'break-all' }}>{reportUrl(p)}</p>
@@ -392,7 +399,7 @@ function MonthlySummary() {
                 {s.promotions.map((p) => (
                   <tr key={p.id}>
                     <td><b>{p.event?.title}</b><div className="faint">{p.organization ?? p.contact_email}</div></td>
-                    <td>{p.kind === 'featured' ? 'Featured' : 'Boost'}</td>
+                    <td>{kindLabel(p)}</td>
                     <td className="faint" style={{ whiteSpace: 'nowrap' }}>{fmtDate(p.starts_on, false)} – {fmtDate(p.ends_on, false)}</td>
                     <td>{p.totals.views}</td><td>{p.totals.people}</td><td>{p.totals.taps}</td><td>{p.totals.tickets}</td><td>{p.totals.saves}</td>
                     <td>{p.payment_status === 'comped' ? 'Free' : money(p.price_cents)}</td>
@@ -412,7 +419,7 @@ function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: 
   const [q, setQ] = useState('');
   const [options, setOptions] = useState<{ id: string; title: string; starts_at: string }[]>([]);
   const [event, setEvent] = useState<{ id: string; title: string; starts_at: string } | null>(null);
-  const [pkg, setPkg] = useState(packages[0]?.code ?? '');
+  const [pkg, setPkg] = useState(packages.find((x) => x.active)?.code ?? '');
   const [start, setStart] = useState(today());
   const [endOverride, setEndOverride] = useState('');
   const [f, setF] = useState({ contact_name: '', contact_email: '', organization: '' });
@@ -455,22 +462,24 @@ function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: 
   const eventDay = event ? new Date(event.starts_at).toLocaleDateString('en-CA', { timeZone: 'America/Detroit' }) : null;
   const planned = k && eventDay ? [addDays(start, k.days - 1), eventDay].sort()[0] : null;
   const ends = endOverride && planned && endOverride <= planned && endOverride >= start ? endOverride : planned;
-  const missing = !event ? 'Pick the event from the search results.' : !k ? 'Choose Featured or Boost.' : ends && ends < start ? 'The start date is after the event.' : '';
+  const missing = !event ? 'Pick the event from the search results.' : !k ? 'Choose a Spotlight position.' : ends && ends < start ? 'The start date is after the event.' : '';
 
   const save = async () => {
     if (missing || !event || !k || !ends) return setErr(missing || 'Check the dates.');
     setBusy(true);
     setErr('');
-    // The same limits as paid promotions: 3 Featured and 6 Boost at a time.
-    const cap = k.kind === 'featured' ? 3 : 6;
-    const { count } = await supabase.from('promotions').select('id', { count: 'exact', head: true })
+    // The same limits as paid promotions: one event per Spotlight position at a time.
+    const cap = k.kind === 'spot' ? 1 : k.kind === 'featured' ? 3 : 6;
+    let taken = supabase.from('promotions').select('id', { count: 'exact', head: true })
       .eq('kind', k.kind).in('status', ['pending', 'approved']).lte('starts_on', ends).gte('ends_on', start);
+    if (k.position) taken = taken.eq('position', k.position);
+    const { count } = await taken;
     if ((count ?? 0) >= cap) {
       setBusy(false);
-      return setErr(`All ${cap} ${k.kind === 'featured' ? 'Featured' : 'Boost'} spots are taken for some of those dates. Pick other dates.`);
+      return setErr(`${kindLabel(k)} is taken for some of those dates. Pick other dates or another position.`);
     }
     const { error } = await supabase.from('promotions').insert({
-      kind: k.kind, package: k.code, price_cents: 0, status: 'approved', payment_status: 'comped', event_id: event.id,
+      kind: k.kind, position: k.position, package: k.code, price_cents: 0, status: 'approved', payment_status: 'comped', event_id: event.id,
       starts_on: start, ends_on: ends,
       contact_name: f.contact_name.trim() || 'Explore Dearborn',
       contact_email: f.contact_email.trim() || me,
@@ -486,7 +495,7 @@ function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: 
     <div className="drawer-bg" onClick={() => onClose()}>
       <div className="drawer" onClick={(e) => e.stopPropagation()}>
         <div className="bar"><h2 style={{ margin: 0 }}>Add a free promotion</h2><button className="btn small" onClick={() => onClose()}>Close</button></div>
-        <p className="muted">No payment. For your own events, founding partners, community groups, or making up for a problem. It counts toward the 3 Featured / 6 Boost limit.</p>
+        <p className="muted">No payment. For your own events, founding partners, community groups, or making up for a problem. It takes its Spotlight position like a paid one.</p>
         {err ? <div className="notice err">{err}</div> : null}
         <div className="form">
           <div className="field full">
@@ -508,7 +517,7 @@ function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: 
           </div>
           <div className="field">
             <label>Promotion</label>
-            <select value={pkg} onChange={(e) => { setPkg(e.target.value); setEndOverride(''); }}>{packages.map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
+            <select value={pkg} onChange={(e) => { setPkg(e.target.value); setEndOverride(''); }}>{packages.filter((x) => x.active).map((x) => <option key={x.code} value={x.code}>{x.label}</option>)}</select>
           </div>
           <div className="field">
             <label>Starts</label>
@@ -525,7 +534,7 @@ function AddFree({ packages, onClose }: { packages: Package[]; onClose: (done?: 
         </div>
         {event && ends && !missing ? (
           <div className="notice ok" style={{ marginTop: 12 }}>
-            Runs {fmtDate(start, false)} – {fmtDate(ends, false)} as {k?.kind === 'featured' ? 'Featured: the big card on Discover, plus Boost' : 'Boost: first in Happening soon and near the top of the feed'}.
+            Runs {fmtDate(start, false)} – {fmtDate(ends, false)} in {k ? kindLabel(k) : ''}: that card at the top of Trending on Discover.
           </div>
         ) : null}
         {missing ? <p className="faint" style={{ marginTop: 12 }}>{missing}</p> : null}

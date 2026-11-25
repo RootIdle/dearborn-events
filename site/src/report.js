@@ -7,6 +7,12 @@
   var d = root.dataset;
   var $ = function (k) { return root.querySelector('[data-r="' + k + '"]'); };
   var token = new URLSearchParams(location.search).get('t') || '';
+  // 'spot-2-7' → 'Spotlight 2nd card'; older promotions were Featured or Boost.
+  var kindName = function (r) {
+    if (r.kind !== 'spot') return r.kind === 'featured' ? 'Featured' : 'Boost';
+    var n = Number(((r.package || '').match(/^spot-(\d)/) || [])[1]);
+    return n ? 'Spotlight ' + ['1st', '2nd', '3rd', '4th', '5th'][n - 1] + ' card' : 'Spotlight';
+  };
   var day = function (s) { return new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); };
   var n = function (x) { return Number(x || 0).toLocaleString('en-US'); };
 
@@ -46,7 +52,7 @@
     .then(function (r) {
       if (!r || !r.event) { $('title').textContent = 'We couldn’t find these results.'; return; }
       $('title').textContent = r.event.title;
-      $('sub').textContent = (r.kind === 'featured' ? 'Featured' : 'Boost') + ' promotion · ' + day(r.starts_on) + ' – ' + day(r.ends_on) + (r.organization ? ' · ' + r.organization : '');
+      $('sub').textContent = kindName(r) + ' promotion · ' + day(r.starts_on) + ' – ' + day(r.ends_on) + (r.organization ? ' · ' + r.organization : '');
       showEvent(r.event);
       var t = r.totals;
       var stats = [['Views', t.views], ['People reached', t.people], ['Taps', t.taps], ['Ticket taps', t.tickets], ['Saves', t.saves], ['Likes', t.likes]];

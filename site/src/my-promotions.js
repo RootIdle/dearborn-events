@@ -33,7 +33,7 @@
   function load() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function clear() { try { sessionStorage.removeItem(KEY); } catch (e) {} }
 
-  var KIND = { featured: 'Featured', boost: 'Boost' };
+  var KIND = { featured: 'Featured', boost: 'Boost', spot: 'Spotlight' };
   /** What the organizer needs to know, in their words. */
   function statusOf(p) {
     var today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Detroit' });

@@ -19,7 +19,7 @@ type Body = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 // Both inboxes get every request. CONTACT_TO (comma-separated) overrides, as for the contact form.
-const TEAM = () => (Deno.env.get('CONTACT_TO') ?? 'admin@spectecle.com,hello@exploredearborn.com').split(',').map((a) => a.trim()).filter(Boolean);
+const TEAM = () => (Deno.env.get('CONTACT_TO') ?? 'hello@exploredearborn.com').split(',').map((a) => a.trim()).filter(Boolean);
 const money = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
@@ -80,10 +80,10 @@ Deno.serve(async (req) => {
     return fail('Please choose an event.');
   }
 
-  // Dates. Featured starts on the chosen day; Boost starts when it's paid. Neither runs past the event.
+  // Dates. Spotlight (and the old Featured) starts on the chosen day; Boost started when paid. None runs past the event.
   const today = detroitDate(new Date());
   let startsOn = today;
-  if (pkg.kind === 'featured') {
+  if (pkg.kind !== 'boost') {
     if (!b.starts_on || !/^\d{4}-\d{2}-\d{2}$/.test(b.starts_on)) return fail('Please choose a start date.');
     if (b.starts_on < today) return fail('The start date has passed.');
     if (b.starts_on > eventDay) return fail('The start date is after the event.');
@@ -91,14 +91,17 @@ Deno.serve(async (req) => {
   }
   const endsOn = [addDays(startsOn, pkg.days - 1), eventDay].sort()[0];
 
-  const { data: load, error: loadErr } = await db.rpc('promotion_load', { p_kind: pkg.kind, p_from: startsOn, p_to: endsOn });
+  const { data: load, error: loadErr } = await db.rpc('promotion_load', { p_kind: pkg.kind, p_from: startsOn, p_to: endsOn, p_position: pkg.position ?? null });
   if (loadErr) return fail('Something went wrong. Please try again.', 500);
   if ((load as number) >= CAPACITY[pkg.kind]) {
+    if (pkg.kind === 'spot') {
+      return fail(ar ? 'هذا الموضع محجوز في تلك التواريخ. اختر تاريخ بدء آخر أو موضعًا آخر.' : 'That Spotlight position is booked for those dates. Please pick another start date or another position.', 409);
+    }
     return fail(pkg.kind === 'featured' ? 'Featured is fully booked for those dates. Please pick another start date.' : 'Boost is fully booked right now. Please try again in a few days.', 409);
   }
 
   const { data: promo, error: insErr } = await db.from('promotions').insert({
-    kind: pkg.kind, package: pkg.code, price_cents: pkg.price_cents, event_id: eventId, submission_id: submissionId,
+    kind: pkg.kind, position: pkg.position ?? null, package: pkg.code, price_cents: pkg.price_cents, event_id: eventId, submission_id: submissionId,
     starts_on: startsOn, ends_on: endsOn, contact_name: name, contact_email: email, organization,
     status: 'pending', payment_status: 'unpaid',
   }).select('id').single();
@@ -106,7 +109,7 @@ Deno.serve(async (req) => {
 
   // Emails: the team gets everything needed for the invoice; the organizer gets a confirmation. The request
   // is saved either way, so a failed email doesn't fail it.
-  const dates = pkg.kind === 'featured' ? `${day(startsOn)} – ${day(endsOn)}` : `${pkg.days} days from when it’s paid (ends by ${day(endsOn)})`;
+  const dates = pkg.kind !== 'boost' ? `${day(startsOn)} – ${day(endsOn)}` : `${pkg.days} days from when it’s paid (ends by ${day(endsOn)})`;
   const rows: [string, string][] = [
     ['Promotion', `${pkg.label} · ${money(pkg.price_cents)}`],
     ['Event', title],

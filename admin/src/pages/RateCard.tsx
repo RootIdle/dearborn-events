@@ -3,36 +3,36 @@ import { useEffect, useState } from 'react';
 import { errorText, supabase } from '../supabase';
 
 /**
- * The promotion rate card (docs/rate-card.html), live: where each placement shows, the price stages,
- * which stage the app is in by monthly users, what's booked right now, and a one-click switch to the
- * next stage's prices. Print it (or Save as PDF) to send to an organizer.
+ * The promotion rate card, live: Spotlight (the 5 swipeable cards at the top of Trending on Discover) priced by
+ * position, the price stages, which stage the app is in by monthly users, what's booked right now, and a one-click
+ * switch to the next stage's prices. Print it (or Save as PDF) to send to an organizer.
  */
-type Package = { code: string; kind: string; label: string; days: number; price_cents: number; active: boolean };
+type Package = { code: string; kind: string; position?: number | null; label: string; days: number; price_cents: number; active: boolean };
 
-const CODES = ['boost-7', 'boost-14', 'featured-7', 'featured-14'] as const;
-type Code = (typeof CODES)[number];
+const POSITIONS = [1, 2, 3, 4, 5] as const;
+const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th'];
+const code = (pos: number, days: 7 | 14) => `spot-${pos}-${days}`;
 
-const STAGES: { name: string; from: number; to: number | null; prices: Record<Code, number> }[] = [
-  { name: 'Launch', from: 0, to: 2500, prices: { 'boost-7': 4900, 'boost-14': 9800, 'featured-7': 8900, 'featured-14': 17800 } },
-  { name: 'Growing', from: 2500, to: 7500, prices: { 'boost-7': 6900, 'boost-14': 13800, 'featured-7': 12900, 'featured-14': 25800 } },
-  { name: 'Established', from: 7500, to: 20000, prices: { 'boost-7': 9900, 'boost-14': 19800, 'featured-7': 19900, 'featured-14': 39800 } },
-  { name: 'Citywide', from: 20000, to: null, prices: { 'boost-7': 14900, 'boost-14': 29800, 'featured-7': 29900, 'featured-14': 59800 } },
+/** Price per week by position; two weeks cost double. */
+const STAGES: { name: string; from: number; to: number | null; week: number[] }[] = [
+  { name: 'Launch', from: 0, to: 2500, week: [9900, 7900, 6400, 5400, 4400] },
+  { name: 'Growing', from: 2500, to: 7500, week: [13900, 10900, 8900, 7400, 5900] },
+  { name: 'Established', from: 7500, to: 20000, week: [19900, 15900, 12900, 10900, 8900] },
+  { name: 'Citywide', from: 20000, to: null, week: [29900, 23900, 18900, 15900, 12900] },
 ];
-/** Spots at once (also enforced by the database). */
-const SPOTS = { featured: 3, boost: 6 };
 
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 const num = (n: number) => n.toLocaleString('en-US');
-/** Every spot sold for 4 weeks: 1-week Featured and 7-day Boost. */
-const fullMonth = (p: Record<Code, number>) => 4 * (SPOTS.featured * p['featured-7'] + SPOTS.boost * p['boost-7']);
-/** ~40% open the app in a week, ~3 times, ~70% scroll past the top card, 3 Featured share it: ≈ 0.28 × monthly users. */
-const featuredViews = (users: number) => Math.round(users * 0.28);
+/** Every position sold for 4 weeks. */
+const fullMonth = (week: number[]) => 4 * week.reduce((a, b) => a + b, 0);
+/** ~40% open the app in a week, ~3 times, ~70% see the top of Discover, once per person per day ≈ 0.35 × monthly users. */
+const firstCardViews = (users: number) => Math.round(users * 0.35);
 const range = (s: (typeof STAGES)[number]) => (s.to ? `${num(s.from)} – ${num(s.to)}` : `${num(s.from)}+`);
 const ymd = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Detroit' });
 
 export function RateCard({ packages, onPricesChanged }: { packages: Package[]; onPricesChanged: () => void }) {
   const [users, setUsers] = useState<number | null>(null);
-  const [live, setLive] = useState<{ featured: number; boost: number } | null>(null);
+  const [live, setLive] = useState<number[] | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,30 +44,33 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
     const today = ymd(to);
     supabase
       .from('promotions')
-      .select('kind')
+      .select('position')
+      .eq('kind', 'spot')
       .eq('status', 'approved')
       .lte('starts_on', today)
       .gte('ends_on', today)
-      .then(({ data }) => setLive({ featured: (data ?? []).filter((p) => p.kind === 'featured').length, boost: (data ?? []).filter((p) => p.kind === 'boost').length }));
+      .then(({ data }) => setLive((data ?? []).map((p) => p.position as number)));
   }, []);
 
-  const price = (code: Code) => packages.find((p) => p.code === code)?.price_cents ?? 0;
-  const current = Object.fromEntries(CODES.map((c) => [c, price(c)])) as Record<Code, number>;
+  const price = (c: string) => packages.find((p) => p.code === c)?.price_cents ?? 0;
+  const current = POSITIONS.map((pos) => price(code(pos, 7)));
   // The stage whose prices are in effect (or none, if prices were set by hand).
-  const pricedAt = STAGES.findIndex((s) => CODES.every((c) => s.prices[c] === current[c]));
+  const pricedAt = STAGES.findIndex((s) => POSITIONS.every((pos, i) => s.week[i] === price(code(pos, 7)) && s.week[i] * 2 === price(code(pos, 14))));
   // The stage monthly users point to.
   const earned = users === null ? -1 : STAGES.findIndex((s) => users >= s.from && (s.to === null || users < s.to));
   const next = STAGES[earned + 1];
 
   const applyStage = async (i: number) => {
     const s = STAGES[i];
-    if (!confirm(`Switch to ${s.name} prices (Boost ${money(s.prices['boost-7'])} / ${money(s.prices['boost-14'])}, Featured ${money(s.prices['featured-7'])} / ${money(s.prices['featured-14'])})?\n\nNew requests use them right away; bookings already made keep their price. The rate card's rule is to announce new prices 30 days ahead.`)) return;
+    if (!confirm(`Switch to ${s.name} prices (${s.week.map((c, j) => `${ORDINAL[j]} ${money(c)}`).join(', ')} a week)?\n\nNew requests use them right away; bookings already made keep their price. The rate card's rule is to announce new prices 30 days ahead.`)) return;
     setBusy(true);
     setMsg(null);
     try {
-      for (const c of CODES) {
-        const { error } = await supabase.from('promotion_packages').update({ price_cents: s.prices[c] }).eq('code', c);
-        if (error) throw error;
+      for (const pos of POSITIONS) {
+        for (const days of [7, 14] as const) {
+          const { error } = await supabase.from('promotion_packages').update({ price_cents: s.week[pos - 1] * (days / 7) }).eq('code', code(pos, days));
+          if (error) throw error;
+        }
       }
       setMsg({ ok: true, text: `${s.name} prices are live.` });
       onPricesChanged();
@@ -92,14 +95,14 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
           </div>
         </div>
         <div className="card">
-          <div className="faint">Prices in effect</div>
+          <div className="faint">Prices in effect (per week)</div>
           <div className="rc-big">{pricedAt >= 0 ? STAGES[pricedAt].name : 'Custom'}</div>
-          <div className="faint">Boost {money(current['boost-7'])} / {money(current['boost-14'])} · Featured {money(current['featured-7'])} / {money(current['featured-14'])}</div>
+          <div className="faint">{current.map((c, i) => `${ORDINAL[i]} ${money(c)}`).join(' · ')}</div>
         </div>
         <div className="card">
           <div className="faint">Running today</div>
-          <div className="rc-big">{live ? `${live.featured}/${SPOTS.featured} · ${live.boost}/${SPOTS.boost}` : '…'}</div>
-          <div className="faint">Featured spots · Boost spots</div>
+          <div className="rc-big">{live ? `${live.length}/5` : '…'}</div>
+          <div className="faint">{live ? POSITIONS.map((pos) => `${ORDINAL[pos - 1]} ${live.includes(pos) ? '●' : '○'}`).join('  ') : 'Spotlight positions'}</div>
         </div>
       </div>
       {earned > pricedAt && pricedAt >= 0 ? (
@@ -116,83 +119,81 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
         <div className="rc-cover">
           <div className="rc-eyebrow">Explore Dearborn · Event promotions</div>
           <h2>Rate card</h2>
-          <p className="muted">Listing an event is always free. Organizers who want more people to see it can Boost it or make it Featured. Events only: concerts, shows, festivals, markets, classes, fundraisers, sports and grand openings. We don’t run general business ads.</p>
+          <p className="muted">Listing an event is always free. Organizers who want more people to see it can put it in the Spotlight. Events only: concerts, shows, festivals, markets, classes, fundraisers, sports and grand openings. We don’t run general business ads.</p>
         </div>
 
         <div className="rc-two">
-          <div className="rc-box amber">
-            <div className="rc-eyebrow">More eyes, right away</div>
-            <h3>Boost</h3>
-            <div className="rc-price">{money(current['boost-7'])} <span>7 days</span> · {money(current['boost-14'])} <span>14 days</span></div>
+          <div className="rc-box teal">
+            <div className="rc-eyebrow">The big cards at the top of Discover</div>
+            <h3>Spotlight</h3>
             <ul>
-              <li>First in <b>Happening soon</b>, the row of bubbles at the top of Discover (right after city reminders like Election Day)</li>
-              <li>Placed near the top of the Discover feed (second card)</li>
-              <li>Starts when approved, runs 7 or 14 days, ends with the event</li>
-              <li>Up to {SPOTS.boost} boosted events at a time</li>
+              <li>A big card with the event’s photo, date, title and place, at the top of <b>Trending</b> on Discover, the first screen people see</li>
+              <li>Five positions people swipe through sideways. The 1st card shows first; each later card is one more swipe</li>
+              <li>One event per position at a time, labeled “Sponsored”</li>
+              <li>Organizer picks the position and start date; runs 1 or 2 weeks, ends with the event</li>
+              <li>The Trending #1 to #5 list under the cards is the real ranking and is never sold</li>
               <li>Private results link: views, people reached, taps, ticket taps, saves</li>
             </ul>
           </div>
-          <div className="rc-box teal">
-            <div className="rc-eyebrow">The big spotlight</div>
-            <h3>Featured</h3>
-            <div className="rc-price">{money(current['featured-7'])} <span>1 week</span> · {money(current['featured-14'])} <span>2 weeks</span></div>
-            <ul>
-              <li>The large <b>Featured card</b> on Discover: event photo, date, title, place, and See event / Get tickets buttons</li>
-              <li>Everything in Boost</li>
-              <li>Up to {SPOTS.featured} Featured events at a time, taking turns (each app open shows one)</li>
-              <li>Organizer picks the start date; runs 1 or 2 weeks, ends with the event</li>
-              <li>Labeled “Featured”</li>
-            </ul>
+          <div className="rc-box amber">
+            <div className="rc-eyebrow">Price by position</div>
+            <h3>Now: {pricedAt >= 0 ? STAGES[pricedAt].name : 'Custom'}</h3>
+            <table>
+              <thead><tr><th>Position</th><th>1 week</th><th>2 weeks</th></tr></thead>
+              <tbody>
+                {POSITIONS.map((pos) => (
+                  <tr key={pos}><td>{ORDINAL[pos - 1]} card</td><td>{money(price(code(pos, 7)))}</td><td>{money(price(code(pos, 14)))}</td></tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <h3 className="rc-h">Where each one shows</h3>
-        <p className="faint">Both are on Discover, the first screen people see when they open the app. The dashed outline marks the paid spot.</p>
+        <h3 className="rc-h">Where it shows</h3>
+        <p className="faint">On Discover, the first screen people see when they open the app. The dashed outline marks the paid card.</p>
         <div className="rc-mocks">
           <figure>
-            <Phone boost />
-            <figcaption><b>Boost.</b> The event’s bubble leads Happening soon, and its card sits near the top of the feed.</figcaption>
+            <Phone position={1} />
+            <figcaption><b>1st card.</b> The big card on screen when Discover opens.</figcaption>
           </figure>
           <figure>
-            <Phone />
-            <figcaption><b>Featured.</b> The big card on Discover, with Get tickets when the event sells tickets. Includes Boost.</figcaption>
+            <Phone position={2} />
+            <figcaption><b>2nd card.</b> Peeks in from the side; one swipe shows it. 3rd to 5th follow.</figcaption>
           </figure>
         </div>
 
         <h3 className="rc-h">Prices as the app grows</h3>
-        <p className="faint">Start low while the audience is small and raise prices in steps. Move up a stage once monthly users stay above the next line for 60 days, and announce new prices 30 days ahead. Bookings already made keep their price.</p>
+        <p className="faint">Start low while the audience is small and raise prices in steps. Move up a stage once monthly users stay above the next line for 60 days, and announce new prices 30 days ahead. Bookings already made keep their price. Two weeks cost double.</p>
         <table>
           <thead>
-            <tr><th>Stage</th><th>Monthly users</th><th>Boost 7 days</th><th>Boost 14 days</th><th>Featured 1 week</th><th>Featured 2 weeks</th><th>Featured views / week</th><th>Full month</th><th className="no-print" /></tr>
+            <tr><th>Stage</th><th>Monthly users</th>{POSITIONS.map((pos) => <th key={pos}>{ORDINAL[pos - 1]} / week</th>)}<th>1st card views / week</th><th>Full month</th><th className="no-print" /></tr>
           </thead>
           <tbody>
             {STAGES.map((s, i) => (
               <tr key={s.name} className={i === pricedAt ? 'rc-now' : ''}>
                 <td><b>{s.name}</b>{i === pricedAt ? <span className="tag green" style={{ marginLeft: 6 }}>now</span> : null}</td>
                 <td>{range(s)}</td>
-                {CODES.map((c) => (
-                  <td key={c}>{money(s.prices[c])}</td>
-                ))}
-                <td>{s.to ? `~${num(featuredViews(s.from))} – ${num(featuredViews(s.to))}` : `${num(featuredViews(s.from))}+`}</td>
-                <td>{money(fullMonth(s.prices))}</td>
+                {s.week.map((c, j) => <td key={j}>{money(c)}</td>)}
+                <td>{s.to ? `~${num(firstCardViews(s.from))} – ${num(firstCardViews(s.to))}` : `${num(firstCardViews(s.from))}+`}</td>
+                <td>{money(fullMonth(s.week))}</td>
                 <td className="no-print">{i !== pricedAt ? <button className="btn small" disabled={busy} onClick={() => applyStage(i)}>Use these prices</button> : null}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <p className="faint rc-note">
-          Prices are invoiced in full from Zoho Books; payment fees depend on how each customer pays. A rejected request costs nothing. “Full month” is a ceiling, not a forecast: every spot sold for 4 weeks
-          ({SPOTS.featured} Featured, {SPOTS.boost} Boost). The limits keep the app from feeling like an ad wall, which is what keeps people opening it. Featured views ≈ 0.28 × monthly users per week, counted once per person per day.
+          Prices are invoiced in full from Zoho Books; payment fees depend on how each customer pays. A rejected request costs nothing. “Full month” is a ceiling, not a forecast: all 5 positions sold for 4 weeks.
+          The 5-card limit keeps the app from feeling like an ad wall, which is what keeps people opening it. 1st card views ≈ 0.35 × monthly users per week, counted once per person per day; later cards get fewer, since fewer people swipe that far.
         </p>
 
         <div className="rc-two">
           <div>
             <h3 className="rc-h">How it works for the organizer</h3>
             <ol>
-              <li><b>Pick the event</b> at exploredearborn.com/promote, or submit a new event and choose a promotion in the same form.</li>
-              <li><b>Send the request</b>. Nothing to pay yet.</li>
+              <li><b>Pick the event</b> at exploredearborn.com/promote, or submit a new event and choose a position in the same form.</li>
+              <li><b>Choose a position, a start date and 1 or 2 weeks</b>, and send the request. Nothing to pay yet.</li>
               <li><b>We review it</b>, usually within one business day, and email an invoice from Zoho Books if we approve it.</li>
-              <li><b>It goes live once the invoice is paid</b>: Boost runs its full term from the day it’s paid; Featured on the dates they picked.</li>
+              <li><b>It goes live once the invoice is paid</b>, on the dates they picked.</li>
               <li><b>Results</b>: a private results link that updates daily and saves as a PDF.</li>
             </ol>
           </div>
@@ -203,7 +204,8 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
               <li><b>Review:</b> every promotion is approved before it goes live. Paying never changes an event’s name, date, time or place.</li>
               <li><b>Sold out or cancelled:</b> promotions step aside automatically.</li>
               <li><b>Refunds:</b> cancelled event, full refund if the promotion hasn’t started, unused days if it has.</li>
-              <li><b>Dates:</b> a promotion never runs past its event, and Featured dates are held at checkout.</li>
+              <li><b>Dates:</b> a promotion never runs past its event, and its position is held for its dates from the request.</li>
+              <li><b>Open positions</b> show big upcoming events (not labeled Sponsored), so the row is never empty.</li>
               <li><b>Languages:</b> promotions show in English and Arabic.</li>
             </ul>
           </div>
@@ -212,8 +214,8 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
         <div className="no-print">
           <h3 className="rc-h">Later options (not built yet)</h3>
           <ul>
-            <li><b>Season pass for venues</b> (Established stage): 6 Featured weeks across a season at 20% off.</li>
-            <li><b>Community rate</b>: 25% off for registered nonprofits, schools and places of worship (needs discount codes at checkout).</li>
+            <li><b>Season pass for venues</b> (Established stage): 6 weeks in the Spotlight across a season at 20% off.</li>
+            <li><b>Community rate</b>: 25% off for registered nonprofits, schools and places of worship (needs discount codes).</li>
             <li><b>Founding partners</b>: use “Add a free promotion” for the first organizers you bring on.</li>
           </ul>
         </div>
@@ -222,36 +224,30 @@ export function RateCard({ packages, onPricesChanged }: { packages: Package[]; o
   );
 }
 
-/** The Discover screen with the paid spot outlined: Boost (bubble + second card) or Featured (the big card). */
-function Phone({ boost = false }: { boost?: boolean }) {
+/** Discover with the Spotlight cards at the top of Trending; the paid card (1st, or the 2nd peeking in) outlined. */
+function Phone({ position }: { position: 1 | 2 }) {
   return (
     <div className="pm" aria-hidden="true">
       <div className="pm-screen">
         <div className="pm-head">
           <span className="pm-logo" />
-          <strong>Got plans?<br />Get some.</strong>
+          <strong>Explore Dearborn</strong>
           <span className="pm-wx">☀ 58°</span>
         </div>
         <div className="pm-search" />
-        <div className="pm-kicker">HAPPENING SOON</div>
-        <div className="pm-bubbles">
-          <span className={`pm-bubble${boost ? ' pm-you' : ''}`}><i /><b>{boost ? 'Your event' : 'Sat 7 PM'}</b></span>
-          <span className="pm-bubble"><i /><b>Sun</b></span>
-          <span className="pm-bubble"><i /><b>Tue</b></span>
-          <span className="pm-bubble"><i /><b>Fri</b></span>
-        </div>
-        <div className="pm-card"><div className="pm-cimg" /><div className="pm-ctext"><small>Fri · 7:30 PM</small><strong>Symphony Night</strong></div></div>
-        {boost ? (
-          <div className="pm-card pm-you"><div className="pm-cimg" /><div className="pm-ctext"><small>Fri · 7:30 PM</small><strong>Your event</strong></div></div>
-        ) : (
-          <div className="pm-featured pm-you">
+        <div className="pm-kicker">TRENDING IN DEARBORN</div>
+        <div className="pm-spot">
+          <div className={`pm-featured${position === 1 ? ' pm-you' : ''}`}>
             <div className="pm-fimg">
-              <span className="pm-badge">★ FEATURED</span>
-              <div><small>Sat, Nov 14 · 7 PM</small><strong>Your event</strong></div>
+              <span className="pm-badge">SPONSORED</span>
+              <div><small>Sat, Nov 14 · 7 PM</small><strong>{position === 1 ? 'Your event' : 'Holiday Market'}</strong></div>
             </div>
-            <div className="pm-actions"><span className="pm-btn primary">See event</span><span className="pm-btn">Get tickets</span></div>
           </div>
-        )}
+          <div className={`pm-peek${position === 2 ? ' pm-you' : ''}`} />
+        </div>
+        <div className="pm-dots"><i className="on" /><i /><i /><i /><i /></div>
+        <div className="pm-card"><div className="pm-cimg" /><div className="pm-ctext"><small>#1 TRENDING</small><strong>Symphony Night</strong></div></div>
+        <div className="pm-card"><div className="pm-cimg" /><div className="pm-ctext"><small>#2 TRENDING</small><strong>Movie Night</strong></div></div>
       </div>
     </div>
   );

@@ -29,5 +29,5 @@ export const detroitDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZ
 
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-/** How many events of a kind can be promoted at the same time. */
-export const CAPACITY: Record<string, number> = { featured: 3, boost: 6 };
+/** How many events of a kind can be promoted at the same time (Spotlight: one per position). */
+export const CAPACITY: Record<string, number> = { featured: 3, boost: 6, spot: 1 };

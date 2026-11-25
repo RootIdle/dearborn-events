@@ -132,6 +132,11 @@ td .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; b
 .pm-btn { font-size: 9px; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: #eee8dd; color: #12232b; }
 .pm-btn.primary { background: #0e4a5c; color: #fff; }
 /* The placement being sold. */
+.pm-spot { display: grid; grid-template-columns: 1fr 22px; gap: 6px; }
+.pm-peek { border-radius: 14px 0 0 14px; background: linear-gradient(160deg, #f2b43c, #5fb3c4); }
+.pm-dots { display: flex; justify-content: center; gap: 4px; }
+.pm-dots i { width: 5px; height: 5px; border-radius: 3px; background: #d6cfc2; }
+.pm-dots i.on { width: 14px; background: #12232b; }
 .pm-you { outline: 3px dashed #e0245e; outline-offset: 3px; border-radius: 14px; }
 .pm-bubble.pm-you { outline-offset: 2px; border-radius: 12px; padding: 2px; }
 .rc-stats { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

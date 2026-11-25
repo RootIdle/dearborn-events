@@ -408,7 +408,7 @@
           return window.EDPromote.request(form.dataset, {
             package: choice.value,
             submission_id: submissionId,
-            starts_on: choice.dataset.kind === 'featured' ? form.elements.starts_on.value : undefined,
+            starts_on: choice.dataset.kind !== 'boost' ? form.elements.starts_on.value : undefined,
             contact_name: profile.full_name,
             contact_email: session.email,
             organization: payload.organization,

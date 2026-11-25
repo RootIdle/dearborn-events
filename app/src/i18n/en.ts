@@ -487,6 +487,8 @@ export const en = {
     trending: 'Trending in Dearborn',
     rankBadge: '#{rank} TRENDING',
     sponsored: 'SPONSORED',
+    dontMiss: 'DON’T MISS',
+    spotlightHint: 'Card {n} of {total}. Swipe for more.',
     circleGoing: 'Your circle is going',
     circleEmpty: 'Add friends to see what they’re going to.',
     findFriends: 'Find friends',

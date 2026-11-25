@@ -1,7 +1,7 @@
 // Admin decisions on a promotion request (from the admin portal). Only signed-in admins with MFA (is_admin()).
 // Payment is by invoice from Zoho Books, outside the app; a promotion is live only once paid or comped.
 //   approve    book its dates and mark it invoiced (optionally with the Zoho invoice number)
-//   paid       the invoice is paid: it goes live (Boost runs its days from today)
+//   paid       the invoice is paid: it goes live on its booked dates (the old Boost ran its days from today)
 //   comp       live at no charge
 //   reject     decline the request
 //   cancel     take an approved promotion down (any refund happens in Zoho)
@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   const invoice = (invoice_number ?? '').trim().slice(0, 60) || p.invoice_number;
   const today = detroitDate(new Date());
 
-  /** Its dates from `from` (Boost: its package's days; Featured: what's left of its booked week), checked for room. */
+  /** Its dates from `from` (Boost: its package's days; Spotlight and Featured: what's left of its booked dates), checked for room. */
   async function datesFrom(from: string): Promise<{ startsOn: string; endsOn: string } | Response> {
     if (!p.event_id || !p.event) return json(req, { error: 'Approve the event in Submissions first, then the promotion.' }, 409);
     if (p.event.status !== 'scheduled') return json(req, { error: 'The event is cancelled. Reject the promotion instead.' }, 409);
@@ -43,8 +43,10 @@ Deno.serve(async (req) => {
     const startsOn = p.kind === 'boost' ? from : [p.starts_on, from].sort().reverse()[0];
     const endsOn = p.kind === 'boost' ? [addDays(from, (p.package_row?.days ?? 7) - 1), eventDay].sort()[0] : p.ends_on;
     if (endsOn < startsOn) return json(req, { error: 'Its dates have passed. Reject it instead.' }, 409);
-    const { data: load } = await db.rpc('promotion_load', { p_kind: p.kind, p_from: startsOn, p_to: endsOn, p_except: p.id });
-    if ((load as number) >= CAPACITY[p.kind]) return json(req, { error: `All ${CAPACITY[p.kind]} ${p.kind} spots are taken for those dates.` }, 409);
+    const { data: load } = await db.rpc('promotion_load', { p_kind: p.kind, p_from: startsOn, p_to: endsOn, p_except: p.id, p_position: p.position ?? null });
+    if ((load as number) >= CAPACITY[p.kind]) {
+      return json(req, { error: p.kind === 'spot' ? `Spotlight position ${p.position} is taken for some of those dates.` : `All ${CAPACITY[p.kind]} ${p.kind} spots are taken for those dates.` }, 409);
+    }
     return { startsOn, endsOn };
   }
 

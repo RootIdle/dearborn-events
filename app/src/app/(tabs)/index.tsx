@@ -1,14 +1,14 @@
 /**
  * Home. In order: header (logo, "Explore Dearborn" in two tones, Dearborn's weather), search, chips, Live right now,
- * Trending (a tall #1 with #2 to #5 listed under it, all on the first screen; the top spot is the paid Featured
- * placement when one runs, labeled Sponsored; then Boosts; then the real ranking), Picks for you (photos, the chips
+ * Trending (Spotlight, a swipeable row of up to 5 big cards: paid positions labeled Sponsored, open ones filled with
+ * big upcoming events; then the real Trending #1 to #5, never paid), Picks for you (photos, the chips
  * filter it), the season banner (below the first screen), Coming back next year (Date TBA).
  */
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventRow, HeroCard, LiveCard, TrendCard } from '@/components/event-card';
@@ -32,6 +32,7 @@ import {
   getTrendingRanked,
   logPromotion,
   onePerTitle,
+  spotlightCards,
   type EventItem,
   type Interest,
 } from '@/lib/api';
@@ -51,9 +52,8 @@ const CHIPS: { key: ChipKey; label: () => string }[] = [
   { key: 'family', label: () => t('home.chipFamily') },
   { key: 'free', label: () => t('home.chipFree') },
 ];
-/** A Trending spot: paid (promotionId, shown as Sponsored) or earned (its real rank). */
-type Slot = { event: EventItem; rank?: number; promotionId?: string };
-const slotLabel = (s: Slot, place: number) => (s.promotionId ? t('home.sponsored') : t('home.rankBadge', { rank: s.rank ?? place }));
+/** A Spotlight card: paid (promotionId, labeled Sponsored) or a big upcoming event filling an open position. */
+type Spot = { event: EventItem; promotionId?: string };
 
 const CHIP_CATEGORY: Partial<Record<ChipKey, string>> = { food: 'festivals', music: 'entertainment', family: 'family' };
 
@@ -70,28 +70,21 @@ export default function HomeScreen() {
     const now = new Date();
     const [live, ranked, tba, promos] = await Promise.all([
       getLiveNow(10),
-      getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 6),
-      getDateTba(theme.season),
-      getPromotions().catch(() => ({ featured: [], boosted: [] })),
+      getTrendingRanked({ from: now, to: new Date(now.getTime() + 30 * 86_400_000) }, 15),
+      getDateTba(),
+      getPromotions().catch(() => []),
     ]);
     const ok = (e: EventItem) => !isPast(e) && e.status !== 'cancelled';
-    const featured = promos.featured.filter((x) => ok(x.event));
-    const sponsor = featured.length ? featured[Math.floor(Math.random() * featured.length)] : null;
-    const seen = new Set(sponsor ? [sponsor.event.id] : []);
-    const boosts = promos.boosted.filter((x) => ok(x.event) && !seen.has(x.event.id) && (seen.add(x.event.id), true));
-    const trending: Slot[] = [
-      ...(sponsor ? [{ event: sponsor.event, promotionId: sponsor.promotionId }] : []),
-      ...boosts.map((x) => ({ event: x.event, promotionId: x.promotionId })),
-      ...ranked.filter((r) => !seen.has(r.event.id)).map((r) => ({ event: r.event, rank: r.rank })),
-    ].slice(0, 6);
-    const friends = await getFriendsGoing(trending.map((r) => r.event.id));
-    return { live, trending, tba, friends };
+    // The real ranking, never paid. Open Spotlight cards take the next biggest events, ones not already listed.
+    const trending = ranked.slice(0, 5);
+    const listed = new Set(trending.map((r) => r.event.id));
+    const spotlight: Spot[] = spotlightCards(
+      promos.filter((x) => ok(x.event)),
+      ranked.slice(5).map((r) => r.event).filter((e) => ok(e) && !listed.has(e.id)),
+    );
+    const friends = await getFriendsGoing([...spotlight.map((s) => s.event.id), ...trending.map((r) => r.event.id)]);
+    return { live, spotlight, trending, tba, friends };
   }, [theme.season, lang, user?.id ?? null]);
-  // Sponsored spots on screen count as a view in the sponsor's report (one per person per day, server side).
-  const shownPromos = (top.data?.trending ?? []).flatMap((s) => (s.promotionId ? [s.promotionId] : [])).join(',');
-  useEffect(() => {
-    for (const id of shownPromos ? shownPromos.split(',') : []) logPromotion(id, 'impression');
-  }, [shownPromos]);
 
   const list = useAsync(() => chipEvents(chip, interests), [chip, interests.join(','), user?.id ?? null]);
 
@@ -212,24 +205,17 @@ export default function HomeScreen() {
           </View>
         ) : top.error && !top.data ? (
           <StateMessage title={t('states.loadError')} action={t('states.retry')} onAction={top.refresh} icon="wifi.exclamationmark" />
-        ) : top.data?.trending.length ? (
+        ) : top.data?.trending.length || top.data?.spotlight.length ? (
           <View style={{ gap: 10 }}>
-            <View style={{ paddingHorizontal: Spacing.gutter }}>
-              <HeroCard
-                compact
-                event={top.data.trending[0].event}
-                badge={slotLabel(top.data.trending[0], 1)}
-                friends={top.data.friends.get(top.data.trending[0].event.id)}
-              />
-            </View>
-            {top.data.trending.length > 1 ? (
+            {top.data.spotlight.length ? <Spotlight cards={top.data.spotlight} friends={top.data.friends} /> : null}
+            {top.data.trending.length ? (
               <View style={{ paddingHorizontal: Spacing.gutter, gap: 8 }}>
-                {top.data.trending.slice(1, 5).map((s, i) => (
-                  <TrendCard key={s.event.id} full event={s.event} label={slotLabel(s, i + 2)} friends={top.data!.friends.get(s.event.id)} />
+                {top.data.trending.map((r, i) => (
+                  <TrendCard key={r.event.id} full event={r.event} label={t('home.rankBadge', { rank: r.rank ?? i + 1 })} friends={top.data!.friends.get(r.event.id)} />
                 ))}
               </View>
             ) : null}
-            {top.data.trending.some((s) => s.promotionId) ? (
+            {top.data.spotlight.some((s) => s.promotionId) ? (
               <Text variant="caption" color="muted" style={{ paddingHorizontal: Spacing.gutter }}>
                 {t('home.sponsoredNote')}
               </Text>
@@ -365,6 +351,53 @@ function SeasonBanner({ theme, art }: { theme: ServerTheme; art: string }) {
   );
 }
 
+/**
+ * Spotlight: big cards that swipe sideways, 1st position first. A paid card counts a view in its sponsor's report
+ * once it's on screen (once per person per day, server side), so only cards people actually reach are counted.
+ */
+function Spotlight({ cards, friends }: { cards: Spot[]; friends: Awaited<ReturnType<typeof getFriendsGoing>> }) {
+  const p = useTheme();
+  const { width } = useWindowDimensions();
+  const [index, setIndex] = useState(0);
+  // The next card peeks in from the side, so it's clear the row swipes.
+  const cardWidth = Math.min(width - Spacing.gutter * 2 - (cards.length > 1 ? 28 : 0), 520);
+  const step = cardWidth + 10;
+  const shown = cards[Math.min(index, cards.length - 1)];
+  useEffect(() => {
+    if (shown?.promotionId) logPromotion(shown.promotionId, 'impression');
+  }, [shown?.promotionId]);
+  const settle = (x: number) => setIndex(Math.max(0, Math.min(cards.length - 1, Math.round(x / step))));
+  return (
+    <View style={{ gap: 8 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={step}
+        disableIntervalMomentum
+        style={hScrollStyles().scroller}
+        contentContainerStyle={{ gap: 10, paddingHorizontal: Spacing.gutter }}
+        onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}>
+        {cards.map((s, i) => (
+          <View
+            key={s.event.id}
+            style={[hScrollStyles().item, { width: cardWidth }]}
+            accessibilityHint={cards.length > 1 ? t('home.spotlightHint', { n: i + 1, total: cards.length }) : undefined}>
+            <HeroCard compact event={s.event} badge={s.promotionId ? t('home.sponsored') : t('home.dontMiss')} friends={friends.get(s.event.id)} />
+          </View>
+        ))}
+      </ScrollView>
+      {cards.length > 1 ? (
+        <View style={styles.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {cards.map((s, i) => (
+            <View key={s.event.id} style={[styles.dot, { backgroundColor: i === index ? p.text : p.line, width: i === index ? 18 : 6 }]} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function TbaSection({ events }: { events: EventItem[] }) {
   const p = useTheme();
   const { statuses, setStatus } = useSaved();
@@ -411,4 +444,6 @@ const styles = StyleSheet.create({
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   notify: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { height: 6, borderRadius: 3 },
 });

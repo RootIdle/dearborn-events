@@ -1,4 +1,4 @@
-// Promotions on the website: /promote/ (what Boost and Featured are, where they show, and the form),
+// Promotions on the website: /promote/ (what Spotlight is, where it shows, its prices by position, and the form),
 // /promote/thanks/, the submit form's "Promote it" step, and the organizer's private results page (/report/).
 import { layout } from './pages.mjs';
 import { DEFAULT_PRICES, promoteStrings } from './promote-strings.mjs';
@@ -8,45 +8,48 @@ const money = (cents) => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 10
 const href = (lang, p) => (lang === 'ar' ? `/ar${p}` : p);
 
 /**
- * A phone showing the Discover page with the placement highlighted: 'boost' (first bubble in Happening soon
- * and a card near the top of the feed) or 'featured' (the big Featured card). Also used in the rate card.
+ * A phone showing Discover with the Spotlight cards at the top of Trending, the paid card outlined: `position`
+ * 1 to 5 (1 is the big card on screen; 2 peeks in from the side). Also used in the rate card.
  */
-export function placementMock(kind, lang = 'en') {
+export function placementMock(position = 1, lang = 'en') {
   const ar = lang === 'ar';
   const you = ar ? 'فعاليتك' : 'Your event';
-  const bubbles = Array.from({ length: 4 }, (_, i) =>
-    `<span class="pm-bubble${i === 0 && kind === 'boost' ? ' pm-you' : ''}"><i></i><b>${i === 0 && kind === 'boost' ? esc(you) : ['Sat 7 PM', 'Sun', 'Tue', 'Fri'][i]}</b></span>`).join('');
-  const featured = `
-    <div class="pm-featured${kind === 'featured' ? ' pm-you' : ''}">
-      <div class="pm-fimg"><span class="pm-badge">★ ${ar ? 'مميّز' : 'FEATURED'}</span>
-        <div><small>${ar ? 'السبت ٧ م' : 'Sat, Nov 14 · 7 PM'}</small><strong>${esc(kind === 'featured' ? you : ar ? 'فعالية أخرى' : 'Holiday Market')}</strong></div></div>
-      <div class="pm-actions"><span class="pm-btn primary">${ar ? 'شاهد الفعالية' : 'See event'}</span><span class="pm-btn">${ar ? 'التذاكر' : 'Get tickets'}</span></div>
-    </div>`;
-  const card = (title, mine) => `<div class="pm-card${mine ? ' pm-you' : ''}"><div class="pm-cimg"></div><div class="pm-ctext"><small>${ar ? 'الجمعة ٧:٣٠ م' : 'Fri · 7:30 PM'}</small><strong>${esc(title)}</strong></div></div>`;
+  const big = (title, mine) => `
+      <div class="pm-featured${mine ? ' pm-you' : ''}">
+        <div class="pm-fimg"><span class="pm-badge">${ar ? 'برعاية' : 'SPONSORED'}</span>
+          <div><small>${ar ? 'السبت ٧ م' : 'Sat, Nov 14 · 7 PM'}</small><strong>${esc(title)}</strong></div></div>
+      </div>`;
+  const row = (n, title) => `<div class="pm-card"><div class="pm-cimg"></div><div class="pm-ctext"><small>#${n} ${ar ? 'الأكثر رواجًا' : 'TRENDING'}</small><strong>${esc(title)}</strong></div></div>`;
+  const other = ar ? 'سوق العيد' : 'Holiday Market';
+  const dots = Array.from({ length: 5 }, (_, i) => `<i class="${i === Math.max(0, position - 1) ? 'on' : ''}"></i>`).join('');
   return `
   <div class="pm" dir="${ar ? 'rtl' : 'ltr'}" aria-hidden="true"><div class="pm-screen">
-    <div class="pm-head"><span class="pm-logo"></span><strong>${ar ? 'عندك خطط؟' : 'Got plans?<br>Get some.'}</strong><span class="pm-wx">☀ 58°</span></div>
-    <div class="pm-kicker">${ar ? 'قريبًا جدًا' : 'HAPPENING SOON'}</div>
-    <div class="pm-bubbles">${bubbles}</div>
-    <div class="pm-kicker">${ar ? 'يومياتك في ديربورن' : 'YOUR DEARBORN FEED'}</div>
-    ${kind === 'featured' ? `${card(ar ? 'أمسية موسيقية' : 'Symphony Night', false)}${featured}` : `${card(ar ? 'أمسية موسيقية' : 'Symphony Night', false)}${card(you, true)}`}
+    <div class="pm-head"><span class="pm-logo"></span><strong>Explore Dearborn</strong><span class="pm-wx">☀ 58°</span></div>
+    <div class="pm-kicker">${ar ? 'الأكثر رواجًا في ديربورن' : 'TRENDING IN DEARBORN'}</div>
+    <div class="pm-spot">${big(position === 1 ? you : other, position === 1)}<div class="pm-peek${position === 2 ? ' pm-you' : ''}"></div></div>
+    <div class="pm-dots">${dots}</div>
+    ${row(1, ar ? 'أمسية موسيقية' : 'Symphony Night')}
+    ${row(2, ar ? 'ليلة أفلام' : 'Movie Night')}
+    ${row(3, ar ? 'سوق المزارعين' : 'Farmers Market')}
   </div></div>`;
 }
 
 function packageCards(lang) {
   const s = promoteStrings[lang];
-  const tile = (kind) => {
-    const k = s[kind];
-    const codes = Object.keys(DEFAULT_PRICES).filter((c) => c.startsWith(kind));
-    return `<div class="slot${kind === 'featured' ? ' featured' : ''}">
+  const k = s.spot;
+  const rows = s.positions.map(([name, note], i) => `<tr><th scope="row">${esc(name)}<small>${esc(note)}</small></th>
+      <td><strong data-price="spot-${i + 1}-7">${money(DEFAULT_PRICES[`spot-${i + 1}-7`])}</strong></td>
+      <td><strong data-price="spot-${i + 1}-14">${money(DEFAULT_PRICES[`spot-${i + 1}-14`])}</strong></td></tr>`).join('');
+  return `<div class="slots spot-pkg">
+    <div class="slot featured">
       <p class="pkg-tag">${esc(k.tag)}</p>
       <h3>${esc(k.name)}</h3>
-      <p class="pkg-price">${esc(s.from)} <strong data-price="${codes[0]}">${money(DEFAULT_PRICES[codes[0]])}</strong></p>
       <ul class="checks">${k.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
-      <p class="pkg-options">${codes.map((c) => `<span data-package-label="${c}">${esc(c.endsWith('14') ? (lang === 'ar' ? '14 يومًا' : '14 days') : lang === 'ar' ? '7 أيام' : '7 days')}</span> <strong data-price="${c}">${money(DEFAULT_PRICES[c])}</strong>`).join(' · ')}</p>
-    </div>`;
-  };
-  return `<div class="slots">${tile('boost')}${tile('featured')}</div>`;
+    </div>
+    <div class="slot">
+      <table class="spot-prices"><thead><tr><th scope="col">${esc(s.position)}</th><th scope="col">${esc(s.week1)}</th><th scope="col">${esc(s.week2)}</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+  </div>`;
 }
 
 export function promotePage(lang, cfg, page = 'promote') {
@@ -64,8 +67,7 @@ export function promotePage(lang, cfg, page = 'promote') {
 <section><div class="wrap">
   <h2>${esc(s.whereTitle)}</h2>
   <div class="mocks">
-    <figure>${placementMock('boost', lang)}<figcaption>${esc(s.whereBoost)}</figcaption></figure>
-    <figure>${placementMock('featured', lang)}<figcaption>${esc(s.whereFeatured)}</figcaption></figure>
+    <figure>${placementMock(1, lang)}<figcaption>${esc(s.whereSpot)}</figcaption></figure>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -119,7 +121,7 @@ export function promoteFieldset(lang) {
     <legend>${esc(s.submit.legend)}</legend>
     <div class="promo-options" data-with-free="1"
       data-free="${esc(s.submit.none)}" data-free-desc="${esc(s.submit.noneDesc)}"
-      data-boost-desc="${esc(s.submit.boostDesc)}" data-featured-desc="${esc(s.submit.featuredDesc)}"></div>
+      data-spot-desc="${esc(s.submit.spotDesc)}"></div>
     <label class="f featured-start" hidden><span>${esc(s.start)}</span><input name="starts_on" type="date"><small class="hint">${esc(s.startHint)}</small></label>
     <p class="hint"><a href="${href(lang, '/promote/')}" target="_blank" rel="noopener">${esc(s.submit.more)}</a>. ${esc(s.submit.note)}</p>
   </fieldset>`;
@@ -189,15 +191,15 @@ export function myPromotionsPage(cfg) {
 
 /** The terms for buying a promotion. Draft for legal review; prices themselves live on /promote/. */
 export function promoteTermsPage(cfg) {
-  const mail = '<a href="mailto:admin@spectecle.com">admin@spectecle.com</a>';
+  const mail = `<a href="mailto:${cfg.contactEmail}">${cfg.contactEmail}</a>`;
   const body = `
 <article class="legal">
 <h1>Promotion Terms</h1>
-<p class="meta">Effective October 29, 2026</p>
-<p>These Promotion Terms apply when you buy or receive a Boost or Featured promotion (a “Promotion”) for an event in Explore Dearborn, a product developed by Spectecle LLC (“Spectecle,” “we,” “us”). They add to our <a href="/terms/">Terms of Use</a> and <a href="/privacy/">Privacy Policy</a>, which also apply. Where they differ about a Promotion, these Promotion Terms control.</p>
+<p class="meta">Effective November 24, 2026</p>
+<p>These Promotion Terms apply when you buy or receive a Spotlight promotion (a “Promotion”) for an event in Explore Dearborn, a product of Explore Dearborn LLC (“we,” “us”). They add to our <a href="/terms/">Terms of Use</a> and <a href="/privacy/">Privacy Policy</a>, which also apply. Where they differ about a Promotion, these Promotion Terms control.</p>
 
 <h2>1. What a Promotion is</h2>
-<p><strong>Boost</strong> places your event first in “Happening soon,” the row at the top of the Discover screen, and near the top of the Discover feed, for 7 or 14 days. <strong>Featured</strong> places your event in the large Featured card on Discover for 1 or 2 weeks, shared in turns with up to two other Featured events, and includes everything in Boost. Placements are limited (3 Featured and 6 Boost at a time). Current prices are shown on the <a href="/promote/">Promote</a> page; the price shown when you send your request is the price on your invoice.</p>
+<p><strong>Spotlight</strong> places your event in one of five large cards at the top of Trending on the Discover screen, which people swipe through sideways, for 1 or 2 weeks. You choose the position: the 1st card shows first, and each later card is one more swipe away. Each position holds one event at a time. Positions you have not bought may show other events; the Trending list below the cards is never paid. Current prices are shown on the <a href="/promote/">Promote</a> page; the price shown when you send your request is the price on your invoice.</p>
 
 <h2>2. What can be promoted</h2>
 <p>Events people can attend in or near Dearborn, Michigan: concerts, shows, festivals, markets, classes, fundraisers, sports, grand openings and similar. We do not sell general advertising for businesses, products or services. You must be at least 18 and authorized to promote the event.</p>
@@ -209,13 +211,13 @@ export function promoteTermsPage(cfg) {
 <p>You are responsible for your event and for the information and images you provide. You confirm they are accurate, lawful and yours to use, and you grant us the license described in our Terms of Use to display them in the Product and in our marketing of the Product. Tell us promptly if your event changes or is cancelled.</p>
 
 <h2>5. Labeling</h2>
-<p>Featured placements are labeled “Featured.” A Promotion is a paid placement and is not a recommendation or endorsement by Spectecle.</p>
+<p>Spotlight placements are labeled “Sponsored.” A Promotion is a paid placement and is not a recommendation or endorsement by us.</p>
 
 <h2>6. Payment</h2>
 <p>You pay by invoice. Sending a request costs nothing. If we approve your Promotion, we email you an invoice for its price, payable by the methods the invoice lists. A Promotion runs only once its invoice is paid. If we decline your request, you pay nothing. An invoice that is not paid before the Promotion’s booked dates pass may be cancelled, and its spot released.</p>
 
 <h2>7. Timing</h2>
-<p>Boost starts on the day its invoice is paid and runs its full term from then. Featured runs from the start date you chose, beginning on that date or, if the invoice is paid later, on the day it is paid. A Promotion ends at the end of its term or when your event ends, whichever comes first. Promotions step aside automatically while an event is sold out or cancelled.</p>
+<p>A Promotion runs from the start date you chose, beginning on that date or, if the invoice is paid later, on the day it is paid. A Promotion ends at the end of its term or when your event ends, whichever comes first. Promotions step aside automatically while an event is sold out or cancelled.</p>
 
 <h2>8. Cancellations and refunds</h2>
 <ul>
@@ -240,7 +242,7 @@ export function promoteTermsPage(cfg) {
 <p>We may change these Promotion Terms or our prices by posting a new version. A Promotion you have already bought keeps the terms and price in effect when you bought it.</p>
 
 <h2>13. Contact</h2>
-<p>Spectecle LLC, ${mail}. For a specific Promotion, include the event name and the email you booked with.</p>
+<p>Explore Dearborn LLC, ${mail}. For a specific Promotion, include the event name and the email you booked with.</p>
 </article>`;
   return layout({ lang: 'en', page: 'promote/terms', title: 'Promotion Terms | Explore Dearborn', description: 'The terms for promoting an event in Explore Dearborn.', body, cfg });
 }

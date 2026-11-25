@@ -1,5 +1,5 @@
-// Promotions on the website. Loads the packages (prices live in the database), builds the Boost / Featured
-// choices on /promote/ and on the submit form, searches upcoming events on /promote/, and sends the request to
+// Promotions on the website. Loads the packages (prices live in the database), builds the Spotlight
+// choices (position × 1 or 2 weeks) on /promote/ and on the submit form, searches upcoming events on /promote/, and sends the request to
 // the promotion-request function. Nothing is paid here: the team invoices it (Zoho Books) after review.
 // The submit form calls EDPromote after its own submit.
 (function () {
@@ -26,7 +26,7 @@
     });
   }
 
-  /** Radio choices inside a .promo-options box; shows the Featured start date when Featured is picked. */
+  /** Radio choices inside a .promo-options box; shows the start date once a paid choice is picked. */
   function buildOptions(box, d) {
     var form = box.closest('form');
     var start = form.querySelector('.featured-start');
@@ -46,7 +46,7 @@
       if (input) { input.min = today(); if (!input.value) input.value = today(); }
       box.addEventListener('change', function () {
         var picked = box.querySelector('input:checked');
-        if (start) start.hidden = !(picked && picked.dataset.kind === 'featured');
+        if (start) start.hidden = !(picked && picked.value && picked.dataset.kind !== 'boost');
         var button = form.querySelector('button[type=submit]');
         if (button && form.dataset.payLabel) button.textContent = picked && picked.value ? form.dataset.payLabel : form.dataset.send;
       });
@@ -139,7 +139,7 @@
     request(d, {
       package: choice.value,
       event_id: picked.value,
-      starts_on: choice.dataset.kind === 'featured' ? form.elements.starts_on.value : undefined,
+      starts_on: choice.dataset.kind !== 'boost' ? form.elements.starts_on.value : undefined,
       contact_name: form.elements.contact_name.value.trim(),
       contact_email: form.elements.contact_email.value.trim(),
       organization: form.elements.organization.value.trim(),

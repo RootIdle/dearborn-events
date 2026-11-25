@@ -409,28 +409,59 @@ export async function getActiveAlerts(): Promise<Alert[]> {
   return data.sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 }
 
-/** A paid promotion running today (organizers buy them at exploredearborn.com/promote). */
-export type Promoted = { promotionId: string; event: EventItem };
+/**
+ * A paid promotion running today (organizers buy them at exploredearborn.com/promote). `position` is the Spotlight
+ * card it bought (1 to 5); null for a Featured or Boost bought before Spotlight, which fills an open card.
+ */
+export type Promoted = { promotionId: string; event: EventItem; position: number | null };
 
 /**
- * Today's promotions: Featured (the Featured card; it includes everything Boost gets) and Boost (first in
- * Happening soon, near the top of the feed). Events only; sold-out and past events are already left out.
+ * Today's Spotlight promotions (the swipeable cards above Trending), one per event, by position. Events only;
+ * sold-out and past events are already left out.
  */
-export async function getPromotions(): Promise<{ featured: Promoted[]; boosted: Promoted[] }> {
+export async function getPromotions(): Promise<Promoted[]> {
   const { data: rows, error } = await supabase.rpc('live_promotions');
   if (error) throw error;
-  const data = (rows ?? []) as { promotion_id: string; kind: 'featured' | 'boost'; event_id: string }[];
-  if (!data.length) return { featured: [], boosted: [] };
+  const data = (rows ?? []) as { promotion_id: string; event_id: string; position?: number | null }[];
+  if (!data.length) return [];
   const { data: events, error: evErr } = await supabase.from('events').select(EVENT_SELECT).in('id', [...new Set(data.map((p) => p.event_id))]).returns<EventItem[]>();
   if (evErr) throw evErr;
   const byId = new Map(events.map((e) => [e.id, e]));
-  const list = data.flatMap((p) => (byId.has(p.event_id) ? [{ kind: p.kind, promotionId: p.promotion_id, event: byId.get(p.event_id)! }] : []));
-  const featured = list.filter((p) => p.kind === 'featured');
-  return {
-    featured,
-    // Featured includes Boost; one entry per event.
-    boosted: list.filter((p, i) => list.findIndex((x) => x.event.id === p.event.id) === i),
-  };
+  const seen = new Set<string>();
+  return data.flatMap((p) => {
+    const event = byId.get(p.event_id);
+    if (!event || seen.has(event.id)) return [];
+    seen.add(event.id);
+    return [{ promotionId: p.promotion_id, event, position: p.position ?? null }];
+  });
+}
+
+/**
+ * The Spotlight carousel: each paid position in its place, older Featured/Boost promotions in the open ones, and
+ * the rest filled with big upcoming events (`fill`, not paid, so not labeled Sponsored). Up to 5 cards.
+ */
+export function spotlightCards(promos: Promoted[], fill: EventItem[]): { event: EventItem; promotionId?: string }[] {
+  const cards: ({ event: EventItem; promotionId?: string } | null)[] = [null, null, null, null, null];
+  const used = new Set<string>();
+  for (const p of promos) {
+    if (p.position && p.position >= 1 && p.position <= 5 && !cards[p.position - 1]) {
+      cards[p.position - 1] = { event: p.event, promotionId: p.promotionId };
+      used.add(p.event.id);
+    }
+  }
+  const rest = [
+    ...promos.filter((p) => !used.has(p.event.id)).map((p) => ({ event: p.event, promotionId: p.promotionId as string | undefined })),
+    ...fill.map((event) => ({ event, promotionId: undefined })),
+  ];
+  for (let i = 0; i < cards.length; i++) {
+    if (cards[i]) continue;
+    let next = rest.shift();
+    while (next && used.has(next.event.id)) next = rest.shift();
+    if (!next) break;
+    cards[i] = next;
+    used.add(next.event.id);
+  }
+  return cards.filter((c): c is { event: EventItem; promotionId?: string } => !!c);
 }
 
 /** The promotion running for one event today, if any (for the event page's taps and ticket taps). */
@@ -547,7 +578,7 @@ export function onePerTitle<T extends { title: string }>(list: T[]): T[] {
 }
 
 /** The City's yearly events with no dates yet, the season they usually come in first. */
-export async function getDateTba(season?: string | null): Promise<EventItem[]> {
+export async function getDateTba(): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
     .select(EVENT_SELECT)
@@ -557,10 +588,43 @@ export async function getDateTba(season?: string | null): Promise<EventItem[]> {
     .order('title')
     .returns<EventItem[]>();
   if (error) throw error;
-  const order = ['spring', 'summer', 'fall', 'winter'];
-  const start = Math.max(0, order.indexOf(season ?? ''));
-  const rank = (e: EventItem) => (order.indexOf(e.typical_season ?? '') - start + 4) % 4;
-  return data.sort((a, b) => rank(a) - rank(b));
+  const today = startOfDay(new Date());
+  const horizon = new Date(today);
+  horizon.setMonth(horizon.getMonth() + TBA_MONTHS_AHEAD);
+  return data
+    .map((e) => ({ e, next: nextRun(e, today) }))
+    .filter((x) => x.next && x.next.from <= horizon && x.next.to >= today)
+    .sort((a, b) => a.next!.from.getTime() - b.next!.from.getTime())
+    .map((x) => x.e);
+}
+
+/** "Coming back next year" only lists what's due back within this many months (no Haunted Trail in November). */
+const TBA_MONTHS_AHEAD = 4;
+const SEASON_MONTHS: Record<string, [number, number]> = { spring: [2, 4], summer: [5, 7], fall: [8, 10], winter: [11, 13] };
+
+/**
+ * When a Date TBA event should be back: last time's dates moved forward a year at a time until they haven't ended
+ * yet (so a run that's on right now, like Wanderlights, counts), or else its usual season.
+ */
+function nextRun(e: EventItem, today: Date): { from: Date; to: Date } | null {
+  const m = e.last_known?.match(/^(\d{4}-\d{2}-\d{2})(?:\/(\d{4}-\d{2}-\d{2}))?$/);
+  if (m) {
+    const from = new Date(`${m[1]}T00:00:00`);
+    const to = new Date(`${m[2] ?? m[1]}T23:59:59`);
+    while (to < today) {
+      from.setFullYear(from.getFullYear() + 1);
+      to.setFullYear(to.getFullYear() + 1);
+    }
+    return { from, to };
+  }
+  const months = SEASON_MONTHS[e.typical_season ?? ''];
+  if (!months) return null;
+  for (const y of [today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1]) {
+    const from = new Date(y, months[0], 1);
+    const to = new Date(y, months[1] + 1, 0, 23, 59, 59);
+    if (to >= today) return { from, to };
+  }
+  return null;
 }
 
 /** Picks for you: what this person's activity suggests (events_for_you), topped up from their onboarding interests. */
