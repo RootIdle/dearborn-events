@@ -523,7 +523,6 @@ export const ar: Dictionary = {
   home: {
     notificationsNew: 'الإشعارات، نشاط جديد',
     sponsoredNote: 'الأماكن المموّلة إعلانات مدفوعة من منظمين محليين.',
-    weatherHint: 'يفتح توقعات الطقس',
     location: 'ديربورن، ميشيغان',
     greeting: '{greeting} يا {name}',
     greetingNoName: '{greeting}',
@@ -1130,6 +1129,8 @@ export const ar: Dictionary = {
     friendRequest: '{name} يريد أن يكون صديقك',
     friendRequestSub: 'اقبل لتريا خطط بعضكما',
     friendAccepted: '{name} قبل طلب صداقتك',
+    planJoined: '{name} معك! 🙌',
+    planJoinedLate: '{name} معك، لكنه سيتأخر قليلًا',
     friendGoing: '{name} ذاهب',
     stamp: 'ختم جديد في جوازك',
   },

@@ -5,8 +5,7 @@
  */
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import * as WebBrowser from 'expo-web-browser';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/themed-text';
 import { useAsync } from '@/hooks/use-async';
@@ -15,8 +14,6 @@ import { useTheme } from '@/lib/theme';
 import { getWeather } from '@/lib/weather';
 
 const REFRESH_MS = 5 * 60_000;
-/** The National Weather Service forecast for Dearborn. */
-const FORECAST = 'https://forecast.weather.gov/MapClick.php?lat=42.3223&lon=-83.1763';
 
 export function WeatherChip() {
   const p = useTheme();
@@ -32,15 +29,14 @@ export function WeatherChip() {
   const { data } = useAsync(() => getWeather(), [tick]);
   if (!data) return <View style={{ width: 44, height: 44 }} />;
   return (
-    <Pressable
-      onPress={() => WebBrowser.openBrowserAsync(FORECAST).catch(() => {})}
-      accessibilityRole="button"
+    <View
+      accessible
+      accessibilityRole="text"
       accessibilityLabel={`${t('discover.weather', { temp: data.temp })}, ${data.summary}`}
-      accessibilityHint={t('home.weatherHint')}
-      style={({ pressed }) => [styles.chip, { backgroundColor: p.card, borderColor: p.line, opacity: pressed ? 0.7 : 1 }]}>
+      style={[styles.chip, { backgroundColor: p.card, borderColor: p.line }]}>
       <SymbolView name={data.symbol} size={20} type="multicolor" tintColor={p.accentText} />
       <Text variant="bodyStrong" maxFontSizeMultiplier={1.5}>{`${data.temp}°`}</Text>
-    </Pressable>
+    </View>
   );
 }
 

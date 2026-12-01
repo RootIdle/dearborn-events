@@ -16,6 +16,7 @@ export type ActivityRow = {
   payload: {
     person?: { name: string; avatar_url: string | null };
     count?: number;
+    reply?: string;
     event?: { id: string; title: string; title_ar?: string | null };
     plan?: { id: string; title: string };
     stamp?: { name: string; name_ar: string };
@@ -57,6 +58,8 @@ export function activityText(a: ActivityRow): { title: string; body: string } {
       return { title: p.count ? t('push.friendsGoingTitle', { name: who, count: p.count }) : t('act.friendGoing', { name: who }), body: ev };
     case 'plan_invite':
       return { title: t('push.planInvite', { name: who }), body: p.plan?.title ?? '' };
+    case 'plan_joined':
+      return { title: t(p.reply === 'late' ? 'act.planJoinedLate' : 'act.planJoined', { name: who }), body: p.plan?.title ?? '' };
     case 'plan_locked':
       return { title: t('plan.locked'), body: p.plan?.title ?? '' };
     case 'vote_closing':

@@ -24,6 +24,7 @@ const ICON: Record<string, SFSymbol> = {
   friend_accepted: 'person.2.fill',
   friends_going: 'person.3.fill',
   plan_invite: 'envelope.open.fill',
+  plan_joined: 'hand.thumbsup.fill',
   plan_locked: 'lock.fill',
   vote_closing: 'clock.fill',
   stamp_earned: 'seal.fill',

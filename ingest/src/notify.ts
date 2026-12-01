@@ -368,6 +368,14 @@ export async function notify(db: SupabaseClient, opts: { dry?: boolean } = {}) {
   }
 
   const sent = await send(db, messages, !!opts.dry);
+  // Backstop for social pushes (friend requests, plan invites ...): the database pings activity-push as they
+  // happen; this picks up any ping that failed and the ones held for quiet hours.
+  if (!opts.dry) {
+    await fetch(`${process.env.SUPABASE_URL}/functions/v1/activity-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      .then((r) => r.json())
+      .then((r) => console.log(`  social pushes: ${JSON.stringify(r)}`))
+      .catch((err) => console.warn(`  social pushes: ${String(err)}`));
+  }
   const kinds = messages.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.kind]: (acc[m.kind] ?? 0) + 1 }), {});
   console.log(`  ${tokens.length} opted-in devices; ${firstSnapshots} events seen for the first time; ${opts.dry ? 'would send' : 'sent'} ${sent} (${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'})`);
 }

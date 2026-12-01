@@ -467,7 +467,6 @@ export const en = {
   home: {
     notificationsNew: 'Notifications, new activity',
     sponsoredNote: 'Sponsored spots are paid placements from local organizers.',
-    weatherHint: 'Opens the forecast',
     location: 'Dearborn, MI',
     greeting: '{greeting}, {name}',
     greetingNoName: '{greeting}',
@@ -1074,6 +1073,8 @@ export const en = {
     friendRequest: '{name} wants to be friends',
     friendRequestSub: 'Accept to see each other’s plans',
     friendAccepted: '{name} accepted your friend request',
+    planJoined: '{name} is in! 🙌',
+    planJoinedLate: '{name} is in, running a bit late',
     friendGoing: '{name} is going',
     stamp: 'New stamp in your passport',
   },

@@ -469,6 +469,10 @@ verify_jwt = false
 [functions.going-email]
 verify_jwt = true
 
+# Social pushes: pinged by the database (pg_net) on new activity; takes no input and only sends what's queued.
+[functions.activity-push]
+verify_jwt = false
+
 # Weekly newsletter: unsubscribe links must work without sign-in; sending checks the service role or an admin itself.
 [functions.newsletter]
 verify_jwt = false
